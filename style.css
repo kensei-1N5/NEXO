@@ -1648,3 +1648,16 @@ html[data-theme="dark"] .nexo-expense-edit-panel .field{background:#1b293c;borde
 html[data-theme="dark"] .nexo-shopping-track{background:#2a3a51}
 html[data-theme="dark"] .nexo-shopping-progress-top{color:#a8b6c9}
 html[data-theme="dark"] .nexo-shopping-delete{color:#b5c2d3}
+
+/* NEXO 2.8.147 — compact month picker */
+.exp-dash-three-filters .exp-month-trigger{display:flex!important;align-items:center;justify-content:center;gap:4px;width:100%!important;min-width:0;padding:0 6px!important;height:32px;line-height:1;white-space:nowrap;}
+.exp-month-overlay .exp-month-panel{width:min(360px,calc(100vw - 32px));padding:16px;gap:12px;}
+.exp-month-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
+.exp-month-grid button{min-width:0;min-height:43px;padding:5px 2px;border:1px solid currentColor;border-radius:10px;background:transparent;color:inherit;font-size:13px;font-weight:600;}
+.exp-month-grid .exp-month-all{grid-column:1/-1;}
+.exp-month-grid button.active{background:#267de3;color:#fff;border-color:#267de3;}
+
+/* NEXO 2.8.148 — compact category picker */
+.exp-category-grid button{overflow-wrap:anywhere;white-space:normal;line-height:1.15;}
+.exp-category-trigger .exp-category-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.exp-category-trigger span:last-child{flex-shrink:0;}
