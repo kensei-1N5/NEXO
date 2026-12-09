@@ -1665,3 +1665,15 @@ html[data-theme="dark"] .nexo-shopping-delete{color:#b5c2d3}
 /* NEXO 2.8.149 — uniform expense filters */
 .exp-dash-three-filters .exp-dash-filter > button.field{display:flex!important;flex:0 0 44px!important;height:44px!important;min-height:44px!important;max-height:44px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:0 5px!important;border-radius:16px!important;font-size:16px!important;font-weight:400!important;line-height:1!important;align-items:center!important;justify-content:center!important;gap:4px!important;margin:0!important;}
 .exp-dash-three-filters .exp-dash-filter > button.field span{font-size:inherit;line-height:inherit;}
+
+
+/* NEXO 2.8.150 — filter double chevrons and uniform module arrows */
+.exp-dash-three-filters .exp-dash-filter > button.field{gap:8px!important;justify-content:space-between!important;padding:0 14px!important;}
+.exp-dash-three-filters .exp-dash-filter > button.field .exp-trigger-chevron{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:18px;height:18px;color:inherit;line-height:0;}
+.exp-dash-three-filters .exp-dash-filter > button.field .nexo-double-chevron-svg,
+.group-chevron .nexo-chevron-svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+.exp-dash-three-filters .exp-category-trigger .exp-category-label{flex:1;min-width:0;text-align:left;}
+.group-chevron{display:inline-flex;align-items:center;justify-content:center;min-width:22px;width:22px;height:22px;font-size:0;line-height:0;color:#66768d;}
+.group-chevron .nexo-chevron-svg{width:20px;height:20px;}
+.group-chevron .nexo-chevron-svg.is-up{transform:rotate(180deg);}
+html[data-theme="dark"] .group-chevron{color:#b0bdd1;}
