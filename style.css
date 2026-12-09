@@ -1661,3 +1661,7 @@ html[data-theme="dark"] .nexo-shopping-delete{color:#b5c2d3}
 .exp-category-grid button{overflow-wrap:anywhere;white-space:normal;line-height:1.15;}
 .exp-category-trigger .exp-category-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .exp-category-trigger span:last-child{flex-shrink:0;}
+
+/* NEXO 2.8.149 — uniform expense filters */
+.exp-dash-three-filters .exp-dash-filter > button.field{display:flex!important;flex:0 0 44px!important;height:44px!important;min-height:44px!important;max-height:44px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:0 5px!important;border-radius:16px!important;font-size:16px!important;font-weight:400!important;line-height:1!important;align-items:center!important;justify-content:center!important;gap:4px!important;margin:0!important;}
+.exp-dash-three-filters .exp-dash-filter > button.field span{font-size:inherit;line-height:inherit;}
