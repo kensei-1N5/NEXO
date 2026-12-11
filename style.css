@@ -1706,3 +1706,11 @@ html[data-theme="dark"] .group-chevron{color:#b0bdd1;}
 .nx-sport .ns-overview{display:grid;grid-template-columns:1fr 1fr;gap:10px}.nx-sport .ns-overview>div{background:#8793a312;border-radius:14px;padding:12px;min-width:0}.nx-sport .ns-overview small,.nx-sport .ns-overview strong{display:block}.nx-sport .ns-overview small{font-size:13px;opacity:.75;margin-bottom:6px}.nx-sport .ns-overview strong{font-size:22px;font-variant-numeric:tabular-nums}
 .nx-sport .ns-menu{display:grid;gap:9px}.nx-sport .ns-menu h2{margin-bottom:5px}.nx-sport .ns-nav{width:100%;justify-content:flex-start;min-height:48px;text-align:left}.nx-sport .ns-nav svg{width:22px;height:22px;flex:none}.nx-sport .ns-nav span{flex:1}.nx-sport .ns-nav .ns-chevron{width:18px;height:18px;opacity:.65}.nx-sport .ns-completed{font-size:14px}.nx-sport .muted{margin:0}.nx-sport .travel-form{display:grid;gap:12px}
 @media(max-width:360px){.nx-sport .btn{font-size:14px;padding:10px}.nx-sport .ns-grid{gap:8px}.nx-sport .ns-stat{grid-template-columns:75px minmax(0,1fr) 50px}}
+
+.nx-sport .ns-library-group{margin:0 0 16px}.nx-sport .ns-library-group:last-child{margin-bottom:0}.nx-sport .ns-library-group h3{margin:8px 0 0;padding:0 0 8px;border-bottom:1px solid #8793a330}.nx-sport .ns-library-group h3 small{font-weight:normal;opacity:.7}.nx-sport .ns-library-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.nx-sport .ns-library-row>div{min-width:0;flex:1}.nx-sport .ns-library-row small{display:block;margin-top:4px}.nx-sport .ns-library-row>.btn{flex:0 0 40px;width:40px;padding:8px;min-height:40px}
+
+/* Groupes musculaires repliables */
+.nx-sport .ns-group-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:6px 0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:44px}
+.nx-sport .ns-group-toggle svg{width:18px;height:18px;flex:none;transition:transform .15s ease}
+.nx-sport .ns-group-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+.nx-sport .ns-group-items[hidden]{display:none!important}
