@@ -1741,3 +1741,6 @@ html[data-theme="dark"] .nx-sport .ns-delete-exercise{color:#f87171}
 
 /* Sport : carte musculaire et répartition */
 .nx-sport .ns-body-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 4px;background:#8793a30e;border-radius:14px}.nx-sport .ns-body-grid>div{text-align:center;min-width:0}.nx-sport .ns-muscle-body{display:block;width:100%;max-height:250px;margin:auto}.nx-sport .ns-body-grid small{opacity:.7}.nx-sport .ns-muscle-stat{display:grid;gap:5px;padding:6px 0}.nx-sport .ns-muscle-stat>div{display:flex;justify-content:space-between;gap:8px}.nx-sport .ns-muscle-stat strong{color:var(--nx-accent,#60a5fa)}.nx-sport .ns-muscle-stat small,.nx-sport .ns-muscle-note{font-size:12px;opacity:.75}.nx-sport .ns-period .btn{flex:1;min-width:0}
+
+/* Sport : mannequin de la proposition 2 */
+.nx-sport .ns-body-reference{display:block;padding:0;overflow:hidden;background:#142034}.nx-sport .ns-body-reference .ns-muscle-reference{width:100%;max-height:none;display:block;border-radius:14px;isolation:isolate}
