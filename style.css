@@ -1744,3 +1744,13 @@ html[data-theme="dark"] .nx-sport .ns-delete-exercise{color:#f87171}
 
 /* Sport : mannequin de la proposition 2 */
 .nx-sport .ns-body-reference{display:block;padding:0;overflow:hidden;background:#142034}.nx-sport .ns-body-reference .ns-muscle-reference{width:100%;max-height:none;display:block;border-radius:14px;isolation:isolate}
+
+/* Historique sport compact */
+.nx-sport .ns-history{gap:0}
+.nx-sport .ns-history h2{margin-bottom:8px}
+.nx-sport .ns-history .ns-history-item{gap:3px;padding:8px 0}
+.nx-sport .ns-history-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nx-sport .ns-history-info{display:grid;gap:3px;min-width:0;flex:1}
+.nx-sport .ns-history-delete{flex:none;min-width:44px;min-height:44px}
+.nx-sport .ns-history-item details summary{padding:3px 0}
+.nx-sport .ns-history-item details p{margin:4px 0}
