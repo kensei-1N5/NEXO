@@ -260,7 +260,7 @@ function pvList(){
 }
 function pvListGo(key){pvModalClose();pvSelect(key,true)}
 function pvModalClose(){const m=document.getElementById('pv-modal');if(m){m.hidden=true;m.innerHTML=''}}
-function pvRecenter(){const [w]=pvSize();pv.view={cx:12,cy:35,s:Math.max(w/360,w/120)};pvClamp();pvRedraw()}
+function pvRecenter(){const [w]=pvSize();pv.view={cx:-6,cy:28,s:Math.max(w/360,w/170)};pvClamp();pvRedraw()}
 function pvLeave(){document.body.classList.remove('moto-gps-fullscreen','nx-map-screen-on');pv.canvas=null;pv.pointers.clear();gen2Home()}
 /* ---- ouverture ---- */
 async function pvOpen(){
