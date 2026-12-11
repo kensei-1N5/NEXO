@@ -1717,3 +1717,24 @@ html[data-theme="dark"] .group-chevron{color:#b0bdd1;}
 
 /* Sport : groupes compacts et réglages de bibliothèque */
 .nx-sport .ns-library-group{margin:0 0 7px}.nx-sport .ns-library-group h3{margin:0;padding:0;border:0}.nx-sport .ns-group-toggle{color:var(--nx-accent,#60a5fa);background:color-mix(in srgb,var(--nx-accent,#60a5fa) 10%,transparent);border-radius:10px;padding:8px 10px}.nx-sport .ns-group-toggle small{color:inherit;opacity:.8}.nx-sport .ns-library-row{gap:6px}.nx-sport .ns-library-row>.ns-edit-exercise{flex:0 0 34px;width:34px;padding:5px;font-size:18px}.nx-sport #nsExerciseForm{scroll-margin-top:100px;display:grid;gap:12px}
+
+/* Sport : bibliothèque compacte, conforme à la maquette */
+.nx-sport .ns-library-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nx-sport .ns-library-heading h2{margin:0;min-width:0}
+.nx-sport .ns-library-heading .ns-add-exercise{width:40px;min-height:40px;flex:0 0 40px;padding:0;font-size:25px;font-weight:500}
+.nx-sport .ns-library-group{margin:0 0 8px;padding:0 12px;border-radius:13px;background:#edf2f8;overflow:hidden}
+.nx-sport .ns-library-group h3{margin:0;padding:0;border:0}
+.nx-sport .ns-group-toggle{background:transparent;border-radius:0;padding:10px 0;min-height:46px;color:#246df2;font-size:17px;font-weight:500}
+.nx-sport .ns-group-toggle small{font-size:14px;color:inherit;opacity:.65;font-weight:400;margin-left:4px}
+.nx-sport .ns-group-toggle svg{color:#172136}
+.nx-sport .ns-library-row,.nx-sport .ns-library-row:last-child{padding:0;border:0;border-top:1px solid #8793a340;gap:5px;min-height:54px}
+.nx-sport .ns-exercise-name{flex:1;min-width:0;border:0;background:transparent;color:inherit;text-align:left;font-size:17px;font-weight:400;padding:13px 0;overflow-wrap:anywhere;line-height:1.35}
+.nx-sport .ns-delete-exercise{flex:0 0 40px;min-height:44px;background:transparent;border:0;color:#d64b55;font-size:23px;font-weight:400;padding:0;line-height:1}
+html[data-theme="dark"] .nx-sport .ns-library-group{background:#1b2637}
+html[data-theme="dark"] .nx-sport .ns-group-toggle{color:#93bff7}
+html[data-theme="dark"] .nx-sport .ns-group-toggle small{color:#f1f5fc}
+html[data-theme="dark"] .nx-sport .ns-group-toggle svg{color:#f1f5fc}
+html[data-theme="dark"] .nx-sport .ns-delete-exercise{color:#f87171}
+.nx-sport.ns-exercise-modal{padding:0;gap:6px}
+.nx-sport.ns-exercise-modal #nsExerciseForm{gap:12px}
+.nx-sport.ns-exercise-modal #nsFormError{color:#d64b55;margin:0;font-size:14px}
