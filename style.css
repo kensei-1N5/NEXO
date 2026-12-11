@@ -1684,4 +1684,25 @@ html[data-theme="dark"] .group-chevron{color:#b0bdd1;}
 .pct-answer.pct-example{opacity:.75;}
 
 /* Sport 2.8.156 */
-.nx-sport .ns-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.nx-sport label{display:block}.nx-sport label input:not([type=checkbox]),.nx-sport label select{display:block;width:100%;margin-top:5px}.nx-sport .ns-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.nx-sport .ns-actions select{flex:1;min-width:0}.nx-sport .ns-actions input{width:85px}.nx-sport .ns-item{display:grid;gap:7px;padding:12px 0;border-bottom:1px solid rgba(140,160,190,.22)}.nx-sport .ns-item small{opacity:.8}.nx-sport .ns-clock{text-align:center;font-size:52px;font-weight:700;font-variant-numeric:tabular-nums;padding:16px 0}.nx-sport progress{width:100%;height:10px;accent-color:#60a5fa}.nx-sport .ns-stat{display:grid;grid-template-columns:85px 1fr 60px;align-items:center;gap:7px}.nx-sport .btn{min-height:42px}.nx-sport> .btn{width:100%}.nx-sport .card{margin-bottom:12px}
+/* Sport : composants et thèmes natifs NEXO */
+.nx-sport{display:grid;gap:12px;min-width:0;padding-bottom:12px}
+.nx-sport .card,.nx-sport .bar{margin:0;min-width:0}
+.nx-sport .card.stack{gap:14px}
+.nx-sport h2{font-size:19px;margin:0 0 2px;letter-spacing:-.3px}.nx-sport h3{font-size:16px;margin:0}
+.nx-sport .card label{font-size:14px;margin:0;line-height:1.35}
+.nx-sport .field{display:block;width:100%;min-width:0;min-height:44px;font-size:16px;box-shadow:none;padding:11px 12px}
+.nx-sport label>.field{margin-top:7px}.nx-sport textarea.field{min-height:90px}
+.nx-sport .btn{min-height:44px;font-size:15px;line-height:1.3;display:flex;align-items:center;justify-content:center;text-align:center;gap:8px;white-space:normal;margin:0;min-width:0}
+.nx-sport .btn.primary{background:var(--nx-accent);color:#fff}.nx-sport .bar .btn{width:auto}
+.nx-sport>.btn,.nx-sport .stack>.btn{width:100%}
+.nx-sport .ns-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.nx-sport .ns-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}.nx-sport .ns-actions>.btn{flex:1 1 0}.nx-sport .ns-actions>.field{flex:1 1 0;width:auto}.nx-sport .ns-actions>.btn.danger{flex:0 0 44px;padding:8px}
+.nx-sport .ns-heading,.nx-sport .ns-timer-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.nx-sport .ns-heading .btn{flex:0 0 44px;padding:8px}.nx-sport .ns-timer-head .field{width:85px;flex:none}
+.nx-sport .ns-check{display:flex;align-items:center;gap:9px}.nx-sport .ns-check input{flex:none;margin:0}
+.nx-sport .ns-item{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid #8793a330;min-width:0;overflow-wrap:anywhere}.nx-sport .ns-item:last-child{border-bottom:0;padding-bottom:0}.nx-sport .ns-item small{font-size:13px;opacity:.75}.nx-sport .ns-item details summary{cursor:pointer;font-size:14px;padding:6px 0}.nx-sport .ns-item details p{font-size:13px;margin:6px 0}.nx-sport .ns-item>.btn.danger{justify-self:end;min-height:40px;font-size:13px}
+.nx-sport .ns-clock{text-align:center;font-size:52px;font-weight:750;font-variant-numeric:tabular-nums;padding:16px 0;border-radius:14px;background:#8793a312;color:var(--nx-accent)}
+.nx-sport progress{display:block;width:100%;height:9px;accent-color:var(--nx-accent);appearance:none;border:0;border-radius:20px;overflow:hidden;background:#8793a330}.nx-sport progress::-webkit-progress-bar{background:#8793a330;border-radius:20px}.nx-sport progress::-webkit-progress-value{background:var(--nx-accent);border-radius:20px}.nx-sport progress::-moz-progress-bar{background:var(--nx-accent);border-radius:20px}
+.nx-sport .ns-stat{display:grid;grid-template-columns:85px minmax(0,1fr) 60px;align-items:center;gap:7px}.nx-sport .ns-stat small:last-child{text-align:right}
+.nx-sport .ns-overview{display:grid;grid-template-columns:1fr 1fr;gap:10px}.nx-sport .ns-overview>div{background:#8793a312;border-radius:14px;padding:12px;min-width:0}.nx-sport .ns-overview small,.nx-sport .ns-overview strong{display:block}.nx-sport .ns-overview small{font-size:13px;opacity:.75;margin-bottom:6px}.nx-sport .ns-overview strong{font-size:22px;font-variant-numeric:tabular-nums}
+.nx-sport .ns-menu{display:grid;gap:9px}.nx-sport .ns-menu h2{margin-bottom:5px}.nx-sport .ns-nav{width:100%;justify-content:flex-start;min-height:48px;text-align:left}.nx-sport .ns-nav svg{width:22px;height:22px;flex:none}.nx-sport .ns-nav span{flex:1}.nx-sport .ns-nav .ns-chevron{width:18px;height:18px;opacity:.65}.nx-sport .ns-completed{font-size:14px}.nx-sport .muted{margin:0}.nx-sport .travel-form{display:grid;gap:12px}
+@media(max-width:360px){.nx-sport .btn{font-size:14px;padding:10px}.nx-sport .ns-grid{gap:8px}.nx-sport .ns-stat{grid-template-columns:75px minmax(0,1fr) 50px}}
