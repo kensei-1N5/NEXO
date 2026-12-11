@@ -1754,3 +1754,6 @@ html[data-theme="dark"] .nx-sport .ns-delete-exercise{color:#f87171}
 .nx-sport .ns-history-delete{flex:none;min-width:44px;min-height:44px}
 .nx-sport .ns-history-item details summary{padding:3px 0}
 .nx-sport .ns-history-item details p{margin:4px 0}
+
+/* 2.8.169 — statistiques musculaires compactes */
+.nx-sport .ns-muscle-stats{display:grid;gap:8px}.nx-sport .ns-muscle-stats .ns-muscle-stat{padding:0;gap:3px}.nx-sport #nsZoneFields:not([hidden]){display:grid;gap:5px}.nx-sport #nsZoneFields[hidden]{display:none}
