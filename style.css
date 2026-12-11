@@ -1714,3 +1714,6 @@ html[data-theme="dark"] .group-chevron{color:#b0bdd1;}
 .nx-sport .ns-group-toggle svg{width:18px;height:18px;flex:none;transition:transform .15s ease}
 .nx-sport .ns-group-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
 .nx-sport .ns-group-items[hidden]{display:none!important}
+
+/* Sport : groupes compacts et réglages de bibliothèque */
+.nx-sport .ns-library-group{margin:0 0 7px}.nx-sport .ns-library-group h3{margin:0;padding:0;border:0}.nx-sport .ns-group-toggle{color:var(--nx-accent,#60a5fa);background:color-mix(in srgb,var(--nx-accent,#60a5fa) 10%,transparent);border-radius:10px;padding:8px 10px}.nx-sport .ns-group-toggle small{color:inherit;opacity:.8}.nx-sport .ns-library-row{gap:6px}.nx-sport .ns-library-row>.ns-edit-exercise{flex:0 0 34px;width:34px;padding:5px;font-size:18px}.nx-sport #nsExerciseForm{scroll-margin-top:100px;display:grid;gap:12px}
