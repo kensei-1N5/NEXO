@@ -1682,3 +1682,6 @@ html[data-theme="dark"] .group-chevron{color:#b0bdd1;}
 .pct-block .two label{display:block;margin-bottom:5px;}
 .pct-block .field::placeholder{opacity:.55;}
 .pct-answer.pct-example{opacity:.75;}
+
+/* Sport 2.8.156 */
+.nx-sport .ns-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.nx-sport label{display:block}.nx-sport label input:not([type=checkbox]),.nx-sport label select{display:block;width:100%;margin-top:5px}.nx-sport .ns-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.nx-sport .ns-actions select{flex:1;min-width:0}.nx-sport .ns-actions input{width:85px}.nx-sport .ns-item{display:grid;gap:7px;padding:12px 0;border-bottom:1px solid rgba(140,160,190,.22)}.nx-sport .ns-item small{opacity:.8}.nx-sport .ns-clock{text-align:center;font-size:52px;font-weight:700;font-variant-numeric:tabular-nums;padding:16px 0}.nx-sport progress{width:100%;height:10px;accent-color:#60a5fa}.nx-sport .ns-stat{display:grid;grid-template-columns:85px 1fr 60px;align-items:center;gap:7px}.nx-sport .btn{min-height:42px}.nx-sport> .btn{width:100%}.nx-sport .card{margin-bottom:12px}
