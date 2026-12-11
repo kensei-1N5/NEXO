@@ -1677,3 +1677,8 @@ html[data-theme="dark"] .nexo-shopping-delete{color:#b5c2d3}
 .group-chevron .nexo-chevron-svg{width:20px;height:20px;}
 .group-chevron .nexo-chevron-svg.is-up{transform:rotate(180deg);}
 html[data-theme="dark"] .group-chevron{color:#b0bdd1;}
+
+/* Pourcentages : espacement des libellés et exemples non saisis */
+.pct-block .two label{display:block;margin-bottom:5px;}
+.pct-block .field::placeholder{opacity:.55;}
+.pct-answer.pct-example{opacity:.75;}
