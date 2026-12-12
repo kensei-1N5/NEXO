@@ -1804,3 +1804,6 @@ html[data-theme="dark"] .nx-vector-icon{color:color-mix(in srgb,var(--nx-accent,
 .nx-sport .ns-program-controls .ns-program-edit{background:#263a54!important;color:#dbe7f8}
 .nx-sport .ns-program-controls .ns-program-delete{background:#fff0f0!important;color:#e22f37;font-size:18px}
 @media(max-width:350px){.nx-sport .ns-program-controls{gap:4px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px}.nx-sport .ns-program-controls .btn{font-size:11px;gap:3px}.nx-sport .ns-program-controls svg{width:13px;height:13px}}
+
+/* Commandes séance active : une seule ligne */
+.nx-sport .ns-active-toolbar{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.05fr) 34px 34px;gap:4px;align-items:stretch;width:100%;margin-bottom:12px}.nx-sport .ns-active-toolbar>.btn{min-width:0;width:100%;margin:0;padding:8px 2px!important;min-height:44px;font-size:clamp(10px,2.9vw,13px)!important;white-space:nowrap;line-height:1.15;border-radius:12px;display:flex;align-items:center;justify-content:center}.nx-sport .ns-active-toolbar>.btn:nth-last-child(-n+2){font-size:25px!important}.nx-sport .ns-active-toolbar>.btn:disabled{opacity:.35;cursor:default}
