@@ -1782,3 +1782,25 @@ html[data-theme="dark"] .nx-vector-icon{color:color-mix(in srgb,var(--nx-accent,
 .nx-sport .btn.ns-session-launch{display:block;width:100%;height:auto;min-height:0;aspect-ratio:340/90;padding:0;margin:0;border:0;border-radius:0;background:transparent!important;box-shadow:none!important;overflow:visible;line-height:0;cursor:pointer;appearance:none;-webkit-appearance:none}
 .nx-sport .btn.ns-session-launch svg{display:block;width:100%;height:auto;max-width:none;max-height:none;aspect-ratio:340/90}
 .nx-sport .btn.ns-session-launch:focus-visible{outline:2px solid #328aff;outline-offset:3px;border-radius:14px}
+
+/* 2.8.180 — maquette des programmes Sport uniquement */
+.nx-sport .btn.ns-create-banner{display:block;width:100%;height:auto;min-height:0;aspect-ratio:340/80;padding:0;margin:0 0 14px;border:0;border-radius:17px;background:transparent!important;box-shadow:none!important;overflow:hidden;line-height:0;appearance:none;-webkit-appearance:none}
+.nx-sport .ns-create-banner svg{display:block;width:100%;height:auto;max-width:none;max-height:none}
+.nx-sport .ns-program-panel{display:grid;gap:8px;padding:12px;border-radius:20px}
+.nx-sport .ns-program-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 5px 12px}
+.nx-sport .ns-program-heading h2{margin:0;font-size:18px;line-height:1.2}
+.nx-sport .ns-program-count{white-space:nowrap;font-size:11px;font-weight:600;background:#2c405c;color:#eef5ff;padding:5px 8px;border-radius:9px}
+.nx-sport .ns-program-card{position:relative;display:grid;gap:8px;min-width:0;padding:9px 7px 8px 15px;border:1px solid #304762;border-radius:16px;background:linear-gradient(125deg,#142438,#101c2c);color:#eaf1ff;overflow:hidden}
+.nx-sport .ns-program-card:before{content:'';position:absolute;inset:0 auto 0 0;width:6px;background:var(--ns-accent)}
+.nx-sport .ns-program-info{display:flex;align-items:center;justify-content:space-between;width:100%;min-width:0;gap:8px;padding:0 4px 0 3px;border:0;background:transparent!important;color:inherit;text-align:left;box-shadow:none!important;cursor:pointer;font:inherit}
+.nx-sport .ns-program-info span{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.nx-sport .ns-program-info strong{font-size:15px;line-height:1.25}
+.nx-sport .ns-program-info small{font-size:12px;color:#cad8ec}
+.nx-sport .ns-program-info svg{width:17px;height:17px;flex:none;color:#d4e2f6}
+.nx-sport .ns-program-controls{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr) 36px;gap:8px;align-items:stretch}
+.nx-sport .ns-program-controls .btn{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:34px;padding:6px 3px;font-size:12px;line-height:1.2;border:0;border-radius:10px;white-space:nowrap;box-shadow:none}
+.nx-sport .ns-program-controls svg{width:16px;height:16px;flex:none}
+.nx-sport .ns-program-controls .ns-program-start{background:#2075e9!important;color:#fff}
+.nx-sport .ns-program-controls .ns-program-edit{background:#263a54!important;color:#dbe7f8}
+.nx-sport .ns-program-controls .ns-program-delete{background:#fff0f0!important;color:#e22f37;font-size:18px}
+@media(max-width:350px){.nx-sport .ns-program-controls{gap:4px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px}.nx-sport .ns-program-controls .btn{font-size:11px;gap:3px}.nx-sport .ns-program-controls svg{width:13px;height:13px}}
