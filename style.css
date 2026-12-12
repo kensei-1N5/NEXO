@@ -1779,6 +1779,6 @@ html[data-theme="dark"] .nx-vector-icon{color:color-mix(in srgb,var(--nx-accent,
 .nx-sport .ns-draft-card .ns-heading .btn.danger{flex:0 0 32px;width:32px;min-width:32px;min-height:32px;height:32px;padding:0;border-radius:9px;font-size:16px}
 
 /* 2.8.178 — bouton Sport, maquette option 3, proportions 340:90 */
-.nx-sport .btn.ns-session-launch{display:block;width:100%;height:auto;min-height:0;aspect-ratio:340/90;padding:0;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible;line-height:0;cursor:pointer}
+.nx-sport .btn.ns-session-launch{display:block;width:100%;height:auto;min-height:0;aspect-ratio:340/90;padding:0;margin:0;border:0;border-radius:0;background:transparent!important;box-shadow:none!important;overflow:visible;line-height:0;cursor:pointer;appearance:none;-webkit-appearance:none}
 .nx-sport .btn.ns-session-launch svg{display:block;width:100%;height:auto;max-width:none;max-height:none;aspect-ratio:340/90}
 .nx-sport .btn.ns-session-launch:focus-visible{outline:2px solid #328aff;outline-offset:3px;border-radius:14px}
