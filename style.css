@@ -1757,3 +1757,9 @@ html[data-theme="dark"] .nx-sport .ns-delete-exercise{color:#f87171}
 
 /* 2.8.169 — statistiques musculaires compactes */
 .nx-sport .ns-muscle-stats{display:grid;gap:8px}.nx-sport .ns-muscle-stats .ns-muscle-stat{padding:0;gap:3px}.nx-sport #nsZoneFields:not([hidden]){display:grid;gap:5px}.nx-sport #nsZoneFields[hidden]{display:none}
+
+/* NEXO 2.8.170 — icônes personnalisables */
+.nx-vector-icon{display:inline-block;vertical-align:middle;width:32px;height:32px;max-width:100%;flex-shrink:0;color:var(--nx-accent,#3b82f6)}
+html[data-theme="dark"] .nx-vector-icon{color:color-mix(in srgb,var(--nx-accent,#3b82f6) 65%,white)}
+.gen2-shortcuts .nx-vector-icon{width:32px;height:32px;max-width:32px;max-height:32px}
+.nx-icon-style-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}.nx-icon-style-options .btn{font-size:12px;padding:8px 4px;min-width:0}.nx-icon-preview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}.nx-icon-preview-grid>div{display:grid;justify-items:center;align-content:center;gap:8px;background:#8194b01a;border:1px solid #8194b035;border-radius:12px;padding:10px 2px;font-size:26px;min-width:0}.nx-icon-preview-grid small{font-size:10px;text-align:center;overflow-wrap:anywhere}.nx-setting-emoji .nx-vector-icon{width:24px;height:24px}.nx-setting-emoji.selected{border-color:var(--nx-accent)!important}.nx-module-symbol .nx-vector-icon{width:26px;height:26px}.nexo-fold summary .nx-vector-icon,h2 .nx-vector-icon{width:20px;height:20px}
