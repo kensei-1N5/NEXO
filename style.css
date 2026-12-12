@@ -1807,3 +1807,34 @@ html[data-theme="dark"] .nx-vector-icon{color:color-mix(in srgb,var(--nx-accent,
 
 /* Commandes séance active : une seule ligne */
 .nx-sport .ns-active-toolbar{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.05fr) 34px 34px;gap:4px;align-items:stretch;width:100%;margin-bottom:12px}.nx-sport .ns-active-toolbar>.btn{min-width:0;width:100%;margin:0;padding:8px 2px!important;min-height:44px;font-size:clamp(10px,2.9vw,13px)!important;white-space:nowrap;line-height:1.15;border-radius:12px;display:flex;align-items:center;justify-content:center}.nx-sport .ns-active-toolbar>.btn:nth-last-child(-n+2){font-size:25px!important}.nx-sport .ns-active-toolbar>.btn:disabled{opacity:.35;cursor:default}
+
+/* Séance en cours : maquette compacte */
+.nx-sport.ns-active-screen{gap:10px}
+.nx-sport.ns-active-screen .ns-active-toolbar{margin-bottom:0;gap:5px}
+html .nx-sport .ns-active-toolbar>.btn.danger{background:#d32f3f!important;color:#fff!important}
+.nx-sport .ns-active-main,.nx-sport .ns-active-rest{padding:16px;gap:10px!important;border-radius:20px}
+.nx-sport .ns-active-main>h2{font-size:21px;font-weight:750;margin:0}
+.nx-sport .ns-active-main>.ns-actions{font-size:16px;flex-wrap:nowrap}
+.nx-sport .ns-active-main progress{margin-bottom:3px;height:8px}
+.nx-sport .ns-active-exercise{display:flex;align-items:center;gap:14px;min-width:0}
+.nx-sport .ns-active-image{width:29%;aspect-ratio:1.16;object-fit:cover;border-radius:12px;flex:none;display:block}
+.nx-sport .ns-active-placeholder{display:grid;place-items:center;background:#8793a320;color:#8da7ce}
+.nx-sport .ns-active-placeholder svg{width:42%;height:auto}
+.nx-sport .ns-active-exercise h2{font-size:21px;line-height:1.2;font-weight:750;overflow-wrap:anywhere;min-width:0;margin:0}
+.nx-sport .ns-active-label{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.nx-sport .ns-active-label svg,.nx-sport .ns-active-rest .btn svg,.nx-sport .ns-rest-edit svg{width:17px;height:17px;flex:none}
+.nx-sport .ns-active-main .ns-grid .field{font-size:24px;font-weight:750;min-height:44px;padding:8px 14px}
+.nx-sport .ns-active-main>.btn.primary,.nx-sport .ns-active-rest .btn.primary{background:#1677f5;color:white;font-weight:650}
+.nx-sport .ns-active-rest h3{font-size:19px;font-weight:750}
+.nx-sport .ns-rest-edit{display:flex;align-items:center;gap:5px;width:70px;flex:none;border:1px solid #8793a35c;border-radius:12px;padding:3px 7px;background:#8793a312}
+.nx-sport .ns-rest-edit .field{border:0;background:transparent!important;width:100%;padding:0;min-height:25px;font-weight:700;text-align:center}
+.nx-sport .ns-active-rest .ns-clock{font-size:48px;line-height:1.05;padding:10px 0;color:#287df2}
+.nx-sport .ns-active-rest .ns-actions{flex-wrap:nowrap}
+.nx-sport .ns-active-rest .btn{font-size:14px;padding:8px 4px;gap:6px;min-height:42px}
+.nx-sport .ns-active-summary{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:0;padding:12px 9px;border-radius:18px}
+.nx-sport .ns-active-summary>div{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;padding:0 6px;border-right:1px solid #8793a350}
+.nx-sport .ns-active-summary>div:last-child{border:0}
+.nx-sport .ns-active-summary svg{width:21px;height:21px;flex:none;opacity:.85}
+.nx-sport .ns-active-summary small,.nx-sport .ns-active-summary strong{display:block;line-height:1.25;overflow-wrap:anywhere}
+.nx-sport .ns-active-summary small{font-size:11px;opacity:.8}.nx-sport .ns-active-summary strong{font-size:15px;font-weight:750}
+@media(max-width:360px){.nx-sport .ns-active-main,.nx-sport .ns-active-rest{padding:12px}.nx-sport .ns-active-exercise h2{font-size:18px}.nx-sport .ns-active-summary svg{width:16px;height:16px}.nx-sport .ns-active-summary strong{font-size:13px}}
