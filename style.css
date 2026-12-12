@@ -1838,3 +1838,26 @@ html .nx-sport .ns-active-toolbar>.btn.danger{background:#d32f3f!important;color
 .nx-sport .ns-active-summary small,.nx-sport .ns-active-summary strong{display:block;line-height:1.25;overflow-wrap:anywhere}
 .nx-sport .ns-active-summary small{font-size:11px;opacity:.8}.nx-sport .ns-active-summary strong{font-size:15px;font-weight:750}
 @media(max-width:360px){.nx-sport .ns-active-main,.nx-sport .ns-active-rest{padding:12px}.nx-sport .ns-active-exercise h2{font-size:18px}.nx-sport .ns-active-summary svg{width:16px;height:16px}.nx-sport .ns-active-summary strong{font-size:13px}}
+
+/* NEXO 2.8.185 — illustrations et contrôles Sport */
+html .nx-sport .ns-active-toolbar>.btn.danger{background:#ffeded!important;color:#d92d39!important}
+.nx-sport .ns-active-image{width:38%;aspect-ratio:1.28;object-fit:cover;flex:none}
+.nx-sport .ns-active-exercise-info{flex:1;min-width:0;display:grid;gap:6px;justify-items:start}
+.nx-sport .ns-photo-muscles{display:block;color:inherit;opacity:.8;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+.nx-sport .ns-photo-kind{display:inline-block;background:#8793a329;border-radius:20px;padding:3px 8px;font-size:11px;font-weight:600;line-height:1.25;color:inherit}
+.nx-sport .ns-library-row .ns-exercise-name{display:flex;align-items:center;gap:9px;min-width:0;flex:1;text-align:left;padding:7px 0!important}
+.nx-sport .ns-library-photo,.nx-sport .ns-draft-photo{width:76px;aspect-ratio:1.18;object-fit:cover;border-radius:9px;flex:none;display:block}
+.nx-sport .ns-library-photo.ns-active-placeholder,.nx-sport .ns-draft-photo.ns-active-placeholder{display:grid;place-items:center}
+.nx-sport .ns-library-exercise-info{display:grid;gap:3px;min-width:0;flex:1;justify-items:start;overflow-wrap:anywhere}
+.nx-sport .ns-library-exercise-info strong{font-size:14px;line-height:1.2}
+.nx-sport .ns-picker{display:grid;gap:8px;min-width:0}
+.nx-sport #nsPickerItems{max-height:340px;overflow:auto;overscroll-behavior:contain;display:grid;gap:7px}
+.nx-sport .ns-picker-row{display:flex;align-items:center;gap:8px;min-width:0;padding:7px;border:1px solid #8793a340;border-radius:12px;background:#8793a30b}
+.nx-sport .ns-picker-row .ns-picker-add{flex:none;padding:7px 9px;min-height:36px;font-size:12px;white-space:nowrap}
+.nx-sport .ns-draft-illustrated{justify-content:flex-start;gap:9px}.nx-sport .ns-draft-illustrated strong{flex:1;min-width:0;overflow-wrap:anywhere}.nx-sport .ns-draft-photo{width:54px}
+.nx-sport .ns-number-step{display:flex;align-items:center;border:1px solid #8793a35c;border-radius:14px;min-width:0;padding:4px;gap:3px;margin-top:5px}
+.nx-sport .ns-number-step .field{min-width:0!important;width:100%;flex:1;border:0!important;background:transparent!important;text-align:center;padding:3px 0!important;box-shadow:none!important;margin:0!important;font-variant-numeric:tabular-nums;appearance:textfield}
+.nx-sport .ns-number-step .field::-webkit-inner-spin-button,.nx-sport .ns-number-step .field::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.nx-sport .ns-number-step .btn{min-width:29px;width:29px;min-height:34px;padding:0;font-size:22px;border-radius:10px;flex:none}
+.nx-sport .ns-validate-check{display:inline-grid;place-items:center;border-radius:50%;background:#fff;color:#1677f5;width:22px;height:22px;margin-right:5px;font-weight:800}
+@media(max-width:360px){.nx-sport .ns-library-photo{width:59px}.nx-sport .ns-picker-row{gap:5px;padding:5px}.nx-sport .ns-picker-row .ns-picker-add{padding:5px 6px;font-size:11px}.nx-sport .ns-number-step .btn{min-width:25px;width:25px}.nx-sport .ns-active-exercise{gap:9px}.nx-sport .ns-active-exercise h2{font-size:17px}}
