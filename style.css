@@ -1766,3 +1766,11 @@ html[data-theme="dark"] .nx-vector-icon{color:color-mix(in srgb,var(--nx-accent,
 
 /* NEXO 2.8.172 — réduction visuelle des icônes vectorielles de 5 % */
 .nx-vector-icon{transform:scale(.95);transform-origin:center center}
+
+/* 2.8.175 — Cartes exercices du programme et de la séance libre uniquement */
+.nx-sport.ns-draft-editor{gap:7px}
+.nx-sport .card.stack.ns-draft-card{padding:12px 14px;gap:7px}
+.nx-sport .ns-draft-card .ns-grid{gap:6px 10px}
+.nx-sport .ns-draft-card label>.field{margin-top:3px}
+.nx-sport .ns-draft-card .field{min-height:36px;padding:7px 10px;height:auto}
+.nx-sport .ns-draft-card .ns-heading .btn.danger{flex:0 0 32px;width:32px;min-width:32px;min-height:32px;height:32px;padding:0;border-radius:9px;font-size:16px}
