@@ -1861,3 +1861,13 @@ html .nx-sport .ns-active-toolbar>.btn.danger{background:#ffeded!important;color
 .nx-sport .ns-number-step .btn{min-width:29px;width:29px;min-height:34px;padding:0;font-size:22px;border-radius:10px;flex:none}
 .nx-sport .ns-validate-check{display:inline-grid;place-items:center;border-radius:50%;background:#fff;color:#1677f5;width:22px;height:22px;margin-right:5px;font-weight:800}
 @media(max-width:360px){.nx-sport .ns-library-photo{width:59px}.nx-sport .ns-picker-row{gap:5px;padding:5px}.nx-sport .ns-picker-row .ns-picker-add{padding:5px 6px;font-size:11px}.nx-sport .ns-number-step .btn{min-width:25px;width:25px}.nx-sport .ns-active-exercise{gap:9px}.nx-sport .ns-active-exercise h2{font-size:17px}}
+
+/* NEXO — agrandissement des illustrations Sport */
+.nx-sport img.ns-active-image,.nx-sport img.ns-library-photo,.nx-sport img.ns-draft-photo{cursor:zoom-in}
+.nx-sport .ns-library-row>.ns-library-photo{flex:none}
+.ns-photo-dialog{position:fixed;inset:0;margin:auto;padding:0;width:min(94vw,800px);max-width:94vw;max-height:92dvh;border:1px solid #405672;border-radius:18px;background:#101b2a;color:#fff;overflow:hidden;box-shadow:0 12px 50px #0008}
+.ns-photo-dialog::backdrop{background:rgba(0,0,0,.84)}
+.ns-photo-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;font-size:16px}
+.ns-photo-dialog-header button{background:#26374c;color:#fff;border:0;border-radius:12px;min-width:44px;min-height:44px;font-size:28px;line-height:1;cursor:pointer}
+.ns-photo-dialog-body{display:flex;justify-content:center;align-items:center;padding:0 10px 12px;overflow:auto;max-height:calc(92dvh - 70px)}
+.ns-photo-dialog-body img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(92dvh - 84px);object-fit:contain;border-radius:10px}
