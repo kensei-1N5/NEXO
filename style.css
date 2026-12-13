@@ -1874,3 +1874,14 @@ html .nx-sport .ns-active-toolbar>.btn.danger{background:#ffeded!important;color
 
 /* NEXO 2.8.198 — commandes de séance compactes */
 .nx-sport.ns-active-screen .ns-active-toolbar{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(92px,1fr);gap:8px;margin-bottom:8px}.nx-sport .ns-active-toolbar>.btn{font-size:clamp(11px,3.2vw,15px)!important;border-radius:13px;min-height:44px}.nx-sport .ns-active-toolbar>.btn.danger{background:#ffeded!important;color:#d92d39!important}.ns-active-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;border:1px solid var(--border,#3b4c64);border-radius:24px;min-width:0;overflow:hidden;background:var(--card,#192333)}.ns-active-nav>.btn{min-width:0;padding:0!important;margin:0!important;border:0!important;background:transparent!important;min-height:44px;font-size:26px!important;box-shadow:none!important}.ns-active-nav>span{padding:0 6px;border-inline:1px solid var(--border,#3b4c64);font-weight:700;font-size:13px;white-space:nowrap}.ns-active-nav>.btn:disabled{opacity:.35}.nx-sport .ns-elapsed-pill{background:color-mix(in srgb,var(--nx-accent,#3b82f6) 18%,transparent);padding:6px 12px;border-radius:24px;font-variant-numeric:tabular-nums}.nx-sport .ns-elapsed-pill:before{content:'◷';margin-right:6px}
+
+/* Compact ordering controls for sport programmes and exercises */
+.nx-sport .ns-program-title-row{display:flex;align-items:center;gap:6px;min-width:0}
+.nx-sport .ns-program-title-row .ns-program-info{flex:1;width:auto}
+.nx-sport .ns-order-buttons{display:flex;flex:none;gap:0;align-items:center;border:1px solid #8793a340;border-radius:9px;overflow:hidden}
+.nx-sport .ns-order-button{display:grid;place-items:center;min-width:32px;width:32px;height:40px;padding:0;border:0;border-radius:0;background:#8793a314;color:inherit;box-shadow:none;cursor:pointer}
+.nx-sport .ns-order-button+ .ns-order-button{border-left:1px solid #8793a340}
+.nx-sport .ns-order-button svg{width:18px;height:18px;pointer-events:none}
+.nx-sport .ns-order-button:disabled{opacity:.25;cursor:default}
+.nx-sport .ns-draft-illustrated{gap:5px}
+.nx-sport .ns-draft-illustrated .ns-order-button{width:30px;min-width:30px}
