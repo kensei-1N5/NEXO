@@ -1885,3 +1885,13 @@ html .nx-sport .ns-active-toolbar>.btn.danger{background:#ffeded!important;color
 .nx-sport .ns-order-button:disabled{opacity:.25;cursor:default}
 .nx-sport .ns-draft-illustrated{gap:5px}
 .nx-sport .ns-draft-illustrated .ns-order-button{width:30px;min-width:30px}
+
+
+/* NEXO 2.8.201 — harmonisation des actions de séance et icône Historique */
+.nx-sport.ns-active-screen .ns-active-toolbar{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(92px,1fr);gap:8px;margin-bottom:8px}
+.nx-sport .ns-active-toolbar>.btn{font-size:13px!important;font-weight:700;line-height:1.1;letter-spacing:-.01em;border-radius:13px;min-height:44px;padding:8px 10px!important}
+.nx-sport .ns-active-toolbar>.btn.primary,.nx-sport .ns-active-toolbar>.btn.danger{font-size:13px!important}
+.nx-sport .ns-active-nav>.btn{font-size:24px!important}
+.nx-sport .ns-active-nav>span{font-size:13px;font-weight:700;letter-spacing:-.01em;min-width:56px;text-align:center;padding:0 10px}
+.nx-sport .ns-nav svg{width:24px;height:24px}
+.nx-sport .ns-nav .ns-chevron{width:18px;height:18px}
