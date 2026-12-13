@@ -20,7 +20,15 @@ function nsOpen(tab='home'){if(tab==='library'&&nsTab!=='library'){nsExpandedGro
 // Persistent deletion markers also cover custom overrides and spelling changes.
 const nsHiddenName=n=>nsNormalizeName(n).replace(/\balt[eè]res?\b|\bhalteres?\b/g,'halteres');
 function nsHiddenSet(){return new Set(nsGet('hiddenExercises',[]).map(nsHiddenName));}
-function nsLibrary(){const hidden=nsHiddenSet(),custom=nsGet('custom',[]).filter(x=>!hidden.has(nsHiddenName(x.name))),keys=new Set(custom.map(x=>JSON.stringify([x.group,nsNormalizeName(x.name)])));return [...Object.entries(nxSportGroups).flatMap(([group,names])=>names.filter(name=>!hidden.has(nsHiddenName(name))&&!keys.has(JSON.stringify([group,nsNormalizeName(name)]))).map(name=>({group,name,...(nsGet('exerciseDefaults',{})[JSON.stringify([group,name])]||{})}))),...custom];}
+// Rétablissement demandé, une seule fois, sans toucher aux autres suppressions.
+function nsRestoreBenchDbOnce(){
+ const marker='restoreBenchDb195',key=nsHiddenName('Développé couché haltères');
+ if(nsGet(marker,false))return;
+ const hidden=nsGet('hiddenExercises',[]),remaining=hidden.filter(n=>nsHiddenName(n)!==key);
+ if(remaining.length!==hidden.length&&!nsPut('hiddenExercises',remaining))return;
+ nsPut(marker,true);
+}
+function nsLibrary(){nsRestoreBenchDbOnce();const hidden=nsHiddenSet(),custom=nsGet('custom',[]).filter(x=>!hidden.has(nsHiddenName(x.name))),keys=new Set(custom.map(x=>JSON.stringify([x.group,nsNormalizeName(x.name)])));return [...Object.entries(nxSportGroups).flatMap(([group,names])=>names.filter(name=>!hidden.has(nsHiddenName(name))&&!keys.has(JSON.stringify([group,nsNormalizeName(name)]))).map(name=>({group,name,...(nsGet('exerciseDefaults',{})[JSON.stringify([group,name])]||{})}))),...custom];}
 const nsActiveIcon=(name)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${({reps:'<path d="M20 7v5h-5M4 17v-5h5M5 8a8 8 0 0 1 13-3l2 3M19 16a8 8 0 0 1-13 3l-2-3"/>',weight:'<rect x="5" y="8" width="14" height="13" rx="2"/><path d="M9 8V5a3 3 0 0 1 6 0v3"/>',edit:'<path d="m4 16 12-12 4 4L8 20H4zM14 6l4 4"/>',play:'<path d="m7 4 13 8-13 8z" fill="currentColor" stroke="none"/>',stop:'<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" stroke="none"/>',sets:'<path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',clock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v5l3-3M9 2h6M12 2v3M19 5l2 2"/>',gym:'<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>'})[name]||''}</svg>`;
 function nsActiveIllustration(x){return nsImage(x);}
 function nsRender(){const a=nsGet('active',null),ps=nsGet('programs',[]),hist=get('sportSessions',[]);let h='';
