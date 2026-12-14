@@ -1946,3 +1946,9 @@ html .nx-sport .ns-active-toolbar>.btn.danger{background:#ffeded!important;color
 
 /* NEXO 2.8.213 — bouton nouvelle recette */
 .btn.rx-add{font-size:18px!important;}
+
+/* 2.8.214 — information doublon */
+.nx-share-duplicate{display:grid;gap:12px;text-align:center;justify-items:center;min-width:0}.nx-share-duplicate p{margin:0;color:inherit;overflow-wrap:anywhere}.nx-share-duplicate small{opacity:.8}.nx-share-duplicate-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#c78b2526;color:#c78b25;font-size:28px;font-weight:700}.nx-share-duplicate .btn{width:100%}
+
+/* 2.8.215 — bilan import recettes */
+.rx-import-summary{gap:12px;padding-top:8px}.rx-import-summary>.row{padding:10px 0;border-bottom:1px solid #8793a340}.rx-import-summary>.btn{width:100%;white-space:normal}.rx-import-summary>p{margin:0}
