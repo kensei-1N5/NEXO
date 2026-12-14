@@ -1943,3 +1943,6 @@ html .nx-sport .ns-active-toolbar>.btn.danger{background:#ffeded!important;color
 .rx-search-options>div{top:calc(100% + 8px)}
 .nx-recipe-origin{margin:-4px 0 0;color:var(--muted,#94a3b8);font-size:14px;font-weight:600}
 @media (max-width:420px){.rx-search-row{gap:8px}.rx-search-options summary{width:48px;border-radius:14px}}
+
+/* NEXO 2.8.213 — bouton nouvelle recette */
+.btn.rx-add{font-size:18px!important;}
