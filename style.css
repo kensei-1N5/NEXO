@@ -1923,3 +1923,10 @@ html .nx-sport .ns-active-toolbar>.btn.danger{background:#ffeded!important;color
 
 /* 2.8.210 */
 .nx-share-button{display:inline-flex!important;align-items:center;justify-content:center;flex:none;min-width:40px;min-height:40px;padding:8px!important}.nx-share-button svg{width:20px;height:20px}.nx-share-settings-entry{margin-top:22px}.nx-share-settings-entry .nx-share-import-entry{width:100%;display:flex;align-items:center;justify-content:center;gap:8px}.nx-share-settings-entry svg{width:20px;height:20px}
+
+/* NEXO 2.8.211 — recette et tâches */
+.nx-recipe-title-favorite{align-items:center;gap:8px}
+.nx-recipe-title-favorite .nx-recipe-favorite-btn,.nx-recipe-title-favorite .nx-share-button{box-sizing:border-box;flex:0 0 40px;width:40px;height:40px;min-width:40px;min-height:40px;padding:0!important;border-radius:12px;display:inline-flex;align-items:center;justify-content:center}
+.nx-recipe-title-favorite .nx-recipe-favorite-btn{font-size:23px;line-height:1}
+.nx-todo-heading{margin-bottom:12px;align-items:center}
+.nx-todo-heading h2{margin:0}
