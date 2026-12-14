@@ -1930,3 +1930,16 @@ html .nx-sport .ns-active-toolbar>.btn.danger{background:#ffeded!important;color
 .nx-recipe-title-favorite .nx-recipe-favorite-btn{font-size:23px;line-height:1}
 .nx-todo-heading{margin-bottom:12px;align-items:center}
 .nx-todo-heading h2{margin:0}
+
+
+/* NEXO 2.8.212 — rapprocher les actions et ajouter l’origine des recettes */
+.nexo-loyalty-actions,.garage-top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nexo-new #nxCardResults .nexo-loyalty-heading{justify-content:space-between;align-items:center}
+.garage-detail-top{align-items:center}
+.rx-search-row{display:flex;align-items:stretch;gap:10px}
+.rx-search-row .rx-search{flex:1;min-width:0}
+.rx-search-options{flex:none;align-self:stretch}
+.rx-search-options summary{display:flex;align-items:center;justify-content:center;width:52px;min-height:100%;padding:0 12px;font-size:22px;line-height:1;border-radius:16px}
+.rx-search-options>div{top:calc(100% + 8px)}
+.nx-recipe-origin{margin:-4px 0 0;color:var(--muted,#94a3b8);font-size:14px;font-weight:600}
+@media (max-width:420px){.rx-search-row{gap:8px}.rx-search-options summary{width:48px;border-radius:14px}}
