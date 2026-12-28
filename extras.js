@@ -343,9 +343,9 @@ window.nxSearchGo=function(i){
 ;
 /* NEXO settings redesign 2.8.88 — non-destructive, keeps original modules and keys. */
 const NX_SETTING_ICONS=['📋','✅','📝','📌','📅','🗓️','📁','🗂️','📒','📚','🔖','⏰','💰','💳','💵','💶','🪙','🏦','📈','📉','📊','🧾','💸','💎','✈️','🧳','🌍','🗺️','🧭','🏝️','🏕️','⛺','🎯','🎟️','🎮','🎨','🚗','🏎️','🏍️','🛵','🚲','⛽','🛞','🔧','⚙️','🛠️','🚦','🛣️','❤️','💊','🩺','🩹','💉','💪','🏋️','🏃','🚴','🏊','🥗','💧','🏠','🛒','🛍️','🍽️','🍳','🥘','🧹','🧺','🪴','🔑','📦','🛏️','💻','📱','⌚','⌨️','🖥️','📷','🔋','🔌','💡','🔐','🛜','📡','🧮','🔢','📐','📏','⚖️','🌡️','⏱️','⏳','🔍','📍','🧲','☀️','🌙','⭐','🌈','☁️','🌧️','❄️','🔥','🌊','🌳','🌸','🧠','🧬','🧪','🔬','🔭','🧫','🧰','🪛','🔩','🪚','🧱','🪜','🏗️','🏭','🛳️','🚢','🚆','🚇','🚊','🚕','🚙','🚚','🚛','🚜','🚁','🚀','🛩️','🛫','🛬','🛟','⚓','🗼','🏛️','🏰','🏟️','🗽','🕍','⛩️','🕌','🛕','🕋','🏢','🏬','🏫','🏥','🏨','🏡','🗝️','🪪','🪫','📞','☎️','📺','📻','🎙️','🎧','🎤','🔊','🔔','🔕','📢','📣','📤','📥','📨','✉️','📧','📬','📮','📎','🖇️','✂️','🖊️','✏️','🖋️','📖','📃','📄','📑','📰','🗞️','🧷','🧵','🪡','🧶','🏷️','🧯','🧴','🧽','🪣','🪥','🧼','🧻','🪒','🪞','🛁','🚿','🧊','🫖','☕','🫗','🥛','🍵','🥣','🥄','🍴','🥢','🥝','🍎','🍋','🥑','🥕','🥦','🍞','🧀','🥚','🥩','🐟','🍚','🍕','🍰','🎂','🏆','🥇','🏅','⚽','🏀','🏈','🎾','🏓','🏸','⛳','🎳','🥊','🥋','🛹','🛷','⛸️','🎿','🏂','🎣','🧘','🎹','🎸','🎻','🥁','🎷','🎺','🎬','🎞️','🎥','🎲','🧩','♟️','🃏','🎰','🎫','🎁','🎀','🎈','🎉','🎊','🕯️','🪄','🔮','⚡','💥','💫','✨','🌟','🪐','🌎','🌏','🌋','🏔️','⛰️','🏜️','🏖️','🏞️','🌅','🌄','🌆','🌃','🌌','🌠','🌪️','🌫️','☂️','🌂','🌻','🌷','🌹','🌵','🌴','🍁','🍂','🍄','🪨','🪵','🪸','🐚','🦋','🐝','🐞','🦉','🦅','🐢','🐬','🐠','🦈','🐾','🐈','🐕','🐎','🐉','🐲','🦖','♻️','🚮','🚰','🛂','🛃','🛄','🛅','🚻','🚾','🅿️','🛑','⛔','⚠️','❗','❓','ℹ️','🆘','🆕','🆓','🆗','🔄','🔁','🔂','▶️','⏸️','⏹️','⏩','⏪','🔀','🔃','⬆️','⬇️','↗️','↘️','↔️','↕️','➕','➖','✖️','➗','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪','🟤','🟧','🟩','🟦','🟪','🔲','🔳','◼️','◻️','🔺','🔻','🔸','🔹','♦️','♣️','♠️','♥️'];
-let nxSettingsPage='home',nxSettingsTab='modules',nxSettingsSort='sizeDesc',nxSettingsSearch='',nxSettingsExpanded=new Set(),nxSettingsModal=null,nxCategoryDrag=null;
+let nxSettingsPage='home',nxSettingsTab='modules',nxSettingsSort='sizeDesc',nxSettingsSearch='',nxSettingsExpanded=new Set(),nxSettingsModal=null;
 for(const p of Object.values(NX_ICON_PROPOSALS))for(const emoji of p.slice(1))if(!NX_SETTING_ICONS.includes(emoji))NX_SETTING_ICONS.push(emoji);
-const NX_VERSION='2.8.241';
+const NX_VERSION='2.8.242';
 const nxAccentColors=[['Bleu','#3B82F6'],['Violet','#8B5CF6'],['Vert','#10B981'],['Orange','#F97316'],['Rouge','#EF4444'],['Rose','#EC4899']];
 function nxAccent(){return get('nxAccent','#3B82F6')}
 function nxApplyAccent(){document.documentElement.style.setProperty('--nx-accent',nxAccent())}
@@ -361,7 +361,7 @@ function nxShowSettings(page){
  if(page==='appearance')html+=`<h3>Thème de l’application</h3><div class="theme-options">${[['light','☀','Clair'],['dark','☾','Sombre'],['system','◐','Auto']].map(a=>`<button class="theme-option" data-mode="${a[0]}" onclick="setTheme('${a[0]}')"><span class="theme-symbol">${a[1]}</span>${a[2]}</button>`).join('')}</div><h3>Couleur principale</h3><div class="nx-accent-grid">${nxAccentColors.map(([name,hex])=>`<button class="nx-accent-choice ${nxAccent()===hex?'selected':''}" onclick="put('nxAccent','${hex}');nxApplyAccent();nxShowSettings('appearance')"><span style="background:${hex}">${nxAccent()===hex?'✓':''}</span><small>${name}</small></button>`).join('')}</div>${nxIconAppearance()}<h3>Aperçu</h3><div class="nx-theme-preview"><div class="nx-theme-preview-title">NEXO <span>⌕</span></div><div class="nx-theme-category">✅ Organisation</div><div class="nx-theme-category nx-theme-finance">💰 Finances</div><button class="btn primary nx-full" type="button">Bouton principal</button></div>`;
  if(page==='manage')html+=nxSettingsNavRow('📦','Archivage','Archiver ou réactiver un module','archive')+nxSettingsNavRow('🗂️','Catégories','Nom, description, icône et ordre','categories')+nxSettingsNavRow('▦','Modules','Icône et catégorie de chaque module','modules');
  if(page==='archive')html+=`<div id="nx-archive-content"></div>`;
- if(page==='categories')html+=`<div class="nx-category-create"><input class="field" id="nx-new-cat" placeholder="Nom de la nouvelle catégorie" maxlength="45"><button class="btn primary" onclick="nxCreateCategory()">Créer</button></div><p class="nx-hint">Maintiens les trois barres pour déplacer une catégorie. Le stylo modifie le nom, la description et l’icône.</p><div id="nx-categories-list"></div><div class="nx-btn-row"><button class="btn primary" onclick="nxSaveCategoryOrder()">Enregistrer l’ordre</button><button class="btn" onclick="nxDefaultCategoryOrder()">Ordre par défaut</button></div>`;
+ if(page==='categories')html+=`<div class="nx-category-create"><input class="field" id="nx-new-cat" placeholder="Nom de la nouvelle catégorie" maxlength="45"><button class="btn primary" onclick="nxCreateCategory()">Créer</button></div><p class="nx-hint">Fais glisser le nom d’une catégorie pour la déplacer. L’ordre est enregistré automatiquement.</p><div id="nx-categories-list"></div><div class="nx-btn-row"><button class="btn" onclick="nxDefaultCategoryOrder()">Ordre par défaut</button></div>`;
  if(page==='modules')html+=`<input class="field" type="search" placeholder="Rechercher un module…" id="nx-module-search" value="${esc(nxSettingsSearch)}" oninput="nxSettingsSearch=this.value;nxRenderSettingsModules()"><div class="nx-inline-end"><button class="nx-link-btn" onclick="nxExpandAllCategories()">Tout développer / réduire</button></div><div id="nx-settings-module-list"></div>`;
  if(page==='storage')html+=`<div class="nx-storage-card" id="nexoStoragePanel">Calcul du stockage…</div><div class="nx-last-backup"><span>▣</span><div><strong>Dernière sauvegarde</strong><small id="nx-last-backup-date">${nxLastBackupLabel()}</small></div></div><div class="nx-tabs"><button class="${nxSettingsTab==='modules'?'selected':''}" onclick="nxSettingsTab='modules';nxRenderStorageTab()">Par module</button><button class="${nxSettingsTab==='backup'?'selected':''}" onclick="nxSettingsTab='backup';nxRenderStorageTab()">Sauvegardes</button></div><div id="nx-storage-tab"></div>`;
  if(page==='shortcuts')html+=`<p class="nx-hint">Choisis l’outil accessible depuis le troisième bouton en bas.</p><label class="nx-field-label">Raccourci rapide<select class="field" id="navChoice1">${defs.map(d=>`<option value="${d[0]}" ${navChoices()[0]===d[0]?'selected':''}>${esc(d[2])}</option>`).join('')}</select></label><button class="btn primary nx-full" onclick="nxSaveShortcut()">Enregistrer le raccourci</button>`;
@@ -392,73 +392,33 @@ function nxFilterArchive(){const host=document.getElementById('nx-archive-list')
 function nxToggleArchive(id){const archived=new Set(archivedModuleIds());if(archived.has(id)){archived.delete(id);put('archivedModuleIds',[...archived]);nxRenderArchive();toast('Module réactivé');return}const name=defs.find(d=>d[0]===id)?.[2]||'ce module';nxModal(`<h3>Archiver ${esc(name)} ?</h3><p>Le module sera masqué de NEXO. Toutes ses données seront conservées.</p><div class="nx-btn-row"><button class="btn" onclick="nxCloseModal()">Annuler</button><button class="btn primary" onclick="nxCommitArchive('${id}')">Archiver</button></div>`)}
 function nxCommitArchive(id){const set=new Set(archivedModuleIds());set.add(id);put('archivedModuleIds',[...set]);nxCloseModal();nxRenderArchive();toast('Module archivé')}
 function nxGroupForModule(id){const orig=groups.find(g=>g.tools.includes(id));const assigned=moduleGroupAssignments()[id];return allModuleGroups().find(g=>g.id===(assigned||orig?.id))||orig}
-function nxRenderCategories(){const host=document.getElementById('nx-categories-list');if(!host)return;host.innerHTML=(moduleCategoryDraft||[]).map(id=>{const g=allModuleGroups().find(x=>x.id===id);if(!g)return '';return `<div class="nx-item-row nx-draggable" data-cid="${esc(id)}"><span class="nx-module-symbol">${g.icon||'📁'}</span><span class="nx-item-main"><strong>${esc(g.title)}</strong></span><button class="nx-pencil" aria-label="Modifier ${esc(g.title)}" onclick="nxEditCategory('${id}')">✎</button><button class="nx-drag-handle" aria-label="Déplacer ${esc(g.title)}" type="button">☰</button></div>`}).join('');nxBindCategoryDrag()}
-function nxCreateCategory(){const el=document.getElementById('nx-new-cat');const title=el?.value.trim();if(!title)return toast('Indique un nom');if(allModuleGroups().some(g=>g.title.toLocaleLowerCase('fr')===title.toLocaleLowerCase('fr')))return toast('Catégorie déjà existante');const id='custom-'+Date.now().toString(36);put('customModuleGroups',[...customModuleGroups(),{id,title,icon:'📁',desc:'Catégorie personnalisée',tools:[],tone:'blue'}]);moduleCategoryDraft.push(id);el.value='';nxRenderCategories();toast('Catégorie créée')}
+function nxRenderCategories(){
+ const host=document.getElementById('nx-categories-list');if(!host)return;
+ const groups=allModuleGroups();
+ host.innerHTML=(moduleCategoryDraft||[]).map(id=>{
+  const g=groups.find(x=>x.id===id);if(!g)return '';
+  return `<div class="world-row nx-category-row" data-cid="${esc(id)}">
+   <button type="button" class="world-grip" aria-label="Déplacer ${esc(g.title)}" aria-keyshortcuts="ArrowUp ArrowDown"><span aria-hidden="true">⠿</span><span class="nx-module-symbol" aria-hidden="true">${g.icon||'📁'}</span><strong>${esc(g.title)}</strong></button>
+   <button type="button" class="nx-pencil" aria-label="Modifier ${esc(g.title)}" onclick="nxEditCategory(this.parentElement.dataset.cid)">✎</button>
+  </div>`
+ }).join('');
+ nxBindRowDrag(host,nxReorderCategory)
+}
+function nxReorderCategory(row,index){
+ const from=moduleCategoryDraft.indexOf(row.dataset.cid);
+ if(from<0||index<0||index>=moduleCategoryDraft.length||from===index)return;
+ moduleCategoryDraft.splice(index,0,moduleCategoryDraft.splice(from,1)[0]);
+ put('moduleCategoryOrder',moduleCategoryDraft.slice());
+ nxRenderCategories()
+}
+function nxCreateCategory(){const el=document.getElementById('nx-new-cat');const title=el?.value.trim();if(!title)return toast('Indique un nom');if(allModuleGroups().some(g=>g.title.toLocaleLowerCase('fr')===title.toLocaleLowerCase('fr')))return toast('Catégorie déjà existante');const id='custom-'+Date.now().toString(36);put('customModuleGroups',[...customModuleGroups(),{id,title,icon:'📁',desc:'Catégorie personnalisée',tools:[],tone:'blue'}]);moduleCategoryDraft.push(id);put('moduleCategoryOrder',moduleCategoryDraft.slice());el.value='';nxRenderCategories();toast('Catégorie créée')}
 function nxEditCategory(id){const g=allModuleGroups().find(x=>x.id===id);if(!g)return;nxModal(`<h3>Modifier la catégorie</h3><label class="nx-field-label">Nom<input class="field" maxlength="45" id="nx-edit-cat-name" value="${esc(g.title)}"></label><label class="nx-field-label">Description<input class="field" maxlength="110" id="nx-edit-cat-desc" value="${esc(g.desc||'')}" placeholder="Texte affiché sous la catégorie"></label><label class="nx-field-label">Icône</label>${nxEmojiPicker(g.icon)}<div class="nx-btn-row"><button class="btn" onclick="nxCloseModal()">Annuler</button><button class="btn primary" onclick="nxSaveCategory('${id}')">Enregistrer</button></div>`)}
 function nxSaveCategory(id){const g=allModuleGroups().find(x=>x.id===id),title=document.getElementById('nx-edit-cat-name')?.value.trim(),desc=document.getElementById('nx-edit-cat-desc')?.value.trim()??g.desc,icon=nxChosenEmoji()||g.icon;if(!title)return toast('Nom requis');if(allModuleGroups().some(x=>x.id!==id&&x.title.toLocaleLowerCase('fr')===title.toLocaleLowerCase('fr')))return toast('Ce nom existe déjà');if(id.startsWith('custom-'))put('customModuleGroups',customModuleGroups().map(x=>x.id===id?{...x,title,desc}:x));else{const names=get('nxCategoryNames',{});names[id]=title;put('nxCategoryNames',names);const descriptions=get('nxCategoryDescriptions',{});const original=groups.find(x=>x.id===id)?.desc||'';if(desc===original)delete descriptions[id];else descriptions[id]=desc;put('nxCategoryDescriptions',descriptions)}const icons=get('moduleCategoryIcons',{});icons[id]=icon;put('moduleCategoryIcons',icons);nxCloseModal();nxRenderCategories();toast('Catégorie modifiée')}
-function nxBindCategoryDrag(){
- const host=document.getElementById('nx-categories-list');
- if(!host)return;
- host.querySelectorAll('.nx-drag-handle').forEach(handle=>{
-  handle.addEventListener('pointerdown',e=>{
-   if(e.button!==0||nxCategoryDrag)return;
-   const row=handle.closest('.nx-draggable');
-   if(!row)return;
-   e.preventDefault();
-   nxCategoryDrag={id:row.dataset.cid,handle,row,pointer:e.pointerId,startY:e.clientY,
-     index:moduleCategoryDraft.indexOf(row.dataset.cid),dropIndex:0,y:e.clientY};
-   nxCategoryDrag.dropIndex=nxCategoryDrag.index;
-   row.classList.add('nx-dragging');
-   try{handle.setPointerCapture(e.pointerId)}catch(_){}
-  });
-  handle.addEventListener('pointermove',e=>{
-   const drag=nxCategoryDrag;
-   if(!drag||drag.handle!==handle||drag.pointer!==e.pointerId)return;
-   e.preventDefault();
-   drag.y=e.clientY;
-   drag.row.style.transform=`translateY(${e.clientY-drag.startY}px)`;
-   drag.row.style.position='relative';
-   drag.row.style.zIndex='10';
-   const others=[...host.querySelectorAll('.nx-draggable')].filter(r=>r!==drag.row);
-   drag.dropIndex=others.filter(r=>e.clientY>r.getBoundingClientRect().top+r.getBoundingClientRect().height/2).length;
-   host.querySelectorAll('.nx-drop-before,.nx-drop-after').forEach(r=>r.classList.remove('nx-drop-before','nx-drop-after'));
-   if(others.length){
-    if(drag.dropIndex<others.length)others[drag.dropIndex].classList.add('nx-drop-before');
-    else others[others.length-1].classList.add('nx-drop-after');
-   }
-   // Scroll a long list while the finger approaches an edge.
-   const scroller=(()=>{let p=host.parentElement;while(p&&p!==document.body){
-    const style=getComputedStyle(p);
-    if(/auto|scroll/.test(style.overflowY)&&p.scrollHeight>p.clientHeight+2)return p;
-    p=p.parentElement;
-   }return document.scrollingElement||document.documentElement})();
-   const box=scroller===document.scrollingElement||scroller===document.documentElement
-    ?{top:0,bottom:window.innerHeight}:scroller.getBoundingClientRect();
-   if(e.clientY<box.top+65)scroller.scrollTop-=Math.min(20,(box.top+65-e.clientY)/3);
-   else if(e.clientY>box.bottom-65)scroller.scrollTop+=Math.min(20,(e.clientY-(box.bottom-65))/3);
-  });
-  const finish=e=>{
-   const drag=nxCategoryDrag;
-   if(!drag||drag.handle!==handle||drag.pointer!==e.pointerId)return;
-   drag.row.classList.remove('nx-dragging');
-   drag.row.style.transform='';drag.row.style.position='';drag.row.style.zIndex='';
-   host.querySelectorAll('.nx-drop-before,.nx-drop-after').forEach(r=>r.classList.remove('nx-drop-before','nx-drop-after'));
-   if(e.type==='pointerup'){
-    const from=moduleCategoryDraft.indexOf(drag.id);
-    if(from>=0){
-     moduleCategoryDraft.splice(from,1);
-     moduleCategoryDraft.splice(Math.max(0,Math.min(drag.dropIndex,moduleCategoryDraft.length)),0,drag.id);
-    }
-   }
-   nxCategoryDrag=null;
-   nxRenderCategories();
-  };
-  handle.addEventListener('pointerup',finish);
-  handle.addEventListener('pointercancel',finish);
- });
+function nxDefaultCategoryOrder(){
+ if(!confirm('Rétablir l’ordre par défaut des catégories ?'))return;
+ moduleCategoryDraft=allModuleGroups().map(g=>g.id);
+ put('moduleCategoryOrder',moduleCategoryDraft.slice());nxRenderCategories()
 }
-function nxSaveCategoryOrder(){put('moduleCategoryOrder',moduleCategoryDraft.slice());toast('Ordre des catégories enregistré')}
-function nxDefaultCategoryOrder(){moduleCategoryDraft=allModuleGroups().map(g=>g.id);nxRenderCategories()}
 function nxExpandAllCategories(){const all=allModuleGroups().map(g=>g.id);nxSettingsExpanded=nxSettingsExpanded.size===all.length?new Set():new Set(all);nxRenderSettingsModules()}
 function nxRenderSettingsModules(){const host=document.getElementById('nx-settings-module-list');if(!host)return;const q=nxSettingsSearch.toLocaleLowerCase('fr');host.innerHTML=orderedGroups().map(g=>{const found=defs.filter(d=>groups.some(x=>x.tools.includes(d[0]))&&nxGroupForModule(d[0])?.id===g.id&&d[2].toLocaleLowerCase('fr').includes(q)).sort((a,b)=>a[2].localeCompare(b[2],'fr'));if(q&&!found.length)return '';const open=!!q||nxSettingsExpanded.has(g.id);return `<section class="nx-module-group"><button class="nx-group-header" onclick="nxToggleSettingsGroup('${g.id}')"><span>${g.icon||'📁'} ${esc(g.title)}</span><span>${found.length} ${open?'⌃':'⌄'}</span></button>${open?found.map(d=>`<div class="nx-item-row"><span class="nx-module-symbol">${nxModuleIcon(d[0],d[1])}</span><span class="nx-item-main"><strong>${esc(d[2])}</strong></span><button class="nx-pencil" onclick="nxEditSettingsModule('${d[0]}')" aria-label="Modifier ${esc(d[2])}">✎</button></div>`).join(''):''}</section>`}).join('')||'<p class="nx-hint">Aucun module trouvé.</p>';if(!q)host.innerHTML+=`<section class="nx-module-group"><h3>Sous-modules</h3>${[['income','Entrées d’argent','↙'],['budget','Budget mensuel',''],['garage','Mon garage','🚗']].map(([id,name,original])=>`<div class="nx-item-row"><span class="nx-module-symbol">${nxModuleIcon(id,original)}</span><span class="nx-item-main"><strong>${name}</strong></span><button class="nx-pencil" onclick="nxEditSettingsModule('${id}')">✎</button></div>`).join('')}</section>`}
 function nxToggleSettingsGroup(id){nxSettingsExpanded.has(id)?nxSettingsExpanded.delete(id):nxSettingsExpanded.add(id);nxRenderSettingsModules()}

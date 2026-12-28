@@ -2077,3 +2077,12 @@ html[data-theme="light"] .fx-badge.offline {background:#ffe9ed;color:var(--nx-re
 #fxAdd[hidden]{display:none}
 #fxAdd option{background:var(--nx-panel);color:var(--nx-ink)}
 @media(max-width:370px){.world-row time{grid-column:1/-1;margin-top:5px}.fx-head h2{font-size:1.4rem;overflow-wrap:anywhere}.fx-hero{padding:18px 12px}.fx-topline{gap:4px;font-size:17px}}
+
+/* 2.8.242 — déplacement commun aux catégories et aux horloges */
+#nx-categories-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:16px}
+#nx-categories-list .nx-category-row{grid-template-columns:minmax(0,1fr) 38px;gap:6px;padding:4px 9px}
+#nx-categories-list .world-grip{grid-column:1;margin:0;display:flex;align-items:center;gap:7px;min-width:0;font-size:14px;min-height:48px}
+#nx-categories-list .world-grip span{margin:0}
+#nx-categories-list .nx-module-symbol{font-size:21px;min-width:27px;color:inherit}
+#nx-categories-list .world-grip strong{overflow-wrap:anywhere;line-height:1.3}
+#nx-categories-list .nx-pencil{font-size:19px;color:var(--nx-secondary);background:var(--nx-field);border:1px solid var(--nx-edge)}

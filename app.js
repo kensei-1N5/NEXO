@@ -2057,6 +2057,9 @@ function nxWorldReorder(tz,index){
  a.splice(i,1);a.splice(index,0,tz);put('nxWorldCities',a);nxWorldTick()
 }
 function nxWorldDrag(list){
+ nxBindRowDrag(list,(row,index)=>nxWorldReorder(row.dataset.zone,index))
+}
+function nxBindRowDrag(list,reorder){
  let drag=null,frame;
  function move(){
   if(!drag)return;
@@ -2071,7 +2074,7 @@ function nxWorldDrag(list){
   for(const other of list.children){
    if(other===row)continue;
    other.style.translate="";const box=other.getBoundingClientRect();
-   if(box.top<r.top ? top+r.height>box.top+box.height/2 : top>box.top-r.height/2)index++
+   if(box.top<r.top ? top>box.top+box.height/2 : top+r.height>box.top+box.height/2)index++
   }
   drag.index=index;
   [...list.children].forEach((item,i)=>{
@@ -2086,7 +2089,7 @@ function nxWorldDrag(list){
   const {row,index,id}=drag;drag=null;cancelAnimationFrame(frame);
   if(list.hasPointerCapture(id))list.releasePointerCapture(id);
   for(const item of list.children){item.style.translate='';item.style.transform='';item.classList.remove('moving')}
-  if(commit&&list.isConnected)nxWorldReorder(row.dataset.zone,index)
+  if(commit&&list.isConnected&&[...list.children].includes(row))reorder(row,index)
  }
  list.onpointerdown=e=>{
   const handle=e.target.closest('.world-grip');
@@ -2102,7 +2105,7 @@ function nxWorldDrag(list){
  list.onkeydown=e=>{
   if(!e.target.matches('.world-grip')||!['ArrowUp','ArrowDown'].includes(e.key))return;
   e.preventDefault();const row=e.target.parentElement,i=[...list.children].indexOf(row)+(e.key==='ArrowUp'?-1:1);
-  nxWorldReorder(row.dataset.zone,i);list.children[i]?.querySelector('.world-grip').focus()
+  reorder(row,i);list.children[i]?.querySelector('.world-grip').focus()
  }
 }
 function nxWorldSetRef(){put('nxWorldRef',$('#nxWorldRef').value);nxWorldTick()}
