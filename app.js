@@ -327,7 +327,7 @@ function nxCalcEvaluate(expression){
  return evaluate(converted);
 }
 function calcPress(k){if(k==='AC')expr='';else if(k==='⌫')expr=expr.slice(0,-1);else if(k==='='){try{let v=nxCalcEvaluate(expr);expr=String(Math.round(v*1e10)/1e10)}catch{expr='Erreur'}}else if(k==='±'){expr=expr.startsWith('−')?expr.slice(1):'−'+expr}else{if(expr==='Erreur')expr='';expr+=k}$('#display').textContent=expr||'0'}
-const units={Longueur:{m:1,km:1000,cm:.01,mm:.001,mi:1609.344,ft:.3048,in:.0254},Masse:{kg:1,g:.001,lb:.45359237,oz:.028349523125},Volume:{L:1,mL:.001,'m³':1000,'gal (US)':3.785411784},Surface:{'m²':1,'km²':1e6,ha:1e4,'ft²':.09290304},Vitesse:{'km/h':1,'m/s':3.6,mph:1.609344},Température:{'°C':1,'°F':1,K:1}};let category='Longueur';function convert(){content(`<div class="tabs" id="cats">${Object.keys(units).map(c=>`<button onclick="category='${c}';convert()" class="${c===category?'active':''}">${c}</button>`).join('')}</div><div class="card stack"><label>Valeur à convertir</label><input class="field" id="v" inputmode="decimal" value="1" oninput="conversion()"><div class="two"><select class="field" id="from" onchange="conversion()"></select><select class="field" id="to" onchange="conversion()"></select></div><div class="result" id="converted"></div></div>`);let opts=Object.keys(units[category]);for(let id of ['from','to'])$('#'+id).innerHTML=opts.map(o=>`<option>${o}</option>`).join('');$('#to').selectedIndex=1;conversion()}function conversion(){let v=num($('#v').value),a=$('#from').value,b=$('#to').value,r;if(category==='Température'){let c=a==='°C'?v:a==='°F'?(v-32)*5/9:v-273.15;r=b==='°C'?c:b==='°F'?c*9/5+32:c+273.15}else r=v*units[category][a]/units[category][b];$('#converted').textContent=fmt(r)+' '+b}
+const units={Longueur:{m:1,km:1000,cm:.01,mm:.001,mi:1609.344,ft:.3048,in:.0254},Masse:{kg:1,g:.001,lb:.45359237,oz:.028349523125},Volume:{L:1,mL:.001,'m³':1000,'gal (US)':3.785411784},Surface:{'m²':1,'km²':1e6,ha:1e4,'ft²':.09290304},Vitesse:{'km/h':1,'m/s':3.6,mph:1.609344},Température:{'°C':1,'°F':1,K:1}};let category='Longueur';function convert(){content(`<div class="card stack"><label for="cats">Type de mesure</label><select class="field" id="cats" onchange="category=this.value;const value=$('#v').value;convert();$('#v').value=value;conversion()">${Object.keys(units).map(c=>`<option ${c===category?'selected':''}>${c}</option>`).join('')}</select><label>Valeur à convertir</label><input class="field" id="v" inputmode="decimal" value="1" oninput="conversion()"><div class="two"><select class="field" id="from" onchange="conversion()"></select><select class="field" id="to" onchange="conversion()"></select></div><div class="result" id="converted"></div></div>`);let opts=Object.keys(units[category]);for(let id of ['from','to'])$('#'+id).innerHTML=opts.map(o=>`<option>${o}</option>`).join('');$('#to').selectedIndex=1;conversion()}function conversion(){let v=num($('#v').value),a=$('#from').value,b=$('#to').value,r;if(category==='Température'){let c=a==='°C'?v:a==='°F'?(v-32)*5/9:v-273.15;r=b==='°C'?c:b==='°F'?c*9/5+32:c+273.15}else r=v*units[category][a]/units[category][b];$('#converted').textContent=fmt(r)+' '+b}
 function todo(){let tasks=get('tasks',[]);content(`<div class="row nx-todo-heading"><h2 class="grow">To-do list</h2>${nxShareBtn("nxShareExtra('todo')")}</div><div class="card"><div class="row"><input id="taskinput" class="field grow" placeholder="Nouvelle tâche" enterkeyhint="done"><button class="btn primary" onclick="addTask()">Ajouter</button></div></div><div class="card" id="tasklist"></div>`);$('#taskinput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addTask()}});drawTasks()}function drawTasks(){let tasks=get('tasks',[]);$('#tasklist').innerHTML=tasks.map(t=>`<div class="item ${t.done?'done':''}"><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${t.id}')"><span class="itemtext">${esc(t.text)}</span><button class="btn danger" onclick="deleteTask('${t.id}')">×</button></div>`).join('')||'<p>Aucune tâche pour le moment.</p>'}function addTask(){let x=$('#taskinput').value.trim();if(!x)return;let a=get('tasks',[]);a.unshift({id:crypto.randomUUID(),text:x,done:false});put('tasks',a);$('#taskinput').value='';drawTasks()}function toggleTask(id){put('tasks',get('tasks',[]).map(t=>t.id===id?{...t,done:!t.done}:t));drawTasks()}function deleteTask(id){put('tasks',get('tasks',[]).filter(t=>t.id!==id));drawTasks()}
 function shopping(){content(`<div class="card stack nexo-shopping-panel"><div class="row"><h2 class="nexo-shopping-title grow">Liste de courses</h2>${nxShareBtn("nxShareStart('shopping')", "")}</div><div class="nexo-shopping-progress-top"><span id="shopping-count" aria-live="polite">0 / 0 articles achetés</span><strong id="shopping-percent">0 %</strong></div><div id="shopping-progress" class="nexo-shopping-track" role="progressbar" aria-label="Progression des courses" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="shopping-progress-fill" class="nexo-shopping-fill"></div></div><div class="row nexo-shopping-entry"><input id="shopping-input" class="field grow" placeholder="Ajouter un article…" aria-label="Nouvel article"><button class="btn primary" onclick="addShopping()" aria-label="Ajouter l’article">+</button></div><button class="btn nexo-shopping-clear" id="shopping-clear" onclick="clearCheckedShopping()">Supprimer les articles cochés</button></div><div class="card nexo-shopping-list" id="shopping-list"></div>`);$('#shopping-input').addEventListener('keydown',e=>{if(e.key==='Enter')addShopping()});drawShopping()}
 function drawShopping(){const items=get('shopping',[]),list=$('#shopping-list');if(!list)return;const checked=items.filter(x=>x.done).length,pct=items.length?Math.round(checked/items.length*100):0;$('#shopping-count').textContent=`${checked} / ${items.length} articles achetés`;$('#shopping-percent').textContent=`${pct} %`;$('#shopping-progress-fill').style.width=pct+'%';$('#shopping-progress').setAttribute('aria-valuenow',String(pct));$('#shopping-clear').disabled=checked===0;list.innerHTML=[...items].sort((a,b)=>Number(!!a.done)-Number(!!b.done)).map(x=>`<div class="item nexo-shopping-item ${x.done?'done':''}"><input type="checkbox" ${x.done?'checked':''} aria-label="Cocher ${esc(x.text)}" onchange="toggleShopping('${x.id}')"><span class="itemtext">${esc(x.text)}</span><button class="nexo-shopping-delete" aria-label="Supprimer ${esc(x.text)}" onclick="deleteShopping('${x.id}')">×</button></div>`).join('')||'<p class="nexo-shopping-empty">Aucun article pour le moment.</p>'}
@@ -1850,7 +1850,7 @@ const nxFxCodes=['EUR','THB','USD','GBP','CHF','JPY','CAD','AUD','CNY','KRW','MA
 let nxFxRequestId=0,nxFxStatusBound=false;
 function nxFxGetState(){return get('nexoFx',{})||{}}
 function nxFxGetCache(){return get('nexoFxRates',{})||{}}
-function nxFxGetCachedEntry(from,to){return nxFxGetCache()[from+'_'+to]||null}
+function nxFxGetCachedEntry(from,to){const cache=nxFxGetCache(),direct=cache[from+'_'+to],inv=cache[to+'_'+from];return direct?.rate>0?direct:inv?.rate>0?{...inv,rate:1/inv.rate}:null}
 function nxFxFormatUpdatedAt(entry){
  if(!entry)return 'Aucune mise à jour enregistrée';
  const raw=entry.fetchedAt||entry.updatedAt||entry.timestamp||entry.date||'';
@@ -1883,28 +1883,26 @@ function fx(){
  const cached=nxFxGetCachedEntry(from,to);
  const rateValue=from===to?'1':(cached?.rate>0?String(cached.rate):'');
  const amountValue=s.amount??'100';
- nxDisplay(`<section class="fx-screen"><div class="fx-head"><h2>Convertisseur de devises</h2><span id="nxFxOnlineBadge" class="fx-badge online">En ligne</span></div><div class="fx-hero"><div class="fx-hero-top"><div class="fx-topline"><select class="fx-currency-select" id="nxFxFrom" onchange="nxFxPairChanged()">${nxFxCodes.map(c=>`<option ${c===from?'selected':''}>${c}</option>`).join('')}</select><span class="fx-arrow">→</span><select class="fx-currency-select" id="nxFxTo" onchange="nxFxPairChanged()">${nxFxCodes.map(c=>`<option ${c===to?'selected':''}>${c}</option>`).join('')}</select></div><button class="fx-swap-btn" type="button" onclick="nxFxSwap()" aria-label="Inverser les devises">⇄</button></div><div class="fx-main"><input class="fx-amount-input" id="nxFxAmount" type="number" inputmode="decimal" step="0.01" value="${esc(String(amountValue))}" aria-label="Montant source"></div><div class="fx-separator"></div><div class="fx-result-wrap"><div id="nxFxResult" class="fx-result">—</div><div id="nxFxRateLine" class="fx-rate-line">—</div></div></div><div class="fx-cache-row"><div class="fx-cache"><div class="fx-cache-copy"><div id="nxFxCacheTitle" class="fx-cache-title">Taux enregistré en cache</div><div id="nxFxCacheSubtitle" class="fx-cache-subtitle">Dernière mise à jour : ${esc(nxFxFormatUpdatedAt(cached))}</div></div></div><button id="nxFxRefreshBtn" class="fx-refresh-btn fx-refresh-icon-only" type="button" onclick="nxFxFetch()" aria-label="Actualiser les taux"><span class="fx-refresh-icon" aria-hidden="true">↻</span></button></div><input type="hidden" id="nxFxRate" value="${esc(String(rateValue))}"><input type="hidden" id="nxFxFee" value="0"></section>`);
+ nxDisplay(`<section class="fx-screen"><div class="fx-head"><h2>Convertisseur de devises</h2><span id="nxFxOnlineBadge" class="fx-badge online">En ligne</span></div><div class="fx-hero"><div class="fx-hero-top"><div class="fx-topline"><select class="fx-currency-select" id="nxFxFrom" onchange="nxFxPairChanged()">${nxFxCodes.map(c=>`<option ${c===from?'selected':''}>${c}</option>`).join('')}</select><span class="fx-arrow">→</span><select class="fx-currency-select" id="nxFxTo" onchange="nxFxPairChanged()">${nxFxCodes.map(c=>`<option ${c===to?'selected':''}>${c}</option>`).join('')}</select></div><button class="fx-swap-btn" type="button" onclick="nxFxSwap()" aria-label="Inverser les devises">⇄</button></div><div class="fx-main"><input class="fx-amount-input" id="nxFxAmount" type="number" inputmode="decimal" step="0.01" value="${esc(String(amountValue))}" aria-label="Montant source"></div><div class="fx-separator"></div><div class="fx-result-wrap"><div id="nxFxResult" class="fx-result">—</div><div id="nxFxRateLine" class="fx-rate-line">—</div></div></div><div class="fx-comparison"><div id="fxCompare" aria-live="polite"></div><select id="fxAdd" class="field" aria-label="Ajouter une devise" onchange="nxFxChangeExtra(this.value,true)"></select></div><div class="fx-cache-row"><div class="fx-cache"><div class="fx-cache-copy"><div id="nxFxCacheTitle" class="fx-cache-title">Taux enregistré en cache</div><div id="nxFxCacheSubtitle" class="fx-cache-subtitle">Dernière mise à jour : ${esc(nxFxFormatUpdatedAt(cached))}</div></div></div><button id="nxFxRefreshBtn" class="fx-refresh-btn fx-refresh-icon-only" type="button" onclick="nxFxFetch()" aria-label="Actualiser les taux"><span class="fx-refresh-icon" aria-hidden="true">↻</span></button></div><input type="hidden" id="nxFxRate" value="${esc(String(rateValue))}"><input type="hidden" id="nxFxFee" value="0"></section>`);
  nxFxBindOnlineStatus();
  nxFxUpdateOnlineBadge();
  document.getElementById('nxFxAmount')?.addEventListener('input',()=>nxFxCalculate(true));
  nxFxPairChanged(false);
+ if(navigator.onLine&&[to,...nxFxExtras()].some(c=>c!==from&&!nxFxGetCachedEntry(from,c)))nxFxFetch(true)
 }
 function nxFxSwap(){
- const fromEl=document.getElementById('nxFxFrom'),toEl=document.getElementById('nxFxTo');
- if(!fromEl||!toEl)return;
- [fromEl.value,toEl.value]=[toEl.value,fromEl.value];
- nxFxPairChanged(false);
- nxFxCalculate(true);
- const from=nxVal('nxFxFrom'),to=nxVal('nxFxTo');
- if(from!==to&&navigator.onLine)nxFxFetch(true)
+ const a=$('#nxFxFrom'),b=$('#nxFxTo');
+ [a.value,b.value]=[b.value,a.value];nxFxPairChanged()
 }
 function nxFxPairChanged(fetchIfOnline=true){
  const from=nxVal('nxFxFrom'),to=nxVal('nxFxTo'),cache=nxFxGetCache(),direct=cache[from+'_'+to],inverse=cache[to+'_'+from];
  nxFxRequestId++;
+ const btn=$('#nxFxRefreshBtn');if(btn){btn.disabled=false;btn.classList.remove('loading')}
+ put('nexoFxExtras',nxFxExtras());
  const rate=document.getElementById('nxFxRate');
  if(rate)rate.value=from===to?'1':direct?.rate>0?String(direct.rate):inverse?.rate>0?String(1/Number(inverse.rate)):'';
  nxFxCalculate(true);
- if(fetchIfOnline&&from!==to&&navigator.onLine)nxFxFetch(true)
+ if(fetchIfOnline&&navigator.onLine)nxFxFetch(true)
 }
 function nxFxRefreshCacheUi(){
  const from=nxVal('nxFxFrom'),to=nxVal('nxFxTo'),cached=nxFxGetCachedEntry(from,to),title=document.getElementById('nxFxCacheTitle'),sub=document.getElementById('nxFxCacheSubtitle'),rate=Number(nxVal('nxFxRate'));
@@ -1929,7 +1927,7 @@ function nxFxRefreshCacheUi(){
 }
 function nxFxCalculate(save=false,notify=false){
  const from=nxVal('nxFxFrom'),to=nxVal('nxFxTo');
- const amount=Number(nxVal('nxFxAmount'));
+ const amount=nxVal('nxFxAmount')===''?NaN:Number(nxVal('nxFxAmount'));
  const rate=Number(nxVal('nxFxRate'));
  
  const cached=nxFxGetCachedEntry(from,to);
@@ -1937,37 +1935,69 @@ function nxFxCalculate(save=false,notify=false){
  const out=document.getElementById('nxFxResult'),line=document.getElementById('nxFxRateLine');
  if(out)out.textContent=Number.isFinite(amount)&&r>0?(amount*r).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+to:'Taux non disponible';
  if(line)line.textContent=r>0?('1 '+from+' = '+nxFxFormatRate(r)+' '+to):'Sélectionne « Actualiser les taux »';
+ nxFxCompare(from,to,amount);
  nxFxRefreshCacheUi();
  nxFxUpdateOnlineBadge();
  if(save){
   try{put('nexoFx',{amount:nxVal('nxFxAmount'),from,to,rate:nxVal('nxFxRate'),fee:'0'});if(notify)toast('Conversion enregistrée')}catch{toast('Enregistrement impossible')}}
 }
+function nxFxExtras(){
+ const stored=get('nexoFxExtras',[]);
+ return [...new Set(Array.isArray(stored)?stored:[])].filter(c=>nxFxCodes.includes(c)&&c!==nxVal('nxFxFrom')&&c!==nxVal('nxFxTo'))
+}
+function nxFxChangeExtra(code,add){
+ const codes=nxFxExtras();
+ if(add&&code&&nxFxCodes.includes(code)&&!codes.includes(code))codes.push(code);
+ put('nexoFxExtras',add?codes:codes.filter(c=>c!==code));
+ nxFxCalculate(true);
+ if(add&&navigator.onLine)nxFxFetch(true)
+}
+function nxFxCompare(from,to,amount){
+ const list=$('#fxCompare'),pick=$('#fxAdd');if(!list||!pick)return;
+ const codes=nxFxExtras(),options=nxFxCodes.filter(c=>c!==from&&c!==to&&!codes.includes(c));
+ if(pick.dataset.codes!==options.join()){
+  pick.dataset.codes=options.join();
+  pick.innerHTML='<option value="" disabled selected>＋ Ajouter une devise</option>'+options.map(c=>'<option>'+c+'</option>').join('');
+  pick.hidden=!options.length
+ }
+ list.innerHTML=codes.map(c=>{
+  const entry=nxFxGetCachedEntry(from,c),r=Number(entry?.rate);
+  const result=r>0&&Number.isFinite(amount)?(amount*r).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
+  const detail=r>0?'1 '+from+' = '+nxFxFormatRate(r)+' '+c+' · '+esc(nxFxFormatUpdatedAt(entry)):'Taux indisponible';
+  return `<div class="fx-extra"><strong>${c}</strong><b>${result}</b><button aria-label="Retirer ${c}" onclick="nxFxChangeExtra('${c}',false)">×</button><small>${detail}</small></div>`
+ }).join('')
+}
 async function nxFxFetch(automatic=false){
- const from=nxVal('nxFxFrom'),to=nxVal('nxFxTo'),requestId=++nxFxRequestId,btn=document.getElementById('nxFxRefreshBtn');
- if(from===to){const rate=document.getElementById('nxFxRate');if(rate)rate.value='1';nxFxCalculate(true);return}
+ const from=nxVal('nxFxFrom'),to=nxVal('nxFxTo'),btn=$('#nxFxRefreshBtn'),id=++nxFxRequestId;
+ const targets=[to,...nxFxExtras()].filter(c=>c!==from);
+ if(!targets.length)return;
  if(btn){btn.disabled=true;btn.classList.add('loading')}
  try{
-  const response=await fetch('https://api.frankfurter.dev/v1/latest?base='+encodeURIComponent(from)+'&symbols='+encodeURIComponent(to),{cache:'no-store'});
-  if(!response.ok)throw Error('Service indisponible');
-  const data=await response.json(),rate=Number(data.rates?.[to]);
-  if(!(rate>0))throw Error('Devise non prise en charge');
-  const rates=nxFxGetCache();
-  rates[from+'_'+to]={rate,date:data.date,fetchedAt:new Date().toISOString()};
+  const res=await fetch('https://api.frankfurter.dev/v1/latest?base='+encodeURIComponent(from),{cache:'no-store'});
+  if(!res.ok)throw Error();
+  const data=await res.json();
+  if(id!==nxFxRequestId||!$('#nxFxFrom'))return;
+  if(data.base!==from||!data.rates)throw Error();
+  const rates=nxFxGetCache(),stamp=new Date().toISOString();
+  for(const c of nxFxCodes){
+   const rate=Number(data.rates[c]);
+   if(c!==from&&Number.isFinite(rate)&&rate>0){
+    rates[from+'_'+c]={rate,date:data.date,fetchedAt:stamp};
+    rates[c+'_'+from]={rate:1/rate,date:data.date,fetchedAt:stamp}
+   }
+  }
   put('nexoFxRates',rates);
-  if(requestId!==nxFxRequestId||nxVal('nxFxFrom')!==from||nxVal('nxFxTo')!==to)return;
-  const rateInput=document.getElementById('nxFxRate');
-  if(rateInput)rateInput.value=String(rate);
-  nxFxCalculate(true);
-  if(!automatic)toast('Taux mis à jour');
- }catch(e){
-  if(requestId!==nxFxRequestId||nxVal('nxFxFrom')!==from||nxVal('nxFxTo')!==to)return;
-  if(!automatic)toast('Actualisation impossible : dernier taux conservé');
-  nxFxCalculate(true);
+  const missing=targets.filter(c=>!(data.rates[c]>0));
+  if(missing.length)toast('Taux non actualisés pour '+missing.join(', '));
+  else if(!automatic)toast('Taux mis à jour');
+  $('#nxFxRate').value=from===to?'1':nxFxGetCachedEntry(from,to)?.rate||'';
+  nxFxCalculate(true)
+ }catch{
+  if(id===nxFxRequestId&&$('#nxFxFrom'))toast('Actualisation impossible, taux enregistrés conservés')
  }finally{
-  if(btn){btn.disabled=false;btn.classList.remove('loading')}
+  if(btn&&id===nxFxRequestId){btn.disabled=false;btn.classList.remove('loading')}
  }
 }
-
 /* NEXO GEN 2.6.41 — Sonomètre local : aucune donnée audio enregistrée ou envoyée. */
 let nxSoundStream=null,nxSoundContext=null,nxSoundAnalyser=null,nxSoundBuffer=null,nxSoundRAF=0,nxSoundLast=0,nxSoundValues=[],nxSoundRaw=-100,nxSoundActive=false,nxSoundPaused=false,nxSoundOffset=get('nxSoundCalibration',null),nxSoundGraph=[];
 function nxSoundStop(){nxSoundActive=false;nxSoundPaused=false;if(nxSoundRAF)cancelAnimationFrame(nxSoundRAF);nxSoundRAF=0;if(nxSoundStream){nxSoundStream.getTracks().forEach(t=>t.stop());nxSoundStream=null}if(nxSoundContext){nxSoundContext.close().catch(()=>{});nxSoundContext=null}nxSoundAnalyser=null;nxSoundBuffer=null}
@@ -2010,14 +2040,89 @@ function nxQrLoad(id){const x=nxRead('nxQrItems').find(v=>v.id===id);if(!x)retur
 const nxWorldCities=[['Paris','Europe/Paris','🇫🇷'],['Bangkok','Asia/Bangkok','🇹🇭'],['Tokyo','Asia/Tokyo','🇯🇵'],['New York','America/New_York','🇺🇸'],['Londres','Europe/London','🇬🇧'],['Los Angeles','America/Los_Angeles','🇺🇸'],['Sydney','Australia/Sydney','🇦🇺'],['Dubaï','Asia/Dubai','🇦🇪'],['Singapour','Asia/Singapore','🇸🇬'],['Montréal','America/Toronto','🇨🇦'],['Séoul','Asia/Seoul','🇰🇷'],['Delhi','Asia/Kolkata','🇮🇳'],['Auckland','Pacific/Auckland','🇳🇿'],['Le Caire','Africa/Cairo','🇪🇬'],['Lisbonne','Europe/Lisbon','🇵🇹'],['Mexico','America/Mexico_City','🇲🇽']];
 let nxWorldInterval=null;
 function nxClockStop(){if(nxWorldInterval)clearInterval(nxWorldInterval);nxWorldInterval=null}
-function nxWorldClock(){nxClockStop();let saved=get('nxWorldCities',['Europe/Paris','Asia/Bangkok','Asia/Tokyo','America/New_York']);if(!Array.isArray(saved))saved=['Europe/Paris'];nxDisplay(`<div class="card stack"><h2>🌐 Horloges internationales</h2><p class="nexo-muted">Horaires calculés sur l’appareil, avec prise en compte des fuseaux et changements d’heure.</p><label>Ajouter une ville</label><div class="two"><select class="field" id="nxWorldPick">${nxWorldCities.map(x=>`<option value="${x[1]}">${x[2]} ${x[0]}</option>`).join('')}</select><button class="btn primary" onclick="nxWorldAdd()">Ajouter</button></div><label>Ville de référence</label><select class="field" id="nxWorldRef" onchange="nxWorldSetRef()">${nxWorldCities.map(x=>`<option value="${x[1]}">${x[0]}</option>`).join('')}</select><div id="nxWorldList"></div></div>`);$('#nxWorldRef').value=get('nxWorldRef','Europe/Paris');nxWorldTick();nxWorldInterval=setInterval(nxWorldTick,1000)}
-function nxWorldAdd(){const tz=$('#nxWorldPick').value;const a=get('nxWorldCities',[]);if(!a.includes(tz)){a.push(tz);put('nxWorldCities',a)}nxWorldTick()}
-function nxWorldRemove(tz){const a=get('nxWorldCities',[]).filter(x=>x!==tz);put('nxWorldCities',a);nxWorldTick()}
-function nxWorldMove(tz,step){const a=get('nxWorldCities',[]),i=a.indexOf(tz);if(i<0||i+step<0||i+step>=a.length)return;[a[i],a[i+step]]=[a[i+step],a[i]];put('nxWorldCities',a);nxWorldTick()}
+function nxWorldClock(){nxClockStop();nxDisplay(`<div class="card stack"><h2>🌐 Horloges internationales</h2><p class="nexo-muted">Fais glisser le nom d’une ville pour changer sa position.</p><label>Ajouter une ville</label><div class="two"><select class="field" id="nxWorldPick">${nxWorldCities.map(x=>`<option value="${x[1]}">${x[2]} ${x[0]}</option>`).join('')}</select><button class="btn primary" onclick="nxWorldAdd()">Ajouter</button></div><label>Ville de référence</label><select class="field" id="nxWorldRef" onchange="nxWorldSetRef()">${nxWorldCities.map(x=>`<option value="${x[1]}">${x[0]}</option>`).join('')}</select><div id="nxWorldList"></div></div>`);$('#nxWorldRef').value=get('nxWorldRef','Europe/Paris');nxWorldDrag($('#nxWorldList'));nxWorldTick();nxWorldInterval=setInterval(nxWorldTick,1000)}
+function nxWorldOrder(){
+ const saved=get('nxWorldCities',['Europe/Paris','Asia/Bangkok','Asia/Tokyo','America/New_York']);
+ return [...new Set(Array.isArray(saved)?saved:['Europe/Paris'])].filter(t=>nxWorldCities.some(c=>c[1]===t))
+}
+function nxWorldAdd(){
+ const tz=$('#nxWorldPick').value,a=nxWorldOrder();
+ if(a.includes(tz))return toast('Ville déjà affichée');
+ put('nxWorldCities',[...a,tz]);nxWorldTick()
+}
+function nxWorldRemove(tz){put('nxWorldCities',nxWorldOrder().filter(t=>t!==tz));nxWorldTick()}
+function nxWorldReorder(tz,index){
+ const a=nxWorldOrder(),i=a.indexOf(tz);
+ if(i<0||index<0||index>=a.length||i===index)return;
+ a.splice(i,1);a.splice(index,0,tz);put('nxWorldCities',a);nxWorldTick()
+}
+function nxWorldDrag(list){
+ let drag=null,frame;
+ function move(){
+  if(!drag)return;
+  if(!list.isConnected){finish(false);return}
+  const {row,y,offset}=drag;
+  const speed=Math.abs(y-drag.initial)<5?0:y<125?-9:y>innerHeight-115?9:0;
+  if(speed)window.scrollBy(0,speed);
+  row.style.transform='';
+  const r=row.getBoundingClientRect(),top=y-offset;
+  row.style.transform='translateY('+(top-r.top)+'px)';
+  let index=0;
+  for(const other of list.children){
+   if(other===row)continue;
+   other.style.translate="";const box=other.getBoundingClientRect();
+   if(box.top<r.top ? top+r.height>box.top+box.height/2 : top>box.top-r.height/2)index++
+  }
+  drag.index=index;
+  [...list.children].forEach((item,i)=>{
+   if(item===row)return;
+   const shift=i>drag.start&&i<=index?-1:i<drag.start&&i>=index?1:0;
+   item.style.translate='0 '+(shift*(r.height+10))+'px'
+  });
+  frame=requestAnimationFrame(move)
+ }
+ function finish(commit){
+  if(!drag)return;
+  const {row,index,id}=drag;drag=null;cancelAnimationFrame(frame);
+  if(list.hasPointerCapture(id))list.releasePointerCapture(id);
+  for(const item of list.children){item.style.translate='';item.style.transform='';item.classList.remove('moving')}
+  if(commit&&list.isConnected)nxWorldReorder(row.dataset.zone,index)
+ }
+ list.onpointerdown=e=>{
+  const handle=e.target.closest('.world-grip');
+  if(!handle||drag||e.button!==0||!e.isPrimary)return;
+  const row=handle.parentElement,start=[...list.children].indexOf(row);
+  list.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,row,start,index:start,initial:e.clientY,y:e.clientY,offset:e.clientY-row.getBoundingClientRect().top};
+  row.classList.add('moving');frame=requestAnimationFrame(move)
+ };
+ list.onpointermove=e=>{if(drag?.id===e.pointerId)drag.y=e.clientY};
+ list.onpointerup=e=>{if(drag?.id===e.pointerId){drag.y=e.clientY;cancelAnimationFrame(frame);move();finish(true)}};
+ list.onpointercancel=list.onlostpointercapture=e=>{if(drag?.id===e.pointerId)finish(false)};
+ list.onkeydown=e=>{
+  if(!e.target.matches('.world-grip')||!['ArrowUp','ArrowDown'].includes(e.key))return;
+  e.preventDefault();const row=e.target.parentElement,i=[...list.children].indexOf(row)+(e.key==='ArrowUp'?-1:1);
+  nxWorldReorder(row.dataset.zone,i);list.children[i]?.querySelector('.world-grip').focus()
+ }
+}
 function nxWorldSetRef(){put('nxWorldRef',$('#nxWorldRef').value);nxWorldTick()}
 function nxWorldOffset(tz,now){const p=new Intl.DateTimeFormat('en-GB',{timeZone:tz,timeZoneName:'longOffset'}).formatToParts(now).find(p=>p.type==='timeZoneName')?.value||'GMT+00:00';const m=p.match(/GMT([+-])(\d\d?):?(\d\d)?/);return m?(m[1]==='-'?-1:1)*(+m[2]*60+(+(m[3]||0))):0}
-function nxWorldTick(){const el=$('#nxWorldList');if(!el)return;const now=new Date(),ref=$('#nxWorldRef')?.value||'Europe/Paris',refOff=nxWorldOffset(ref,now),a=get('nxWorldCities',['Europe/Paris','Asia/Bangkok','Asia/Tokyo','America/New_York']);el.innerHTML=a.map((tz,i)=>{const c=nxWorldCities.find(x=>x[1]===tz);if(!c)return '';const date=new Intl.DateTimeFormat('fr-FR',{timeZone:tz,weekday:'short',day:'numeric',month:'short'}).format(now),time=new Intl.DateTimeFormat('fr-FR',{timeZone:tz,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(now),diff=(nxWorldOffset(tz,now)-refOff)/60;return `<div class="nexo-item" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div><strong>${c[2]} ${c[0]}</strong><div class="nexo-muted">${esc(date)} · ${diff>=0?'+':''}${fmt(diff)} h</div></div><div style="text-align:right"><strong style="font-variant-numeric:tabular-nums;font-size:1.35rem">${time}</strong><div><button class="btn" onclick="nxWorldMove('${tz}',-1)" aria-label="Monter">↑</button> <button class="btn" onclick="nxWorldMove('${tz}',1)" aria-label="Descendre">↓</button> <button class="btn" onclick="nxWorldRemove('${tz}')" aria-label="Supprimer">×</button></div></div></div>`}).join('')||'<p class="nexo-muted">Ajoute une ville pour commencer.</p>'}
-
+function nxWorldTick(){
+ const el=$('#nxWorldList');if(!el)return;
+ const now=new Date(),refOff=nxWorldOffset($('#nxWorldRef').value||'Europe/Paris',now),a=nxWorldOrder();
+ if(el.dataset.order!==a.join('|')){
+  el.dataset.order=a.join('|');
+  el.innerHTML=a.map(tz=>{
+   const [name,,flag]=nxWorldCities.find(c=>c[1]===tz);
+   return `<div class="world-row" data-zone="${tz}"><button class="world-grip" aria-label="Déplacer ${esc(name)}" aria-keyshortcuts="ArrowUp ArrowDown"><span aria-hidden="true">⠿</span> ${flag} ${esc(name)}</button><button class="world-remove" aria-label="Supprimer ${esc(name)}" onclick="nxWorldRemove('${tz}')">×</button><small></small><time></time></div>`
+  }).join('')||'<p class="nexo-muted">Ajoute une ville pour commencer.</p>'
+ }
+ a.forEach((tz,i)=>{
+  const row=el.children[i],diff=(nxWorldOffset(tz,now)-refOff)/60;
+  row.querySelector('small').textContent=now.toLocaleDateString('fr-FR',{timeZone:tz,weekday:'short',day:'numeric',month:'short'})+' · '+(diff>=0?'+':'')+fmt(diff)+' h';
+  row.querySelector('time').textContent=now.toLocaleTimeString('fr-FR',{timeZone:tz,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'})
+ })
+}
 let nxSensorListener=null,nxSensorType=null,nxSensorZero={beta:0,gamma:0},nxSensorHold=false,nxSensorLast=null;
 function nxSensorStop(){if(nxSensorListener){window.removeEventListener('deviceorientation',nxSensorListener);nxSensorListener=null}nxSensorType=null;nxSensorHold=false}
 function nxSensorPermissionText(){return typeof DeviceOrientationEvent==='undefined'?'Capteur d’orientation non disponible sur ce navigateur.':'Appuie sur Activer les capteurs et autorise l’accès si Safari le demande.'}

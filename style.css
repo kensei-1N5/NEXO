@@ -2053,3 +2053,27 @@ html[data-theme="light"] .fx-screen :is(.fx-swap-btn,.fx-refresh-btn) {
 }
 html[data-theme="light"] .fx-badge.online {background:#dcf7ea;color:var(--nx-green)}
 html[data-theme="light"] .fx-badge.offline {background:#ffe9ed;color:var(--nx-red)}
+
+/* 2.8.241 */
+#nxWorldList{display:grid;gap:10px;min-width:0}
+.world-row,.fx-extra{display:grid;position:relative;align-items:center;background:var(--nx-panel);color:var(--nx-ink);border:1px solid var(--nx-edge);border-radius:16px;min-width:0}
+.world-row{grid-template-columns:1fr auto;padding:0 12px 12px;gap:0 5px}
+.world-row button,.fx-extra button{background:transparent;color:inherit;border:0;padding:0;font:inherit;cursor:pointer}
+.world-row .world-grip{grid-column:1/-1;margin-right:28px;min-height:44px;text-align:left;font-weight:700;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.world-grip span{color:var(--nx-secondary);font-size:20px;vertical-align:middle;margin-right:4px}
+.world-row .world-remove,.fx-extra button{width:38px;height:38px;color:var(--nx-secondary);font-size:21px}
+.world-row .world-remove{position:absolute;right:2px;top:2px}
+.world-row time{font-size:clamp(26px,7.6vw,35px);font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.world-row small,.fx-extra small{font-size:12px;line-height:1.45;color:var(--nx-secondary)}
+.world-row.moving{z-index:5;box-shadow:0 8px 26px #142b4933;border-color:var(--nx-link);background:var(--nx-field)}
+.fx-screen,.fx-hero,.fx-main,.fx-result-wrap,.fx-comparison{min-width:0}
+.fx-screen{grid-template-columns:minmax(0,1fr)}
+.fx-result,.fx-rate-line,.fx-extra b{overflow-wrap:anywhere}
+.fx-extra{grid-template-columns:auto minmax(0,1fr) auto;gap:0 8px;padding:9px 5px 13px 15px;margin-bottom:10px}
+.fx-extra strong,#fxAdd{color:var(--nx-link);font-weight:700}
+.fx-extra b{text-align:right;font-size:22px;font-variant-numeric:tabular-nums}
+.fx-extra small{grid-column:1/-1}
+#fxAdd{background:var(--nx-chip);border:0}
+#fxAdd[hidden]{display:none}
+#fxAdd option{background:var(--nx-panel);color:var(--nx-ink)}
+@media(max-width:370px){.world-row time{grid-column:1/-1;margin-top:5px}.fx-head h2{font-size:1.4rem;overflow-wrap:anywhere}.fx-hero{padding:18px 12px}.fx-topline{gap:4px;font-size:17px}}
