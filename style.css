@@ -1968,3 +1968,51 @@ html .nx-sport .ns-active-toolbar>.btn.danger{background:#ffeded!important;color
 .nx-archive-dialog progress{display:block;width:100%;margin:16px 0;accent-color:#3986ff}
 .nx-archive-dialog small{color:#bdcce1}
 #nx-zip-estimate{margin:0;text-align:center;font-size:.88rem;font-weight:600}
+
+/* 2.8.239 — surfaces et textes associés au thème actif */
+html[data-theme="light"] {
+  --nx-panel:#fff; --nx-ink:#192a43; --nx-secondary:#465c75;
+  --nx-edge:#d3dfea; --nx-field:#f1f6fc; --nx-control:#c1d1e3;
+  --nx-empty:#dfe8f3; --nx-link:#175cb4; --nx-chip:#deedff;
+  --nx-green:#08735b; --nx-red:#b42f42; --nx-gold:#885400;
+  --nx-savings:#effbf6; --nx-work:#ac470e;
+}
+html[data-theme="dark"] {
+  --nx-panel:#24364b; --nx-ink:#f4f8ff; --nx-secondary:#c4d2e4;
+  --nx-edge:#394e66; --nx-field:#2d425a; --nx-control:#526983;
+  --nx-empty:#455d77; --nx-link:#a7cfff; --nx-chip:#344f70;
+  --nx-green:#8aeac6; --nx-red:#ff9b9f; --nx-gold:#ffd277;
+  --nx-savings:#234541; --nx-work:#ffab70;
+}
+html[data-theme] :is(.gen2-widget,.garage-vehicle,.garage-kpis>div,.life-panel,.ms-panel){
+  background:var(--nx-panel); color:var(--nx-ink); border:1px solid var(--nx-edge);
+}
+html[data-theme] .gen2-savings{background:var(--nx-savings)}
+html[data-theme] :is(.gen2-widget-icon,.gen2-widget-arrow,.gen2644-garage-arrow,.gen2-section-heading button){color:var(--nx-link)}
+html[data-theme] .gen2-savings .gen2-widget-icon{color:var(--nx-green)}
+.gen2-widget .gen2644-due{color:var(--nx-red)}
+.gen2-widget .gen2644-soon{color:var(--nx-gold)}
+.gen2-widget .gen2-eye{background:var(--nx-chip);color:var(--nx-link)}
+.gen2-widget .gen2-widget-sub{color:var(--nx-secondary)}
+:is(.garage-grid,.garage-kpis,.garage-hero,.garage-entry,.garage-maintenance-entry,.garage-chart,.garage-tabs,.garage-summary,.garage-form){
+  --card:var(--nx-panel);--border:var(--nx-edge);--bg2:var(--nx-field);
+  --text:var(--nx-ink);--muted:var(--nx-secondary);color:var(--nx-ink);
+}
+html[data-theme] :is(.life-dash,.ms-dash){color:var(--nx-ink);--lw:var(--nx-work)}
+html[data-theme] :is(.life-dash,.ms-dash) :is(label,.life-muted,.ms-muted,.life-mini,.life-hours,.life-legend,.ms-legend,.life-weeknum,.ms-weeknum){
+  color:var(--nx-secondary)!important;
+}
+html[data-theme] #tool :is(.life-dash,.ms-dash) :is(input,select),
+html[data-theme] :is(.life-stat,.life-metric,.life-types button:not(.active),.ms-heat-header,.life-heat-header,.ms-monthtag,.life-monthtag){
+  background:var(--nx-field)!important;color:var(--nx-ink)!important;
+  border-color:var(--nx-control)!important;
+}
+html[data-theme] .life-dash :is(.life-line,.life-compare){border-color:var(--nx-edge)}
+html[data-theme] .life-error{color:var(--nx-red)}
+html[data-theme] .life-dash .life-save{background:#1765c9!important;color:white}
+html[data-theme] .ms-dash .ms-mood{
+  background:var(--nx-field);background:color-mix(in srgb,var(--mood) 13%,var(--nx-panel));
+  color:var(--nx-ink);
+}
+html[data-theme] .ms-dash .ms-mood[aria-pressed=true]{background:var(--mood);color:#101827}
+html[data-theme] #tool :is(.life-cell,.ms-cell).selected{box-shadow:inset 0 0 0 2px var(--nx-ink)!important;outline:none!important}
