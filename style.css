@@ -2146,8 +2146,8 @@ html[data-theme="light"] .nexo-doc-row .nexo-doc-more{color:var(--nx-red)}
 
 /* 2.8.248 — accueil et recherche universelle */
 html[data-theme="light"] .gen2-shell>.gen2-hero{
- background:linear-gradient(120deg,var(--nx-panel),#e4f0ff);
- color:var(--nx-ink);border:1px solid var(--nx-edge);
+ background:linear-gradient(120deg,#e1edff,#cbdff9);
+ color:var(--nx-ink);border:1px solid #afcaeb;
  box-shadow:0 4px 16px #28496708;
 }
 html[data-theme="light"] .gen2-hero h2{color:var(--nx-ink)}
