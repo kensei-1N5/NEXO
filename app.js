@@ -1846,7 +1846,15 @@ async function nxParkSave(){const old=get('nexoParking',null)||{},f=document.get
 function nxParkingRoute(provider='apple'){const x=get('nexoParking',null);if(x?.lat==null||x.lng==null)return toast('Position GPS non enregistrée');const point=encodeURIComponent(x.lat+','+x.lng);const url=provider==='google'?'https://www.google.com/maps/dir/?api=1&destination='+point+'&travelmode=driving':'https://maps.apple.com/?daddr='+point+'&dirflg=d';window.location.assign(url)}
 function nxParkingEnd(){if(confirm('Terminer ce stationnement ?')){put('nexoParking',null);parking()}}
 // Currency conversion: rates updated explicitly via public reference API; manual offline fallback.
-const nxFxCodes=['EUR','THB','USD','GBP','CHF','JPY','CAD','AUD','CNY','KRW','MAD','TND','TRY','INR','SGD'];
+const nxFxCountries={
+ AUD:'Australie',CAD:'Canada',CNY:'Chine',KRW:'Corée du Sud',USD:'États-Unis',
+ EUR:'France',INR:'Inde',JPY:'Japon',MAD:'Maroc',GBP:'Royaume-Uni',
+ SGD:'Singapour',CHF:'Suisse',THB:'Thaïlande',TND:'Tunisie',TRY:'Turquie'
+};
+const nxFxCodes=Object.keys(nxFxCountries).sort((a,b)=>nxFxCountries[a].localeCompare(nxFxCountries[b],'fr'));
+function nxFxOptions(codes,selected){
+ return codes.map(c=>`<option value="${c}"${c===selected?' selected':''}>${nxFxCountries[c]} (${c})</option>`).join('')
+}
 let nxFxRequestId=0,nxFxStatusBound=false;
 function nxFxGetState(){return get('nexoFx',{})||{}}
 function nxFxGetCache(){return get('nexoFxRates',{})||{}}
@@ -1883,7 +1891,7 @@ function fx(){
  const cached=nxFxGetCachedEntry(from,to);
  const rateValue=from===to?'1':(cached?.rate>0?String(cached.rate):'');
  const amountValue=s.amount??'100';
- nxDisplay(`<section class="fx-screen"><div class="fx-head"><h2>Convertisseur de devises</h2><span id="nxFxOnlineBadge" class="fx-badge online">En ligne</span></div><div class="fx-hero"><div class="fx-hero-top"><div class="fx-topline"><select class="fx-currency-select" id="nxFxFrom" onchange="nxFxPairChanged()">${nxFxCodes.map(c=>`<option ${c===from?'selected':''}>${c}</option>`).join('')}</select><span class="fx-arrow">→</span><select class="fx-currency-select" id="nxFxTo" onchange="nxFxPairChanged()">${nxFxCodes.map(c=>`<option ${c===to?'selected':''}>${c}</option>`).join('')}</select></div><button class="fx-swap-btn" type="button" onclick="nxFxSwap()" aria-label="Inverser les devises">⇄</button></div><div class="fx-main"><input class="fx-amount-input" id="nxFxAmount" type="number" inputmode="decimal" step="0.01" value="${esc(String(amountValue))}" aria-label="Montant source"></div><div class="fx-separator"></div><div class="fx-result-wrap"><div id="nxFxResult" class="fx-result">—</div><div id="nxFxRateLine" class="fx-rate-line">—</div></div></div><div class="fx-comparison"><div id="fxCompare" aria-live="polite"></div><select id="fxAdd" class="field" aria-label="Ajouter une devise" onchange="nxFxChangeExtra(this.value,true)"></select></div><div class="fx-cache-row"><div class="fx-cache"><div class="fx-cache-copy"><div id="nxFxCacheTitle" class="fx-cache-title">Taux enregistré en cache</div><div id="nxFxCacheSubtitle" class="fx-cache-subtitle">Dernière mise à jour : ${esc(nxFxFormatUpdatedAt(cached))}</div></div></div><button id="nxFxRefreshBtn" class="fx-refresh-btn fx-refresh-icon-only" type="button" onclick="nxFxFetch()" aria-label="Actualiser les taux"><span class="fx-refresh-icon" aria-hidden="true">↻</span></button></div><input type="hidden" id="nxFxRate" value="${esc(String(rateValue))}"><input type="hidden" id="nxFxFee" value="0"></section>`);
+ nxDisplay(`<section class="fx-screen"><div class="fx-head"><h2>Convertisseur de devises</h2><span id="nxFxOnlineBadge" class="fx-badge online">En ligne</span></div><div class="fx-hero"><div class="fx-hero-top"><div class="fx-topline"><label class="fx-country"><span>Devise de départ</span><select class="fx-currency-select" id="nxFxFrom" onchange="nxFxPairChanged()">${nxFxOptions(nxFxCodes,from)}</select></label><label class="fx-country"><span>Convertir en</span><select class="fx-currency-select" id="nxFxTo" onchange="nxFxPairChanged()">${nxFxOptions(nxFxCodes,to)}</select></label></div><button class="fx-swap-btn" type="button" onclick="nxFxSwap()" aria-label="Inverser les devises">⇄</button></div><div class="fx-main"><input class="fx-amount-input" id="nxFxAmount" type="number" inputmode="decimal" step="0.01" value="${esc(String(amountValue))}" aria-label="Montant source"></div><div class="fx-separator"></div><div class="fx-result-wrap"><div id="nxFxResult" class="fx-result">—</div><div id="nxFxRateLine" class="fx-rate-line">—</div></div></div><div class="fx-comparison"><div id="fxCompare" aria-live="polite"></div><select id="fxAdd" class="field" aria-label="Ajouter une devise" onchange="nxFxChangeExtra(this.value,true)"></select></div><div class="fx-cache-row"><div class="fx-cache"><div class="fx-cache-copy"><div id="nxFxCacheTitle" class="fx-cache-title">Taux enregistré en cache</div><div id="nxFxCacheSubtitle" class="fx-cache-subtitle">Dernière mise à jour : ${esc(nxFxFormatUpdatedAt(cached))}</div></div></div><button id="nxFxRefreshBtn" class="fx-refresh-btn fx-refresh-icon-only" type="button" onclick="nxFxFetch()" aria-label="Actualiser les taux"><span class="fx-refresh-icon" aria-hidden="true">↻</span></button></div><input type="hidden" id="nxFxRate" value="${esc(String(rateValue))}"><input type="hidden" id="nxFxFee" value="0"></section>`);
  nxFxBindOnlineStatus();
  nxFxUpdateOnlineBadge();
  document.getElementById('nxFxAmount')?.addEventListener('input',()=>nxFxCalculate(true));
@@ -1957,7 +1965,7 @@ function nxFxCompare(from,to,amount){
  const codes=nxFxExtras(),options=nxFxCodes.filter(c=>c!==from&&c!==to&&!codes.includes(c));
  if(pick.dataset.codes!==options.join()){
   pick.dataset.codes=options.join();
-  pick.innerHTML='<option value="" disabled selected>＋ Ajouter une devise</option>'+options.map(c=>'<option>'+c+'</option>').join('');
+  pick.innerHTML='<option value="" disabled selected>＋ Ajouter une devise</option>'+nxFxOptions(options);
   pick.hidden=!options.length
  }
  list.innerHTML=codes.map(c=>{
