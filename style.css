@@ -2143,3 +2143,32 @@ html[data-theme="light"] .nexo-contact-profile :is(.nexo-add-label,.nexo-contact
 html[data-theme="light"] .nexo-contact-profile-actions svg{color:inherit}
 html[data-theme="light"] .nexo-contact-actions [aria-disabled="true"]{background:var(--nx-field);color:#78889f}
 html[data-theme="light"] .nexo-doc-row .nexo-doc-more{color:var(--nx-red)}
+
+/* 2.8.248 — accueil et recherche universelle */
+html[data-theme="light"] .gen2-shell>.gen2-hero{
+ background:linear-gradient(120deg,var(--nx-panel),#e4f0ff);
+ color:var(--nx-ink);border:1px solid var(--nx-edge);
+ box-shadow:0 4px 16px #28496708;
+}
+html[data-theme="light"] .gen2-hero h2{color:var(--nx-ink)}
+html[data-theme="light"] .gen2-hero :is(.gen2-eyebrow,h2 span){color:var(--nx-link)}
+html[data-theme="light"] .gen2-hero p{color:var(--nx-secondary)}
+html[data-theme="light"] :is(.nexo-universal-trigger,.nx-search-input-row .btn){
+ background:var(--nx-chip);border-color:var(--nx-control);color:var(--nx-link);box-shadow:none;
+}
+html[data-theme="light"] .nx-search-page{
+ --card:var(--nx-panel);--border:var(--nx-edge);--text:var(--nx-ink);color:var(--nx-ink);
+}
+html[data-theme="light"] .nx-search-input-row:focus-within{
+ border-color:var(--nx-link);box-shadow:0 0 0 3px #175cb415;
+}
+html[data-theme="light"] .nx-search-input-row>span{color:var(--nx-link)!important}
+html[data-theme="light"] #nx-search-query{
+ color-scheme:light;caret-color:var(--nx-link);color:var(--nx-ink);-webkit-text-fill-color:currentColor;
+}
+html[data-theme="light"] #nx-search-query::placeholder,
+html[data-theme="light"] .nx-search-page :is(.nx-search-hit small,.nx-search-empty){
+ color:var(--nx-secondary);-webkit-text-fill-color:currentColor;opacity:1;
+}
+html[data-theme="light"] .nx-search-hit>span:last-child{color:var(--nx-link)}
+html[data-theme="light"] .nx-search-hit:active{background:var(--nx-field)}
