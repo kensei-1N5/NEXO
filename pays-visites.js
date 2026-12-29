@@ -233,7 +233,7 @@ function pvSelect(key,focus){
 function pvSheet(c){
  const host=document.getElementById('pv-sheet');if(!host)return;
  const rec=pv.visited[c.key],name=c.fr||(c.fr=pvFrName(c));
- host.innerHTML=`<div class="pv-sheet-in"><div class="pv-sheet-head"><span class="pv-flag">${pvFlag(c.a2)}</span><div><strong>${pvEsc(name)}</strong><small>Capitale : ${pvEsc(PV_CAPITALS[c.a2]||'Non renseignée')}</small><small>${rec?'✓ Pays visité':'Pas encore visité'}</small></div><button class="pv-x" onclick="pvSheetClose()" aria-label="Fermer">✕</button></div><label>Quand ?</label><input id="pv-when" maxlength="40" placeholder="Ex. été 2023" value="${pvEsc(rec?.when||'')}"><div class="nx-map-buttons">${rec?`<button onclick="pvRemove('${c.key}')">Retirer</button>`:''}<button class="nx-primary" onclick="pvMark('${c.key}')">${rec?'Enregistrer':'✓ Marquer comme visité'}</button></div></div>`;
+ host.innerHTML=`<div class="pv-sheet-in"><div class="pv-sheet-head"><span class="pv-flag">${pvFlag(c.a2)}</span><div><strong>${pvEsc(name)}</strong><small>Capitale : ${pvEsc(PV_CAPITALS[c.a2]||'Non renseignée')}</small><small>${rec?'✓ Pays visité':'Pas encore visité'}</small></div><button class="pv-x" onclick="pvSheetClose()" aria-label="Fermer">✕</button></div><label>Quand ?</label><input id="pv-when" maxlength="40" placeholder="Ex. été 2023" value="${pvEsc(rec?.when||'')}"><div class="nx-map-buttons">${rec?`<button onclick="pvRemove('${c.key}')">Retirer</button>`:''}<button class="nx-accent-action nx-primary" onclick="pvMark('${c.key}')">${rec?'Enregistrer':'✓ Marquer comme visité'}</button></div></div>`;
  host.hidden=false;
 }
 function pvSheetClose(){const h=document.getElementById('pv-sheet');if(h){h.hidden=true;h.innerHTML=''}pv.sel=null;pvRedraw()}

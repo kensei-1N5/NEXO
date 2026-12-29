@@ -2177,3 +2177,47 @@ html[data-theme="light"] .nx-search-hit:active{background:var(--nx-field)}
 html .nexo-wordmark{color:#14213b;min-height:43px}
 html[data-theme="dark"] .nexo-wordmark{color:#fff}
 .nexo-wordmark>svg{display:block;width:108px;height:auto;max-width:100%;flex:none}
+
+/* 2.8.252 — palette partagée, sans modifier la coloration des données */
+html[data-nx-accent]{
+ --nx-tint:color-mix(in srgb,var(--nx-accent) 11%,white);
+ --nx-symbol:color-mix(in srgb,var(--nx-action) 88%,black);
+ --nx-rim:color-mix(in srgb,var(--nx-accent) 32%,white);
+}
+html[data-nx-accent][data-theme="dark"]{
+ --nx-tint:color-mix(in srgb,var(--nx-accent) 23%,#18253b);
+ --nx-symbol:color-mix(in srgb,var(--nx-accent) 43%,white);
+ --nx-rim:color-mix(in srgb,var(--nx-accent) 48%,#18253b);
+}
+/* Le bleu conserve le dessin original du X. */
+html[data-nx-accent]:not([data-nx-accent="0"]) #nx250back stop{stop-color:var(--nx-accent)}
+html[data-nx-accent]:not([data-nx-accent="0"]) #nx250back stop:first-child{stop-color:var(--nx-shine)}
+html[data-nx-accent]:not([data-nx-accent="0"]) #nx250back stop:nth-child(3){stop-color:var(--nx-shadow)}
+html[data-nx-accent]:not([data-nx-accent="0"]) #nx250back stop:nth-child(4){stop-color:var(--nx-action)}
+html[data-nx-accent]:not([data-nx-accent="0"]) #nx250front stop{stop-color:var(--nx-accent)}
+html[data-nx-accent]:not([data-nx-accent="0"]) #nx250front stop:nth-child(2){stop-color:var(--nx-shine)}
+html[data-nx-accent][data-theme] .nexo-universal-trigger,
+html[data-nx-accent][data-theme] .nx-search-input-row .btn,
+html[data-nx-accent][data-theme] .calc-grid button.op{
+ background:var(--nx-tint);color:var(--nx-symbol);border-color:var(--nx-rim)
+}
+html[data-nx-accent][data-theme] .nx-search-input-row>span,
+html[data-nx-accent][data-theme] .nx-search-hit>span:last-child,
+html[data-nx-accent][data-theme] #travelContent .nexo-add-label,
+html[data-nx-accent][data-theme] .travel-plus{color:var(--nx-symbol)!important}
+html[data-nx-accent][data-theme] #nx-search-query{caret-color:var(--nx-symbol)}
+html[data-nx-accent][data-theme] .nx-search-input-row:focus-within{
+ border-color:var(--nx-symbol);box-shadow:0 0 0 3px var(--nx-tint)
+}
+html[data-nx-accent][data-theme] .calc-grid button.eq,
+html[data-nx-accent][data-theme] button.nx-accent-action:not(.danger){
+ background:var(--nx-action)!important;color:white!important;border-color:var(--nx-action)!important
+}
+html[data-nx-accent] #nsCreateGradient stop:first-child{stop-color:var(--nx-shadow)}
+html[data-nx-accent] #nsCreateGradient stop:last-child{stop-color:var(--nx-action)}
+
+/* 2.8.253 — navigation inférieure */
+html[data-theme="light"] body>nav button.active{color:var(--nx-action,#1d63cc)}
+html[data-theme="dark"] body>nav button.active{color:var(--nx-symbol,#98bdff)}
+html[data-theme] body>nav button .nav-icon,
+html[data-theme] body>nav button .nav-icon svg{color:inherit}
