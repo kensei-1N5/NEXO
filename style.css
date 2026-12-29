@@ -2113,3 +2113,33 @@ html[data-theme="light"] .travel-list-plane{color:var(--nx-link)}
  .fx-screen .fx-swap-btn{width:38px;height:40px}
  .fx-screen .fx-hero-top{gap:4px}
 }
+
+/* 2.8.247 — accueil, fiche du voyage et onglets en thème clair */
+html[data-theme="light"] :is(.gen262-trip-card,.travel-detail-hero){
+ background:var(--nx-panel);color:var(--nx-ink);border-color:var(--nx-edge);
+ box-shadow:0 4px 16px #28496708;
+}
+html[data-theme="light"] :is(.gen262-trip-title-row strong,.travel-detail-hero h2){color:var(--nx-ink)}
+html[data-theme="light"] :is(.gen262-trip-dates,.gen262-trip-destination,.gen262-trip-stats small,.travel-detail-hero p,.travel-detail-hero .travel-metrics span){color:var(--nx-secondary)}
+html[data-theme="light"] :is(.gen262-trip-cover,.gen262-trip-stats>span,.travel-detail-hero .travel-metrics>div){background:var(--nx-field)}
+html[data-theme="light"] :is(.gen262-trip-plane,.gen262-trip-stats b,.travel-detail-hero .travel-metrics strong){color:var(--nx-link)}
+html[data-theme="light"] .gen262-trip-badge{background:var(--nx-chip);color:var(--nx-link)}
+
+html[data-theme="light"] :is(.nexo-travel-screen,.nexo-contact-profile,.nexo-doc-preview){
+ --card:var(--nx-panel);--text:var(--nx-ink);--muted:var(--nx-secondary);--bg:var(--nx-field);
+ color:var(--nx-ink);
+}
+html[data-theme="light"] .nexo-travel-screen :is(.nexo-doc-row,.nexo-today-card,.nexo-filter-rail button:not(.active)){
+ background:var(--nx-panel);color:var(--nx-ink);box-shadow:inset 0 0 0 1px var(--nx-edge)
+}
+html[data-theme="light"] .nexo-travel-screen .nexo-filter-rail button.active{background:#1765c9;color:white}
+html[data-theme="light"] .nexo-travel-screen :is(.nexo-today-pills span,.nexo-doc-copy .nexo-category,.nexo-contact-actions a,.nexo-contact-actions button),
+html[data-theme="light"] .nexo-contact-profile-actions :is(a,button){
+ background:var(--nx-chip);color:var(--nx-link)
+}
+html[data-theme="light"] .nexo-travel-screen :is(.nexo-today-info small,.nexo-contact-copy small,.nexo-doc-copy small,.small){color:var(--nx-secondary)}
+html[data-theme="light"] .nexo-travel-screen :is(.nexo-add-label,.nexo-arrow,.nexo-today-time),
+html[data-theme="light"] .nexo-contact-profile :is(.nexo-add-label,.nexo-contact-data-icon,.nexo-contact-copy-btn,.nexo-contact-website-link){color:var(--nx-link)}
+html[data-theme="light"] .nexo-contact-profile-actions svg{color:inherit}
+html[data-theme="light"] .nexo-contact-actions [aria-disabled="true"]{background:var(--nx-field);color:#78889f}
+html[data-theme="light"] .nexo-doc-row .nexo-doc-more{color:var(--nx-red)}
