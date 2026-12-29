@@ -2172,3 +2172,8 @@ html[data-theme="light"] .nx-search-page :is(.nx-search-hit small,.nx-search-emp
 }
 html[data-theme="light"] .nx-search-hit>span:last-child{color:var(--nx-link)}
 html[data-theme="light"] .nx-search-hit:active{background:var(--nx-field)}
+
+/* 2.8.250 — signature NEXO 06 */
+html .nexo-wordmark{color:#14213b;min-height:43px}
+html[data-theme="dark"] .nexo-wordmark{color:#fff}
+.nexo-wordmark>svg{display:block;width:108px;height:auto;max-width:100%;flex:none}
