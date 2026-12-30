@@ -56,7 +56,7 @@ function navChoices(){const raw=get('bottomNav',defaultNav);const v=Array.isArra
 function updateFavoriteNavStar(){const hasFavorites=Array.isArray(favorites)&&favorites.length>0;document.querySelectorAll('#nav-favs .nexo-fav-star, .tabs .nexo-fav-star').forEach(star=>star.classList.toggle('has-favorites',hasFavorites))}
 function renderBottomNav(){const target=document.getElementById('custom-nav-slots');if(!target)return;const id=navChoices()[0],d=defs.find(x=>x[0]===id);target.innerHTML=d?`<button type="button" data-shortcut="${id}" onclick="openTool('${id}')"><span class="nav-icon">${nxModuleIcon(d[0],d[1])}</span>${esc(d[2].length>12?d[2].slice(0,10):d[2])}</button>`:'';nav(current)}
 function saveBottomNav(){const a=$('#navChoice1')?.value;if(!a)return toast('Choisis un raccourci');put('bottomNav',[a,navChoices()[1]]);renderBottomNav();closeSettings();toast('Raccourci mis à jour')}
-function nav(which){['home','favs','settings'].forEach(x=>$('#nav-'+x)?.classList.toggle('active',x===which));const shortcut=$('#custom-nav-slots > button');if(shortcut)shortcut.classList.toggle('active',!!which&&which===shortcut.dataset.shortcut)}function cleanup(){if(current==='sport'&&typeof nsInterval!=='undefined'){clearInterval(nsInterval);nsInterval=null;}if(current==='vault')vaultPause();if(current==='password-manager')pmLock();if(current==='sonometer')nxSoundStop();if(current==='level'||current==='compass')nxSensorStop();if(current==='worldclock')nxClockStop();if(current==='chrono'&&chronoRunning){chronoElapsed+=Date.now()-chronoStart;chronoRunning=false}if(current==='timer'&&timerRunning){timerRemaining=Math.max(0,timerEnd-Date.now());timerRunning=false}if(clock)clearInterval(clock);clock=null;if(qrLoop)clearInterval(qrLoop);qrLoop=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}const groups=[{id:'organize',title:'Organisation',icon:'☑',desc:'Tâches, notes et courses',tools:['todo','notes','shopping','loyalty'],tone:'mint'},{id:'garage-group',title:'Mon garage',icon:'🚗',desc:'Véhicules et entretien',tools:['garage-auto','garage-moto','parking'],tone:'orange'},{id:'health',title:'Santé',icon:'♡',desc:'Nutrition et bien-être',tools:['nutrition','recipes','healthcard','lifetimes','mindset'],tone:'lime'},{id:'leisure',title:'Loisirs',icon:'<svg viewBox="0 0 32 32" width="29" height="29" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="m20 12-4 10-4-10 8 0z"/></svg>',desc:'Voyages, moto et sport',tools:['travel','moto','sport'],tone:'cyan'},{id:'math',title:'Calculs & Maths',icon:'🔢',desc:'Calculatrice, pourcentages, conversions',tools:['calc','fx'],tone:'indigo'},{id:'work',title:'Bureautique & Data',icon:'📊',desc:'Excel, Power BI et couleurs',tools:['excel','dax','colors','qrcode'],tone:'teal'},{id:'finance',title:'Finances',icon:'€',desc:'Suivi des dépenses',tools:['expenses','savings','goals'],tone:'rose'},{id:'security',title:'Sécurité',icon:'🔒',desc:'Mots de passe',tools:['password','vault','password-manager'],tone:'purple'},{id:'time',title:'Outils',icon:'🛠️',desc:'Temps, mesures et conversions',tools:['chrono','timer','sonometer','level','convert','worldclock','compass','scanner-pdf'],tone:'yellow'}];
+function nav(which){['home','favs','settings'].forEach(x=>$('#nav-'+x)?.classList.toggle('active',x===which));const shortcut=$('#custom-nav-slots > button');if(shortcut)shortcut.classList.toggle('active',!!which&&which===shortcut.dataset.shortcut)}function cleanup(){if(current==='sport'&&typeof nsInterval!=='undefined'){clearInterval(nsInterval);nsInterval=null;}if(current==='vault')vaultPause();if(current==='password-manager')pmLock();if(current==='sonometer')nxSoundStop();if(current==='level'||current==='compass')nxSensorStop();if(current==='worldclock'||current==='home')nxClockStop();if(current==='chrono'&&chronoRunning){chronoElapsed+=Date.now()-chronoStart;chronoRunning=false}if(current==='timer'&&timerRunning){timerRemaining=Math.max(0,timerEnd-Date.now());timerRunning=false}if(clock)clearInterval(clock);clock=null;if(qrLoop)clearInterval(qrLoop);qrLoop=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}const groups=[{id:'organize',title:'Organisation',icon:'☑',desc:'Tâches, notes et courses',tools:['todo','notes','shopping','loyalty'],tone:'mint'},{id:'garage-group',title:'Mon garage',icon:'🚗',desc:'Véhicules et entretien',tools:['garage-auto','garage-moto','parking'],tone:'orange'},{id:'health',title:'Santé',icon:'♡',desc:'Nutrition et bien-être',tools:['nutrition','recipes','healthcard','lifetimes','mindset'],tone:'lime'},{id:'leisure',title:'Loisirs',icon:'<svg viewBox="0 0 32 32" width="29" height="29" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="m20 12-4 10-4-10 8 0z"/></svg>',desc:'Voyages, moto et sport',tools:['travel','moto','sport'],tone:'cyan'},{id:'math',title:'Calculs & Maths',icon:'🔢',desc:'Calculatrice, pourcentages, conversions',tools:['calc','fx'],tone:'indigo'},{id:'work',title:'Bureautique & Data',icon:'📊',desc:'Excel, Power BI et couleurs',tools:['excel','dax','colors','qrcode'],tone:'teal'},{id:'finance',title:'Finances',icon:'€',desc:'Suivi des dépenses',tools:['expenses','savings','goals'],tone:'rose'},{id:'security',title:'Sécurité',icon:'🔒',desc:'Mots de passe',tools:['password','vault','password-manager'],tone:'purple'},{id:'time',title:'Outils',icon:'🛠️',desc:'Temps, mesures et conversions',tools:['chrono','timer','sonometer','level','convert','worldclock','compass','scanner-pdf'],tone:'yellow'}];
 // L'ordre des catégories est indépendant des données de chaque module.
 function customModuleGroups(){const v=get('customModuleGroups',[]);return Array.isArray(v)?v.filter(g=>g&&typeof g.id==='string'&&typeof g.title==='string'):[]}
 function allModuleGroups(){const icons=get('moduleCategoryIcons',{});return [...groups,...customModuleGroups()].map(g=>({...g,icon:g.id==='garage-group'&&nxIconMode('garage')!=='original'?nxModuleIcon('garage',g.icon):Object.prototype.hasOwnProperty.call(icons,g.id)?icons[g.id]:g.icon}))}
@@ -208,6 +208,7 @@ function gen2Data(id){
 }
 function gen2Card(id){
  const spec=gen2Widgets.find(w=>w[0]===id);if(!spec)return '';
+ if(id==='fx'||id==='worldclock')return nxHomeTile(spec);
  const isIndicator=gen2LegacyDefault.includes(id)||id==='garage-auto'||id==='garage-moto';
  if(!isIndicator){return `<article class="gen2-widget gen2-tool-tile"><button type="button" class="gen2-tool-tile-button" onclick="openTool('${spec[3]}')" aria-label="Ouvrir ${esc(spec[1])}"><span class="gen2-tool-tile-icon">${nxModuleIcon(spec[0],spec[2])}</span><strong>${esc(spec[1])}</strong><span class="gen2-tool-tile-arrow">↗</span></button></article>`;}
  if(['garage','garage-auto','garage-moto'].includes(id)){
@@ -246,8 +247,9 @@ function gen26UpcomingTrip(){
 }
 async function gen26OpenTrip(id){openTool('travel');await nxTravelStartup;await nxTravelQueue;if(travelStore().some(t=>String(t.id)===String(id))){travelOpen(id);window.scrollTo(0,0)}}
 function gen2Home(){
+ queueMicrotask(nxHomeInit);
  if(!nxTravelReady){nxTravelStartup.then(()=>{if(document.querySelector('.gen2-shell')&&current==='home'){
-  const grid=document.querySelector('.gen2-grid');if(grid)grid.innerHTML=gen2Config().map(gen2Card).join('');
+  const grid=document.querySelector('.gen2-grid');if(grid){grid.innerHTML=gen2Config().map(gen2Card).join('');nxHomeInit()}
   const section=document.querySelector('.gen26-upcoming');if(section){const card=section.querySelector('.gen26-trip-card, .gen26-trip-empty');if(card)card.outerHTML=gen26UpcomingTrip()}
  }}).catch(()=>{});}
  window.scrollTo({top:0,left:0,behavior:"instant"});
@@ -1981,20 +1983,9 @@ async function nxFxFetch(automatic=false){
  if(!targets.length)return;
  if(btn){btn.disabled=true;btn.classList.add('loading')}
  try{
-  const res=await fetch('https://api.frankfurter.dev/v1/latest?base='+encodeURIComponent(from),{cache:'no-store'});
-  if(!res.ok)throw Error();
-  const data=await res.json();
+  const data=await nxFetchRates(from);
   if(id!==nxFxRequestId||!$('#nxFxFrom'))return;
-  if(data.base!==from||!data.rates)throw Error();
-  const rates=nxFxGetCache(),stamp=new Date().toISOString();
-  for(const c of nxFxCodes){
-   const rate=Number(data.rates[c]);
-   if(c!==from&&Number.isFinite(rate)&&rate>0){
-    rates[from+'_'+c]={rate,date:data.date,fetchedAt:stamp};
-    rates[c+'_'+from]={rate:1/rate,date:data.date,fetchedAt:stamp}
-   }
-  }
-  put('nexoFxRates',rates);
+  nxSaveRates(from,data);
   const missing=targets.filter(c=>!(data.rates[c]>0));
   if(missing.length)toast('Taux non actualisés pour '+missing.join(', '));
   else if(!automatic)toast('Taux mis à jour');
@@ -2167,3 +2158,96 @@ if(type==='work'){let a=nxLifeMins(start),b=nxLifeMins(end);if(a===null||b===nul
 let r={type,start,end,pause,sleep,commute,chores},m=nxLifeRecord(r);if(m.over){toast('Le total dépasse 24 h');return}let data=nxLifeData();data[nxLifeDate]=r;nxLifeSaveData(data);nxLifeRender();toast('Journée enregistrée')}
 
 
+
+async function nxFetchRates(from,signal){
+  const res=await fetch('https://api.frankfurter.dev/v1/latest?base='+encodeURIComponent(from),{cache:'no-store',signal});
+  if(!res.ok)throw Error();
+  const data=await res.json();
+
+  if(data.base!==from||!data.rates)throw Error();
+  return data
+}
+function nxSaveRates(from,data){
+  const rates=nxFxGetCache(),stamp=new Date().toISOString();
+  for(const c of nxFxCodes){
+   const rate=Number(data.rates[c]);
+   if(c!==from&&Number.isFinite(rate)&&rate>0){
+    rates[from+'_'+c]={rate,date:data.date,fetchedAt:stamp};
+    rates[c+'_'+from]={rate:1/rate,date:data.date,fetchedAt:stamp}
+   }
+  }
+  put('nexoFxRates',rates);
+}
+function nxHomeTile([id,title,icon]){
+ return `<article class="gen2-widget live-tile" id="live-${id}">
+ <button type="button" class="live-open" onclick="openTool('${id}')" aria-label="Ouvrir ${esc(title)}">
+ <span class="live-title"><span class="live-icon" aria-hidden="true">${nxModuleIcon(id,icon)}</span><span class="gen2-widget-label">${esc(title)}</span></span>
+ <strong class="live-result">—</strong><span class="live-arrow">↗</span></button>
+ <div class="live-controls"></div></article>`
+}
+function nxHomeSelect(label,options,onChange){
+ return `<label class="live-choice"><span></span><select aria-label="${label}" onchange="${onChange}">${options}</select></label>`
+}
+function nxHomeInit(){
+ const fx=$('#live-fx'),city=$('#live-worldclock');
+ if(city&&!city.dataset.ready){
+  city.dataset.ready='1';
+  const names=new Intl.DisplayNames('fr',{type:'region'});
+  const cities=nxWorldCities.map(([name,zone,flag])=>{
+   const code=Array.from(flag,x=>String.fromCharCode(x.codePointAt(0)-127397)).join('');
+   return {name,zone,flag,country:names.of(code)}
+  }).sort((a,b)=>a.country.localeCompare(b.country,'fr')||a.name.localeCompare(b.name,'fr'));
+  const selected=get('homeZone',nxWorldOrder()[0]||'Europe/Paris');
+  city.querySelector('.live-controls').innerHTML=nxHomeSelect('Pays et ville',cities.map(c=>`<option value="${c.zone}" ${c.zone===selected?'selected':''}>${c.flag} ${esc(c.country)} · ${esc(c.name)}</option>`).join(''),"put('homeZone',this.value);this.refresh()" );
+  const select=city.querySelector('select');
+  let format;
+  const tick=()=>{city.querySelector('strong').textContent=format.format(new Date())};
+  select.refresh=()=>{
+   const c=cities.find(x=>x.zone===select.value);
+   select.previousElementSibling.textContent=c.flag+' '+c.name;
+   format=new Intl.DateTimeFormat('fr-FR',{timeZone:c.zone,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+   tick()
+  };
+  select.refresh();
+  nxClockStop();
+  nxWorldInterval=setInterval(()=>{if(city.isConnected)tick();else nxClockStop()},1000)
+ }
+ if(fx&&!fx.dataset.ready){
+  fx.dataset.ready='1';
+  const pair=get('homePair',null)||nxFxGetState();
+  const from=nxFxCodes.includes(pair.from)?pair.from:'EUR',to=nxFxCodes.includes(pair.to)?pair.to:'THB';
+  fx.querySelector('.live-controls').innerHTML=nxHomeSelect('Devise de départ',nxFxOptions(nxFxCodes,from),'nxHomeQuote(this)')+nxHomeSelect('Devise d’arrivée',nxFxOptions(nxFxCodes,to),'nxHomeQuote(this)');
+  nxHomeQuote()
+ }
+}
+async function nxHomeQuote(changed){
+ const tile=$('#live-fx');if(!tile)return;
+ const [a,b]=tile.querySelectorAll('select');
+ if(changed&&a.value===b.value)(changed===a?b:a).value=changed.dataset.last;
+ const from=a.value,to=b.value;
+ if(changed)put('homePair',{from,to});
+ for(const s of [a,b])s.previousElementSibling.textContent=s.dataset.last=s.value;
+ const output=tile.querySelector('strong'),source=from==='EUR'?'€':from;
+ const draw=(entry,status='')=>{
+  output.textContent=entry?'1 '+source+' = '+Number(entry.rate).toLocaleString('fr-FR',{maximumFractionDigits:entry.rate<0.1?6:2})+' '+to:status;
+  output.classList.toggle('compact',output.textContent.length>15);
+  output.dataset.status=entry?status:'';
+ };
+ const saved=nxFxGetCachedEntry(from,to);
+ if(from===to)return draw({rate:1});
+ const fresh=saved&&Date.now()-Date.parse(saved.fetchedAt)<3600000;
+ draw(saved,fresh&&navigator.onLine?'':saved?'En cache':navigator.onLine?'Actualisation…':'Hors ligne');
+ if(fresh||!navigator.onLine)return;
+ const token=tile.request=Symbol();
+ const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),9000);
+ try{
+  const data=await nxFetchRates(from,ctrl.signal);
+  if(!tile.isConnected||token!==tile.request||a.value!==from||b.value!==to)return;
+  if(!Number.isFinite(Number(data.rates[to]))||!(data.rates[to]>0))throw Error();
+  nxSaveRates(from,data);
+  draw({rate:data.rates[to]})
+ }catch{
+  if(token===tile.request&&a.value===from&&b.value===to)draw(saved,saved?'En cache':'Taux indisponible')
+ }finally{clearTimeout(timeout)}
+}
+window.addEventListener('online',()=>{if($('#live-fx select'))nxHomeQuote()});
