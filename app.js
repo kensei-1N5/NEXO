@@ -2190,7 +2190,7 @@ function nxHomeTile([id,title,icon]){
  return `<article class="gen2-widget live-tile" id="live-${id}">
  <button type="button" class="live-open" onclick="openTool('${id}')" aria-label="Ouvrir ${esc(title)}">
  <span class="live-title"><span class="live-icon" aria-hidden="true">${nxModuleIcon(id,icon)}</span><span class="gen2-widget-label">${fx?'Devises':'Horloges'}</span></span>
- ${fx?'<strong class="live-result">—</strong><span class="live-sub"></span>':'<span class="live-clock"><span class="live-flag" aria-hidden="true"></span><strong class="live-result">—</strong></span>'}<span class="live-arrow">↗</span></button>
+ <strong class="live-result">—</strong><span class="live-sub"></span><span class="live-arrow">↗</span></button>
  <button type="button" class="live-switch" aria-label="${fx?'Choisir les devises':'Choisir le pays et la ville'}" aria-haspopup="dialog" onclick="nxPickHome('${id}')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg></button></article>`
 }
 function nxHomePair(){
@@ -2203,9 +2203,9 @@ function nxHomeCity(){
  return nxWorldCities.find(c=>c[1]===zone)||nxWorldCities.find(c=>c[1]==='Europe/Paris')
 }
 function nxHomeClock(city){
- const [name,zone,flag]=nxHomeCity();
+ const [name,zone,flag,country]=nxHomeCity();
  const format=new Intl.DateTimeFormat('fr-FR',{timeZone:zone,hour:'2-digit',minute:'2-digit',second:'2-digit'});
- city.querySelector('.live-flag').textContent=flag;
+ city.querySelector('.live-sub').textContent=flag+' '+country;
  city.querySelector('.live-open').setAttribute('aria-label','Ouvrir les horloges internationales, '+name);
  const tick=()=>{city.querySelector('strong').textContent=format.format(new Date())};
  nxClockStop();tick();
@@ -2273,12 +2273,15 @@ function nxPickHome(id){
 async function nxHomeQuote(){
  const tile=$('#live-fx');if(!tile)return;
  const {from,to}=nxHomePair(),token=tile.request=Symbol();
- const sub=tile.querySelector('.live-sub');
+ // Les codes proposés commencent par le code pays, sauf l’euro associé à la France.
+ const region=to==='EUR'?'FR':to.slice(0,2);
+ const flag=Array.from(region,c=>String.fromCodePoint(127397+c.charCodeAt(0))).join('');
+ tile.querySelector('.live-sub').textContent=flag+' '+nxFxCountries[to];
  const output=tile.querySelector('strong'),source=from==='EUR'?'€':from;
  const draw=(entry,status='')=>{
   output.textContent=entry?'1 '+source+' = '+Number(entry.rate).toLocaleString('fr-FR',{maximumFractionDigits:entry.rate<0.1?6:2})+' '+to:status;
   output.classList.toggle('compact',output.textContent.length>15);
-  sub.textContent=entry?(status||nxFxCountries[to]):from+' → '+to;
+  output.dataset.note=entry?status:from+' → '+to;
  };
  const saved=nxFxGetCachedEntry(from,to);
  if(from===to)return draw({rate:1});
