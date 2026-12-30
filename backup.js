@@ -43,21 +43,22 @@ const nxArchives=(()=>{
   return {bytes,heads,offsets,tail:new Blob([...dirs,end]),pos};
  }
  async function ready(){
-  await nxTravelStartup;await nxTravelQueue;await recipeStartup;await recipeWriting;
+  await nxTravelStartup;await nxTravelQueue;await recipeStartup;await recipeWriting;await nsPicturesStartup;
+  if(!nsPicturesReady)throw Error('Photos Sport indisponibles. Relance NEXO.');
   if(!recipeReady||!nxTravelReady)throw Error('Voyages ou recettes indisponibles. Relance NEXO.');
  }
  const local=()=>backupKeys().map(k=>[k,localStorage.getItem(k)]);
  async function estimate(el){
   try{
    await ready();
-   const n=nxApproxSize(local())+nxApproxSize(recipeCache)+nxApproxSize(nxTravelCache);
+   const n=nxApproxSize(local())+nxApproxSize(recipeCache)+nxApproxSize(nsPictures)+nxApproxSize(nxTravelCache);
    const secure=await nxIdbSize(vault)+await nxIdbSize(pm);
    if(el.isConnected)el.textContent='ZIP estimé à environ '+nxFmtSize(1024+n*0.73+secure*0.76)+' · hors caches';
   }catch{el.textContent='Estimation indisponible'}
  }
  async function* records(names){
   yield ['settings',local()];
-  for(const [type,items] of [['trips',nxTravelCache],['recipes',recipeCache]]){
+  for(const [type,items] of [['trips',nxTravelCache],['recipes',recipeCache],['sportPhotos',nsPictures]]){
    yield [type,items.length];
    for(const item of items)yield ['item',await nxBackupEncode(item)];
   }
@@ -77,7 +78,7 @@ const nxArchives=(()=>{
   }
  }
  async function pack(source,names,report,createdAt=new Date().toISOString()){
-  const index={format:BACKUP_FORMAT,version:12,createdAt,names,parts:[]},chunks=[];
+  const index={format:BACKUP_FORMAT,version:12,sportPhotos:true,createdAt,names,parts:[]},chunks=[];
   let done=0;
   for await(const row of source){
    const bytes=enc.encode(JSON.stringify(row));
@@ -141,6 +142,7 @@ const nxArchives=(()=>{
     const a=data.find(r=>r.key===key)?.value??p.indexedDB?.[key]??JSON.parse(p.data['tb_'+key]||'[]');
     check(Array.isArray(a));yield [type,a.length];for(const item of a)yield ['item',item];
    }
+   yield ['sportPhotos',0];
    for(const name of names)for(const st of stores[name]){
     const rows=dbs[name].stores[st].records;check(Array.isArray(rows));yield [name,st,rows.length];
     for(const r of rows)yield ['row',r.key,r.value];
@@ -169,14 +171,16 @@ const nxArchives=(()=>{
    const [key,val]=pair;check(typeof key==='string'&&isBackupKey(key)&&!seen.has(key)&&typeof val==='string');
    JSON.parse(val);seen.add(key);
   }
-  for(const type of ['trips','recipes']){
+  for(const type of (a.idx.sportPhotos?['trips','recipes','sportPhotos']:['trips','recipes'])){
    const [,n]=await next(type);count(n);const items=[];
    for(let j=0;j<n;j++){
     const item=nxBackupDecode((await next('item'))[1]);check(item&&typeof item==='object'&&!Array.isArray(item));
+    if(type==='sportPhotos')check(nsValidPicture(item));
     if(apply)items.push(item);
    }
-   if(apply)await (type==='trips'?nxTravelWrite(items):recipeWrite(items));
+   if(apply)await (type==='trips'?nxTravelWrite(items):type==='recipes'?recipeWrite(items):nsWritePictures(items));
   }
+  if(apply&&!a.idx.sportPhotos)await nsWritePictures([]);
   for(const name of a.idx.names){
    const db=apply?await (name===vault?vaultDb():pmDb()):null;
    try{
@@ -213,7 +217,7 @@ const nxArchives=(()=>{
   let undo=null,started=false;
   try{
    d.showModal();show('Préparation…');await ready();
-   const approx=1024+nxApproxSize(local())+nxApproxSize(recipeCache)+nxApproxSize(nxTravelCache)+await nxIdbSize(vault)+await nxIdbSize(pm);
+   const approx=1024+nxApproxSize(local())+nxApproxSize(recipeCache)+nxApproxSize(nsPictures)+nxApproxSize(nxTravelCache)+await nxIdbSize(vault)+await nxIdbSize(pm);
    if(!file){
     const names=[];
     for(const name of [vault,pm]){

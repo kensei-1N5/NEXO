@@ -2256,3 +2256,9 @@ dialog.nx-picker{margin:auto;width:min(92vw,420px);height:min(76vh,570px);height
 .nx-picker button[aria-pressed=true]{background:var(--nx-chip);color:var(--nx-link);font-weight:700}
 .pick-list button[aria-pressed=true]::after{content:'✓';margin-left:5px}
 .nx-picker .pick-apply{background:var(--nx-accent,#2468df);color:white;font-weight:700;min-height:45px}
+
+#nsPictureBox{display:flex;align-items:center;gap:12px}
+#nsPictureBox img{width:80px;height:80px;border-radius:12px;object-fit:contain;cursor:zoom-in}
+#nsPictureBox>div{flex:1;display:grid;gap:4px}
+#nsPictureBox .btn{font-size:14px;padding:9px 5px}
+#nsPictureBox .ns-picture-remove{background:transparent;color:#e05159;border:none}

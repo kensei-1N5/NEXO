@@ -6,8 +6,60 @@ const nsNewExercises = {"Pectoraux":["Développé couché haltères","Chest pres
 for(const [group,names] of Object.entries(nsNewExercises))nxSportGroups[group].push(...names.filter(n=>!nxSportGroups[group].includes(n)));
 const nsNormalizeName = n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const nsPhotos = new Map(Object.entries(nsPhotoData).map(([name,value])=>[nsNormalizeName(name),value]));
-function nsPhoto(x){return nsPhotos.get(nsNormalizeName(x.name))||{};}
-function nsImage(x,cls='ns-active-image'){const d=nsPhoto(x);return d.img?`<img class="${cls}" src="${nxSportEmbeddedImages[d.img]}" alt="${esc(x.name)}" decoding="async" tabindex="0" role="button" aria-label="Agrandir : ${esc(x.name)}" onclick="event.stopPropagation();nsZoomImage(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();nsZoomImage(this)}">`:`<div class="${cls} ns-active-placeholder" aria-label="Illustration non disponible">${nsActiveIcon('gym')}</div>`;}
+function nsPhoto(x){
+ const origin=x.origin||nsGet('custom',[]).find(e=>e.name===x.name&&e.group===x.group)?.origin;
+ const data=nsPhotos.get(nsNormalizeName(origin?.name||x.name))||{};
+ return origin&&origin.group!==x.group?{...data,muscles:x.group}:data;
+}
+let nsPictures=[],nsPicturesReady=false;
+const nsPictureKey=x=>JSON.stringify([x.group,x.name]);
+const nsPicture=x=>nsPictures.find(p=>p.key===nsPictureKey(x))?.src||'';
+const nsValidPicture=p=>typeof p?.key==='string'&&typeof p.src==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.src);
+const nsPicturesStartup=(async()=>{
+ try{
+  const db=await nxTravelDb();
+  const rows=await nxIdbRequest(db.transaction('data').objectStore('data').get('sportPhotos'))??[];
+  if(!Array.isArray(rows)||!rows.every(nsValidPicture))throw Error();
+  nsPictures=rows;nsPicturesReady=true;
+  if(document.querySelector('#nsLibrary'))nsFilter($('#nsSearch')?.value||'');
+ }catch{console.warn('Photos Sport indisponibles')}
+})();
+async function nsWritePictures(rows){
+ const db=await nxTravelDb();
+ await new Promise((ok,fail)=>{
+  const tx=db.transaction('data','readwrite');
+  tx.oncomplete=ok;tx.onabort=()=>fail(tx.error);
+  tx.objectStore('data').put(rows,'sportPhotos');
+ });
+ nsPictures=rows;
+}
+function nsUpdatePicture(x,src){
+ const key=nsPictureKey(x),rows=nsPictures.filter(p=>p.key!==key);
+ if(src)rows.push({key,src});
+ return nsWritePictures(rows);
+}
+function nsPicturePreview(el){
+ const src=el.picture||el.original;
+ el.innerHTML=`<input hidden type="file" accept="image/*" onchange="nsPickPicture(this)">
+ ${src?`<img src="${src}" alt="Aperçu de l’exercice" onclick="nsZoomImage(this)" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ')this.click()">`:''}
+ <div><button class="btn" type="button" onclick="this.closest('#nsPictureBox').querySelector('input').click()">${el.picture?'Remplacer la photo':'Ajouter une photo'}</button>
+ ${el.picture?`<button class="btn ns-picture-remove" type="button" onclick="nsClearPicture()">Retirer la photo</button>`:''}</div>`;
+}
+function nsClearPicture(){
+ const el=$('#nsPictureBox');el.picture='';nsPicturePreview(el);
+}
+async function nsPickPicture(input){
+ const file=input.files[0],el=$('#nsPictureBox');if(!file)return;
+ const form=$('#nsExerciseForm'),buttons=form.querySelectorAll('button');
+ buttons.forEach(b=>b.disabled=true);$('#nsFormError').hidden=true;
+ try{
+  const src=await travelCompressStepPhoto(file);
+  if(!nsValidPicture({key:'',src}))throw Error();
+  el.picture=src;nsPicturePreview(el);
+ }catch{input.value='';if(el.isConnected)nsFormError('Photo illisible. Essaie une image JPEG ou PNG.')}
+ finally{buttons.forEach(b=>b.disabled=false)}
+}
+function nsImage(x,cls='ns-active-image'){const d=nsPhoto(x),src=nsPicture(x)||nxSportEmbeddedImages[d.img];return src?`<img class="${cls}" src="${src}" alt="${esc(x.name)}" decoding="async" tabindex="0" role="button" aria-label="Agrandir : ${esc(x.name)}" onclick="event.stopPropagation();nsZoomImage(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();nsZoomImage(this)}">`:`<div class="${cls} ns-active-placeholder" aria-label="Illustration non disponible">${nsActiveIcon('gym')}</div>`;}
 function nsPhotoText(x){const d=nsPhoto(x);return `<small class="ns-photo-muscles">${esc(d.muscles||x.group||'')}</small>${d.kind?`<span class="ns-photo-kind">${esc(d.kind)}</span>`:''}`;}
 const nsGet=(k,d)=>get('sportSessions_'+k,d),nsPut=(k,v)=>put('sportSessions_'+k,v),nsId=()=>travelNewId();
 const nsExpandedGroups=new Set();
@@ -64,7 +116,7 @@ function nsRestoreCatalog220(){
  if(remaining.length!==hidden.length&&!nsPut('hiddenExercises',remaining))return;
  nsPut(marker,true);
 }
-function nsLibrary(){nsRestoreExerciseOnce('restoreBenchDb195','Développé couché haltères');nsCatalogMigration196();nsCatalogMigration197();nsRestoreExerciseOnce('restoreSeatedCurl219','Leg curl assis');nsRestoreCatalog220();nsRestoreExerciseOnce('restoreBar221','Barre au front');const hidden=nsHiddenSet(),custom=nsGet('custom',[]).filter(x=>!hidden.has(nsHiddenName(x.name))),keys=new Set(custom.map(x=>JSON.stringify([x.group,nsHiddenName(x.name)])));return [...Object.entries(nxSportGroups).flatMap(([group,names])=>names.filter(name=>!hidden.has(nsHiddenName(name))&&!keys.has(JSON.stringify([group,nsHiddenName(name)]))).map(name=>({group,name,...(nsGet('exerciseDefaults',{})[JSON.stringify([group,name])]||{})}))),...custom];}
+function nsLibrary(){nsRestoreExerciseOnce('restoreBenchDb195','Développé couché haltères');nsCatalogMigration196();nsCatalogMigration197();nsRestoreExerciseOnce('restoreSeatedCurl219','Leg curl assis');nsRestoreCatalog220();nsRestoreExerciseOnce('restoreBar221','Barre au front');const hidden=nsHiddenSet(),custom=nsGet('custom',[]).filter(x=>!hidden.has(nsHiddenName(x.name))),keys=new Set(custom.map(x=>nsHiddenName(x.name)));return [...Object.entries(nxSportGroups).flatMap(([group,names])=>names.filter(name=>!hidden.has(nsHiddenName(name))&&!keys.has(nsHiddenName(name))).map(name=>({group,name,...(nsGet('exerciseDefaults',{})[JSON.stringify([group,name])]||{})}))),...custom];}
 const nsActiveIcon=(name)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${({reps:'<path d="M20 7v5h-5M4 17v-5h5M5 8a8 8 0 0 1 13-3l2 3M19 16a8 8 0 0 1-13 3l-2-3"/>',weight:'<rect x="5" y="8" width="14" height="13" rx="2"/><path d="M9 8V5a3 3 0 0 1 6 0v3"/>',edit:'<path d="m4 16 12-12 4 4L8 20H4zM14 6l4 4"/>',play:'<path d="m7 4 13 8-13 8z" fill="currentColor" stroke="none"/>',stop:'<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" stroke="none"/>',sets:'<path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',clock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v5l3-3M9 2h6M12 2v3M19 5l2 2"/>',gym:'<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>'})[name]||''}</svg>`;
 function nsActiveIllustration(x){return nsImage(x);}
 // Plan de cinq séances. Les charges restent à renseigner par l'utilisateur.
@@ -141,16 +193,93 @@ content(`<div class="nx-sport${nsTab==='edit'?' ns-draft-editor':nsTab==='active
 function nsLibraryHTML(q){const all=nsLibrary(),query=q.trim().toLocaleLowerCase('fr'),groups=[...new Set([...Object.keys(nxSportGroups),...all.map(x=>x.group)])];const html=groups.map(group=>{const items=all.map((x,i)=>({...x,i})).filter(x=>x.group===group&&(x.name+' '+x.group+' '+(nsPhoto(x).muscles||'')).toLocaleLowerCase('fr').includes(query)).sort((a,b)=>a.name.localeCompare(b.name,'fr'));if(!items.length)return '';const expanded=!!query||nsExpandedGroups.has(group);return `<section class="ns-library-group"><h3><button type="button" class="ns-group-toggle" data-group="${esc(group)}" aria-expanded="${expanded}" onclick="nsToggleGroup(this)"><span>${esc(group)} <small>(${items.length})</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h3><div class="ns-group-items" ${expanded?'':'hidden'}>${items.map(x=>`<div class="ns-item ns-library-row">${nsImage(x,'ns-library-photo')}<button type="button" class="ns-exercise-name" aria-label="Modifier ${esc(x.name)}" onclick="nsEditExercise(${x.i})"><span class="ns-library-exercise-info"><strong>${esc(x.name)}</strong>${nsPhotoText(x)}</span></button><button type="button" class="ns-delete-exercise" aria-label="Supprimer cet exercice" onclick="nsDeleteExercise(${x.i})">×</button></div>`).join('')}</div></section>`}).join('');return html||'<p class="muted">Aucun exercice trouvé.</p>'}
 function nsToggleGroup(btn){const group=btn.dataset.group,expanded=btn.getAttribute('aria-expanded')==='true';if(expanded)nsExpandedGroups.delete(group);else nsExpandedGroups.add(group);btn.setAttribute('aria-expanded',String(!expanded));btn.closest('.ns-library-group').querySelector('.ns-group-items').hidden=expanded;}
 function nsFilter(q){$('#nsLibrary').innerHTML=nsLibraryHTML(q)}
-function nsDeleteExercise(i){const x=nsLibrary()[i];if(!x||!confirm('Supprimer définitivement « '+x.name+' » de la bibliothèque ? Les programmes et séances enregistrés seront conservés.'))return;const key=nsHiddenName(x.name),hidden=nsGet('hiddenExercises',[]);if(!nsHiddenSet().has(key)&&!nsPut('hiddenExercises',[...hidden,x.name]))return;const custom=nsGet('custom',[]);nsPut('custom',custom.filter(e=>nsHiddenName(e.name)!==key));const defaults=nsGet('exerciseDefaults',{});for(const k of Object.keys(defaults)){try{if(nsHiddenName(JSON.parse(k)[1])===key)delete defaults[k];}catch{}}nsPut('exerciseDefaults',defaults);nsFilter($('#nsSearch')?.value||'');toast('Exercice supprimé définitivement')}
+async function nsDeleteExercise(i){const x=nsLibrary()[i];if(!x||!confirm('Supprimer définitivement « '+x.name+' » de la bibliothèque ? Les programmes et séances enregistrés seront conservés.'))return;const key=nsHiddenName(x.name),hidden=nsGet('hiddenExercises',[]);if(!nsHiddenSet().has(key)&&!nsPut('hiddenExercises',[...hidden,x.name]))return;const custom=nsGet('custom',[]);nsPut('custom',custom.filter(e=>nsHiddenName(e.name)!==key));const defaults=nsGet('exerciseDefaults',{});for(const k of Object.keys(defaults)){try{if(nsHiddenName(JSON.parse(k)[1])===key)delete defaults[k];}catch{}}nsPut('exerciseDefaults',defaults);
+ await nsPicturesStartup;
+ if(nsPicture(x))try{await nsUpdatePicture(x,'')}catch{alert('Impossible de retirer la photo.')}
+ if(!$('#nsLibrary'))return;
+ nsFilter($('#nsSearch')?.value||'');toast('Exercice supprimé définitivement')}
 function nsDefaults(x){const timed=x.timed??(/^gainage/i.test(x.name)||x.group==='Cardio');return {sets:x.sets??(x.group==='Cardio'?1:3),reps:x.reps??(timed?(x.group==='Cardio'?300:30):12),weight:x.weight??0,rest:x.rest??(x.group==='Cardio'?60:90),timed};}
 function nsExerciseSummary(x){const d=nsDefaults(x);return `${d.sets} × ${d.reps} ${d.timed?'s':'répétitions'} · repos ${d.rest} s${d.weight?' · '+fmt(d.weight)+' kg':''}`;}
-function nsExerciseForm(){const x=nsLibraryEdit||{name:'',group:'Pectoraux'},d=nsDefaults(x);return `<div class="stack" id="nsExerciseForm"><h3>${nsLibraryEdit?'Modifier un exercice':'Ajouter un exercice'}</h3><input class="field" id="nsCustom" placeholder="Nom de l’exercice" value="${esc(x.name)}" ${nsLibraryEdit?'readonly':''}><select class="field" id="nsCustomGroup" ${nsLibraryEdit?'disabled':''} onchange="nsGroupDefaults(this.value);nsRefreshZoneFields()">${Object.keys(nxSportGroups).map(g=>`<option ${g===x.group?'selected':''}>${g}</option>`).join('')}</select><div id="nsZoneFields" ${nsZoneOptions[x.group]?'':'hidden'}>${nsZoneFields(x.group,nsExerciseZones(x))}</div><label class="ns-check"><input type="checkbox" id="nsCustomTimed" ${d.timed?'checked':''} onchange="document.getElementById('nsCustomRepLabel').textContent=this.checked?'Durée (s)':'Répétitions'"> Exercice chronométré</label><div class="ns-grid">${[['Sets','Séries',d.sets,1,20],['Reps',d.timed?'Durée (s)':'Répétitions',d.reps,1,3600],['Weight','Charge (kg)',d.weight,0,1000],['Rest','Repos (s)',d.rest,0,600]].map(([k,l,v,min,max])=>`<label><span ${k==='Reps'?'id="nsCustomRepLabel"':''}>${l}</span><input class="field" id="nsCustom${k}" type="number" min="${min}" max="${max}" step="${k==='Weight'?'any':'1'}" value="${v}"></label>`).join('')}</div>${nsBtn(nsLibraryEdit?'Enregistrer':'Ajouter','nsCustomAdd()','primary nx-accent-action')}${nsBtn('Annuler','nsCloseExerciseForm()')}</div>`;}
+function nsExerciseForm(){const x=nsLibraryEdit||{name:'',group:'Pectoraux'},d=nsDefaults(x);return `<div class="stack" id="nsExerciseForm"><h3>${nsLibraryEdit?'Modifier un exercice':'Ajouter un exercice'}</h3><input class="field" id="nsCustom" placeholder="Nom de l’exercice" value="${esc(x.name)}" aria-label="Nom de l’exercice"><div id="nsPictureBox"></div><select class="field" id="nsCustomGroup" aria-label="Catégorie musculaire" onchange="if(!nsLibraryEdit)nsGroupDefaults(this.value);nsRefreshZoneFields()">${Object.keys(nxSportGroups).map(g=>`<option ${g===x.group?'selected':''}>${g}</option>`).join('')}</select><div id="nsZoneFields" ${nsZoneOptions[x.group]?'':'hidden'}>${nsZoneFields(x.group,nsExerciseZones(x))}</div><label class="ns-check"><input type="checkbox" id="nsCustomTimed" ${d.timed?'checked':''} onchange="document.getElementById('nsCustomRepLabel').textContent=this.checked?'Durée (s)':'Répétitions'"> Exercice chronométré</label><div class="ns-grid">${[['Sets','Séries',d.sets,1,20],['Reps',d.timed?'Durée (s)':'Répétitions',d.reps,1,3600],['Weight','Charge (kg)',d.weight,0,1000],['Rest','Repos (s)',d.rest,0,600]].map(([k,l,v,min,max])=>`<label><span ${k==='Reps'?'id="nsCustomRepLabel"':''}>${l}</span><input class="field" id="nsCustom${k}" type="number" min="${min}" max="${max}" step="${k==='Weight'?'any':'1'}" value="${v}"></label>`).join('')}</div>${nsBtn(nsLibraryEdit?'Enregistrer':'Ajouter','nsCustomAdd()','primary nx-accent-action')}${nsBtn('Annuler','nsCloseExerciseForm()')}</div>`;}
 function nsGroupDefaults(group){const d=nsDefaults({group});for(const [k,v] of Object.entries(d)){const el=$('#nsCustom'+k[0].toUpperCase()+k.slice(1));if(!el)continue;if(k==='timed')el.checked=v;else el.value=v;}$('#nsCustomRepLabel').textContent=d.timed?'Durée (s)':'Répétitions';}
-function nsOpenExerciseForm(i=null){nsLibraryEdit=i===null?null:nsLibrary()[i];if(i!==null&&!nsLibraryEdit)return;nxModal(`<div class="nx-sport ns-exercise-modal">${nsExerciseForm()}<p id="nsFormError" role="alert" hidden></p></div>`);}
+function nsOpenExerciseForm(i=null){nsLibraryEdit=i===null?null:nsLibrary()[i];if(i!==null&&!nsLibraryEdit)return;nxModal(`<div class="nx-sport ns-exercise-modal">${nsExerciseForm()}<p id="nsFormError" role="alert" hidden></p></div>`);
+ const box=$('#nsPictureBox'),x=nsLibraryEdit;
+ nsPicturesStartup.then(()=>{
+  if(!box.isConnected)return;
+  if(!nsPicturesReady){box.textContent='Photos indisponibles. Relance NEXO.';return}
+  box.original=x?nxSportEmbeddedImages[nsPhoto(x).img]:'';
+  box.picture=x?nsPicture(x):'';
+  nsPicturePreview(box);
+ });
+}
 function nsCloseExerciseForm(){nxCloseModal();nsLibraryEdit=null;}
 function nsEditExercise(i){nsOpenExerciseForm(i);}
 function nsFormError(message){const el=$('#nsFormError');if(el){el.textContent=message;el.hidden=false;}}
-function nsCustomAdd(){const name=$('#nsCustom').value.trim(),group=$('#nsCustomGroup').value;if(!name)return nsFormError('Indique un nom');if(!nsLibraryEdit&&nsLibrary().some(x=>nsHiddenName(x.name)===nsHiddenName(name)))return nsFormError('Exercice déjà présent');const d={timed:$('#nsCustomTimed').checked};if(nsZoneOptions[group])d.zones=[...document.querySelectorAll('input[name="nsZone"]:checked')].map(el=>el.value);for(const [k,min,max] of [['sets',1,20],['reps',1,3600],['weight',0,1000],['rest',0,600]]){const el=$('#nsCustom'+k[0].toUpperCase()+k.slice(1)),v=Number(el.value);if(!el.value.trim()||!Number.isFinite(v)||v<min||v>max||(k!=='weight'&&!Number.isInteger(v)))return nsFormError('Vérifie les valeurs');d[k]=v;}const custom=nsGet('custom',[]);if(nsLibraryEdit){const i=custom.findIndex(e=>e.name===name&&e.group===group);if(i>=0){custom[i]={...custom[i],...d};nsPut('custom',custom);}else{const defaults=nsGet('exerciseDefaults',{});defaults[JSON.stringify([group,name])]=d;nsPut('exerciseDefaults',defaults);}}else{const key=nsHiddenName(name),hidden=nsGet('hiddenExercises',[]);if(nsHiddenSet().has(key)){if(!confirm('Recréer volontairement cet exercice supprimé ?'))return;if(!nsPut('custom',[...custom.filter(e=>nsHiddenName(e.name)!==key),{name,group,...d}]))return;if(!nsPut('hiddenExercises',hidden.filter(n=>nsHiddenName(n)!==key)))return;}else if(!nsPut('custom',[...custom,{name,group,...d}]))return;}nsCloseExerciseForm();nsFilter($('#nsSearch')?.value||'');toast('Exercice enregistré');}
+async function nsCustomAdd(){const name=$('#nsCustom').value.trim(),group=$('#nsCustomGroup').value;if(!name)return nsFormError('Indique un nom');if(!nsHiddenName(name))return nsFormError('Indique un nom avec des lettres ou des chiffres');
+ if(nsLibrary().some(x=>(!nsLibraryEdit||nsPictureKey(x)!==nsPictureKey(nsLibraryEdit))&&nsHiddenName(x.name)===nsHiddenName(name)))return nsFormError('Exercice déjà présent');const d={timed:$('#nsCustomTimed').checked};if(nsZoneOptions[group])d.zones=[...document.querySelectorAll('input[name="nsZone"]:checked')].map(el=>el.value);for(const [k,min,max] of [['sets',1,20],['reps',1,3600],['weight',0,1000],['rest',0,600]]){const el=$('#nsCustom'+k[0].toUpperCase()+k.slice(1)),v=Number(el.value);if(!el.value.trim()||!Number.isFinite(v)||v<min||v>max||(k!=='weight'&&!Number.isInteger(v)))return nsFormError('Vérifie les valeurs');d[k]=v;}
+ const old=nsLibraryEdit,x={name,group},box=$('#nsPictureBox');
+ const changed=old&&nsPictureKey(old)!==nsPictureKey(x);
+ const source=old||x;
+ const matches=e=>e.name===source.name&&(!e.group||e.group===source.group);
+ const hidden=nsGet('hiddenExercises',[]);
+ if(!old&&nsHiddenSet().has(nsHiddenName(name))&&!confirm('Recréer volontairement cet exercice supprimé ?'))return;
+ const custom=nsGet('custom',[]),prior=custom.find(matches);
+ const defaults=nsGet('exerciseDefaults',{});
+ const updates={};
+ if(old&&!changed&&!prior){
+  defaults[nsPictureKey(old)]=d;
+  updates.sportSessions_exerciseDefaults=defaults;
+ }else{
+  const origin=prior?.origin||{name:source.name,group:source.group};
+  const item={...prior,...x,...d,zones:d.zones||[],origin};
+  updates.sportSessions_custom=[...custom.filter(e=>!matches(e)&&nsHiddenName(e.name)!==nsHiddenName(name)),item];
+  const remaining=hidden.filter(n=>nsHiddenName(n)!==nsHiddenName(name));
+  if(changed&&nsHiddenName(old.name)!==nsHiddenName(name)&&Object.values(nxSportGroups).some(names=>names.includes(old.name)))remaining.push(old.name);
+  updates.sportSessions_hiddenExercises=remaining;
+  delete defaults[nsPictureKey(source)];
+  updates.sportSessions_exerciseDefaults=defaults;
+ }
+ const revise=e=>matches(e)?{...e,...x,zones:d.zones||nsInferZones(name,group)}:e;
+ const reviseSession=s=>Array.isArray(s?.exercises)?{...s,exercises:s.exercises.map(revise)}:s;
+ if(changed){
+  updates.sportSessions_programs=nsGet('programs',[]).map(reviseSession);
+  updates.sportSessions=get('sportSessions',[]).map(reviseSession);
+  const active=nsGet('active',null);
+  if(active)updates.sportSessions_active=reviseSession(active);
+ }
+ const form=$('#nsExerciseForm');
+ if(form.inert)return;
+ form.inert=true;
+ const undo=[];
+ try{
+  await nsPicturesStartup;
+  if(!form.isConnected)return;
+  if(changed&&!nsPicturesReady)throw Error('Photos indisponibles. Relance NEXO avant de modifier cet exercice.');
+  for(const [k,v] of Object.entries(updates)){
+   const key='tb_'+k,prev=localStorage.getItem(key),next=JSON.stringify(v);
+   if(prev===next)continue;
+   localStorage.setItem(key,next);undo.unshift([key,prev]);
+  }
+  const src=box.picture??nsPicture(source);
+  if(src!==nsPicture(x)||(changed&&nsPicture(source))){
+   const rows=nsPictures.filter(p=>p.key!==nsPictureKey(source)&&p.key!==nsPictureKey(x));
+   if(src)rows.push({key:nsPictureKey(x),src});
+   await nsWritePictures(rows);
+  }
+ }catch(err){
+  for(const [key,prev] of undo)prev===null?localStorage.removeItem(key):localStorage.setItem(key,prev);
+  return nsFormError(!nsPicturesReady?err.message:'Enregistrement impossible. Vérifie l’espace disponible et réessaie.');
+ }finally{form.inert=false}
+ if(changed)nsDraft=nsDraft.map(revise);
+ nsExpandedGroups.add(group);
+ if(form.isConnected)nsCloseExerciseForm();
+ const search=$('#nsSearch');
+ if(search){
+  if(changed&&!name.toLowerCase().includes(search.value.toLowerCase()))search.value='';
+  nsFilter(search.value);
+ }
+ toast('Exercice enregistré');
+}
 function nsNew(free=false,i=null){nsProgramReturn=nsTab==='start'?'start':'programs';const p=i===null?null:nsGet('programs',[])[i];nsEdit=free?'free':i;nsDraft=p?JSON.parse(JSON.stringify(p.exercises)):[];nsName=p?.name||(free?'Séance libre':'');nsOpen('edit')}
 function nsPickerHTML(q){const search=nsNormalizeName(q),items=nsLibrary().map((x,i)=>({...x,i})).filter(x=>(x.group===nsGroup||(nsGroup==='Personnalisés'&&!nxSportGroups[x.group]))&&(!search||nsNormalizeName(x.name+' '+(nsPhoto(x).muscles||'')).includes(search))).sort((a,b)=>a.name.localeCompare(b.name,'fr'));return items.map(x=>`<div class="ns-picker-row">${nsImage(x,'ns-library-photo')}<div class="ns-library-exercise-info"><strong>${esc(x.name)}</strong>${nsPhotoText(x)}</div><button type="button" class="nx-accent-action btn primary ns-picker-add" aria-label="Ajouter ${esc(x.name)}" onclick="nsAddExercise(${x.i})">Ajouter</button></div>`).join('')||'<p class="muted">Aucun exercice trouvé.</p>';}
 function nsPickerFilter(q){const el=$('#nsPickerItems');if(el)el.innerHTML=nsPickerHTML(q);}
@@ -175,18 +304,28 @@ function nsDeleteHistory(id){if(confirm('Supprimer cette séance ?')){put('sport
 function nsEnter(){if(!nsInterval)nsInterval=setInterval(nsTick,250);nsOpen('home')}
 
 // Répartition des séries validées, sans compter les séries prévues.
-function nsMuscleGroup(e){if(nsHiddenName(e.name)===nsHiddenName('Reverse pec deck'))return 'Dos';if(e.group)return e.group;const match=nsGet('custom',[]).find(x=>x.name===e.name);return match?.group||Object.keys(nxSportGroups).find(g=>nxSportGroups[g].includes(e.name))||'Non classés';}
+function nsMuscleGroup(e){if(nsHiddenName(e.name)===nsHiddenName('Reverse pec deck'))return nsGet('custom',[]).find(x=>x.name===e.name)?.group||'Dos';if(e.group)return e.group;const match=nsGet('custom',[]).find(x=>x.name===e.name);return match?.group||Object.keys(nxSportGroups).find(g=>nxSportGroups[g].includes(e.name))||'Non classés';}
 function nsMuscleCounts(hist){const counts=Object.fromEntries([...Object.keys(nxSportGroups),'Non classés'].map(g=>[g,0]));for(const s of hist)for(const e of (s.exercises||[])){const g=nsMuscleGroup(e);counts[g]=(counts[g]||0)+(Array.isArray(e.done)?e.done.length:0);}return counts;}
 // Les zones anatomiques sont indépendantes des groupes statistiques.
 const nsZoneOptions={Bras:['Biceps','Triceps','Avant-bras'],Jambes:['Quadriceps','Ischio-jambiers','Fessiers','Mollets']};
 function nsInferZones(name,group){const n=String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();if(group==='Bras'){if(/triceps|extension|pushdown|skull|barre au front/.test(n))return ['Triceps'];if(/biceps|curl marteau|curl/.test(n)&&!/poignet|wrist/.test(n))return ['Biceps'];if(/avant.br[a-z]*|poignet|wrist/.test(n))return ['Avant-bras'];if(/dips/.test(n))return ['Triceps'];return [];}if(group==='Jambes'){if(/mollet|calf/.test(n))return ['Mollets'];if(/leg curl|ischio|hamstring/.test(n))return ['Ischio-jambiers'];if(/hip thrust|fessier|glute/.test(n))return ['Fessiers'];if(/squat|presse|fente|lunge/.test(n))return ['Quadriceps','Fessiers'];if(/leg extension|quadriceps/.test(n))return ['Quadriceps'];if(/roumain|romanian|souleve de terre/.test(n))return ['Ischio-jambiers','Fessiers'];return [];}return ['Pectoraux','Dos','Épaules','Abdominaux'].includes(group)?[group]:[];}
 function nsExerciseZones(e){const g=nsMuscleGroup(e),options=nsZoneOptions[g];if(!options)return nsInferZones(e.name,g);const lib=nsLibrary().find(x=>x.name===e.name&&x.group===g);const saved=Array.isArray(e.zones)&&e.zones.length?e.zones:lib?.zones;return Array.isArray(saved)&&saved.length?[...new Set(saved.filter(z=>options.includes(z)))]:nsInferZones(e.name,g);}
 function nsZoneFields(group,chosen=[]){return (nsZoneOptions[group]||[]).map(z=>`<label class="ns-check"><input type="checkbox" name="nsZone" value="${esc(z)}" ${chosen.includes(z)?'checked':''}> ${esc(z)}</label>`).join('');}
-function nsRefreshZoneFields(){const host=$('#nsZoneFields'),group=$('#nsCustomGroup')?.value;if(!host)return;host.innerHTML=nsZoneFields(group,nsInferZones($('#nsCustom')?.value,group));host.hidden=!nsZoneOptions[group];}
-function nsZoneCounts(hist){const counts={};for(const s of hist)for(const e of (s.exercises||[])){const n=Array.isArray(e.done)?e.done.length:0;if(!n)continue;for(const z of nsExerciseZones(e))counts[z]=(counts[z]||0)+n;}return counts;}
+function nsRefreshZoneFields(){const host=$('#nsZoneFields'),group=$('#nsCustomGroup')?.value;if(!host)return;host.innerHTML=nsZoneFields(group,nsLibraryEdit?.group===group?nsExerciseZones(nsLibraryEdit):nsInferZones($('#nsCustom')?.value,group));host.hidden=!nsZoneOptions[group];}
+// Retrouver aussi les shrugs renommés et les séances enregistrées avant la 2.8.263.
+function nsBodyZones(e){
+ const group=nsMuscleGroup(e);
+ if(group==='Épaules'||group==='Dos'){
+  const origin=e.origin||nsGet('custom',[]).find(x=>x.name===e.name&&x.group===group)?.origin;
+  const target=/\b(?:shrugs?|trapezes?|haussements? (?:d |des )?epaules)\b/;
+  if(target.test(nsNormalizeName(e.name))||target.test(nsNormalizeName(origin?.name)))return ['Trapèzes'];
+ }
+ return nsExerciseZones(e);
+}
+function nsZoneCounts(hist){const counts={};for(const s of hist)for(const e of (s.exercises||[])){const n=Array.isArray(e.done)?e.done.length:0;if(!n)continue;for(const z of nsBodyZones(e))counts[z]=(counts[z]||0)+n;}return counts;}
 let nsStatsPeriod='all';
 function nsSetStatsPeriod(p){nsStatsPeriod=p;nsRender();}
-function nsMuscleBody(counts,total){const paths={"Pectoraux": "M134 315 C134 304 141 300 150 301 C160 301 165 306 164 319 C164 327 158 331 150 330 C141 330 134 324 134 315 Z M167 312 C167 304 175 300 183 301 C193 301 198 308 197 318 C196 327 189 331 179 330 C170 330 166 325 167 312 Z", "Épaules": "M135 297 C124 295 116 304 115 320 C120 323 128 318 132 310 Z M197 297 C209 296 215 306 216 320 C209 323 202 317 199 309 Z M334 297 C321 295 313 304 312 320 C319 323 326 317 330 307 Z M393 297 C405 296 413 307 413 320 C406 323 399 317 396 309 Z", "Abdominaux": "M150 334 Q164 330 164 340 L164 351 Q151 355 147 349 Q145 340 150 334 Z M168 334 Q181 330 184 339 L184 350 Q174 355 168 351 Z M148 356 Q155 353 164 357 L164 374 Q161 383 153 377 Q147 369 148 356 Z M168 357 Q178 353 183 356 Q184 370 177 377 Q169 383 168 374 Z", "Dos": "M330 312 C335 300 348 296 356 303 C361 309 361 321 361 342 L360 367 C357 384 346 367 342 353 C337 339 327 326 330 312 Z M365 312 C365 302 377 297 386 301 C398 306 399 319 393 333 C386 347 380 370 369 375 C365 376 364 363 365 345 Z", "Biceps": "M126 322 C116 324 111 340 112 350 C117 361 126 345 130 332 C132 324 129 321 126 322 Z  M204 322 C214 324 219 340 219 350 C214 361 205 345 201 332 C199 324 201 321 204 322 Z ", "Triceps": "M325 322 C315 324 309 341 310 350 C315 361 324 345 328 332 C330 324 328 321 325 322 Z  M401 322 C411 324 417 341 416 350 C411 361 402 345 398 332 C396 324 398 321 401 322 Z ", "Avant-bras": "M111 355 C103 359 99 377 98 389 C105 386 115 367 117 358 Z  M220 355 C228 359 232 377 233 389 C226 386 216 367 214 358 Z  M309 355 C301 359 297 377 296 389 C303 386 313 367 315 358 Z  M417 355 C425 359 429 377 430 389 C423 386 413 367 411 358 Z", "Quadriceps": "M143 385 C132 388 130 410 134 432 C137 450 143 457 149 440 C156 422 158 391 148 386 Z  M185 385 C196 388 200 410 196 432 C193 450 187 457 181 440 C174 422 172 391 182 386 Z ", "Fessiers": "M347 378 C335 378 330 387 331 398 C333 408 350 413 358 403 C365 391 358 379 347 378 Z  M378 378 C390 378 396 387 395 398 C393 408 376 413 368 403 C361 391 368 379 378 378 Z ", "Ischio-jambiers": "M332 409 C324 418 328 444 335 460 C342 469 349 450 346 430 C344 417 339 410 332 409 Z  M393 409 C401 418 397 444 390 460 C383 469 376 450 379 430 C381 417 386 410 393 409 Z ", "Mollets": "M339 465 C328 474 328 494 334 514 L339 535 C346 528 352 500 348 481 Q345 467 339 465 Z  M386 465 C397 474 397 494 391 514 L386 535 C379 528 373 500 377 481 Q380 467 386 465 Z"};const max=Math.max(1,...Object.values(counts));return `<svg viewBox="45 236 438 347" role="img" aria-label="Carte musculaire de face et de dos" class="ns-muscle-body ns-muscle-reference"><image href="${nxSportEmbeddedImages['sport-muscles-neutral.webp']}" x="45" y="236" width="438" height="347"/>${Object.entries(paths).map(([g,d])=>{const n=counts[g]||0;if(!n)return '';const strength=.28+.72*n/max;return `<path d="${d}" fill="#2680ff" opacity="${strength}" style="mix-blend-mode:screen"><title>${esc(g)} : ${total?Math.round(n*100/total):0} %</title></path>`}).join('')}</svg>`;}
+function nsMuscleBody(counts,total){const paths={"Trapèzes":"M155 285 L154.5 288 Q147 292 137 296 Q148 296 158 299 Q155 293 155 285 Z M176 285 L176.5 288 Q184 292 194 296 Q183 296 173 299 Q176 293 176 285 Z M353 285 L352 289 Q344 293 335 296 C351 297 359 299 361 307 L362 335 Q363 339 364 335 L365 307 C367 299 375 297 391 296 Q382 293 374 289 L373 285 Q363 289 353 285 Z","Pectoraux": "M134 315 C134 304 141 300 150 301 C160 301 165 306 164 319 C164 327 158 331 150 330 C141 330 134 324 134 315 Z M167 312 C167 304 175 300 183 301 C193 301 198 308 197 318 C196 327 189 331 179 330 C170 330 166 325 167 312 Z", "Épaules": "M135 297 C124 295 116 304 115 320 C120 323 128 318 132 310 Z M197 297 C209 296 215 306 216 320 C209 323 202 317 199 309 Z M334 297 C321 295 313 304 312 320 C319 323 326 317 330 307 Z M393 297 C405 296 413 307 413 320 C406 323 399 317 396 309 Z", "Abdominaux": "M150 334 Q164 330 164 340 L164 351 Q151 355 147 349 Q145 340 150 334 Z M168 334 Q181 330 184 339 L184 350 Q174 355 168 351 Z M148 356 Q155 353 164 357 L164 374 Q161 383 153 377 Q147 369 148 356 Z M168 357 Q178 353 183 356 Q184 370 177 377 Q169 383 168 374 Z", "Dos": "M330 312 C335 300 348 296 356 303 C361 309 361 321 361 342 L360 367 C357 384 346 367 342 353 C337 339 327 326 330 312 Z M365 312 C365 302 377 297 386 301 C398 306 399 319 393 333 C386 347 380 370 369 375 C365 376 364 363 365 345 Z", "Biceps": "M126 322 C116 324 111 340 112 350 C117 361 126 345 130 332 C132 324 129 321 126 322 Z  M204 322 C214 324 219 340 219 350 C214 361 205 345 201 332 C199 324 201 321 204 322 Z ", "Triceps": "M325 322 C315 324 309 341 310 350 C315 361 324 345 328 332 C330 324 328 321 325 322 Z  M401 322 C411 324 417 341 416 350 C411 361 402 345 398 332 C396 324 398 321 401 322 Z ", "Avant-bras": "M111 355 C103 359 99 377 98 389 C105 386 115 367 117 358 Z  M220 355 C228 359 232 377 233 389 C226 386 216 367 214 358 Z  M309 355 C301 359 297 377 296 389 C303 386 313 367 315 358 Z  M417 355 C425 359 429 377 430 389 C423 386 413 367 411 358 Z", "Quadriceps": "M143 385 C132 388 130 410 134 432 C137 450 143 457 149 440 C156 422 158 391 148 386 Z  M185 385 C196 388 200 410 196 432 C193 450 187 457 181 440 C174 422 172 391 182 386 Z ", "Fessiers": "M347 378 C335 378 330 387 331 398 C333 408 350 413 358 403 C365 391 358 379 347 378 Z  M378 378 C390 378 396 387 395 398 C393 408 376 413 368 403 C361 391 368 379 378 378 Z ", "Ischio-jambiers": "M332 409 C324 418 328 444 335 460 C342 469 349 450 346 430 C344 417 339 410 332 409 Z  M393 409 C401 418 397 444 390 460 C383 469 376 450 379 430 C381 417 386 410 393 409 Z ", "Mollets": "M339 465 C328 474 328 494 334 514 L339 535 C346 528 352 500 348 481 Q345 467 339 465 Z  M386 465 C397 474 397 494 391 514 L386 535 C379 528 373 500 377 481 Q380 467 386 465 Z"};const max=Math.max(1,...Object.values(counts));return `<svg viewBox="45 236 438 347" role="img" aria-label="Carte musculaire de face et de dos" class="ns-muscle-body ns-muscle-reference"><image href="${nxSportEmbeddedImages['sport-muscles-neutral.webp']}" x="45" y="236" width="438" height="347"/>${Object.entries(paths).map(([g,d])=>{const n=counts[g]||0;if(!n)return '';const strength=.28+.72*n/max;return `<path d="${d}" fill="#2680ff" opacity="${strength}" style="mix-blend-mode:screen"><title>${esc(g)} : ${total?Math.round(n*100/total):0} %</title></path>`}).join('')}</svg>`;}
 function nsPerformanceHTML(hist){const now=new Date(),date=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(nsStatsPeriod==='week'?6:29));const from=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;const selected=hist.filter(s=>nsStatsPeriod==='all'||String(s.date)>=from);const counts=nsMuscleCounts(selected),total=Object.values(counts).reduce((a,b)=>a+b,0);const groups=Object.keys(counts).filter(g=>g!=='Non classés'||counts[g]);const pct=g=>total?counts[g]*100/total:0;return `<div class="card stack"><h2>Performances</h2><div class="ns-actions ns-period">${[['all','Tout'],['week','7 jours'],['month','30 jours']].map(([k,t])=>nsBtn(t,`nsSetStatsPeriod('${k}')`,nsStatsPeriod===k?'primary':'')).join('')}</div><div class="ns-overview"><div><small>Séances</small><strong>${selected.length}</strong></div><div><small>Séries validées</small><strong>${total}</strong></div></div><h3>Répartition musculaire</h3><div class="ns-body-grid ns-body-reference">${nsMuscleBody(nsZoneCounts(selected),total)}</div><p class="muted ns-muscle-note">Plus le bleu est intense, plus le groupe est travaillé. Répartition selon le nombre de séries validées.</p><div class="ns-muscle-stats">${groups.map(g=>`<div class="ns-muscle-stat"><div><span>${esc(g)}</span><strong>${pct(g).toLocaleString('fr-FR',{maximumFractionDigits:1})} %</strong></div><progress max="100" value="${pct(g)}"></progress><small>${counts[g]} série${counts[g]>1?'s':''}</small></div>`).join('')}</div>${!total?'<p class="muted">Aucune série enregistrée pour cette période.</p>':''}${counts['Non classés']?'<p class="muted">Les anciens exercices dont le groupe ne peut pas être retrouvé sont comptés dans Non classés.</p>':''}</div>`;}
 
 // Visionneuse locale : indépendante du rendu de la séance et de ses chronomètres.
