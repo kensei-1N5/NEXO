@@ -1849,7 +1849,7 @@ function nxParkingRoute(provider='apple'){const x=get('nexoParking',null);if(x?.
 function nxParkingEnd(){if(confirm('Terminer ce stationnement ?')){put('nexoParking',null);parking()}}
 // Currency conversion: rates updated explicitly via public reference API; manual offline fallback.
 const nxFxCountries={
- AUD:'Australie',CAD:'Canada',CNY:'Chine',KRW:'Corée du Sud',USD:'États-Unis',
+ BRL:'Brésil',CZK:'Tchéquie',DKK:'Danemark',HKD:'Hong Kong',HUF:'Hongrie',IDR:'Indonésie',ILS:'Israël',ISK:'Islande',MXN:'Mexique',MYR:'Malaisie',NOK:'Norvège',NZD:'Nouvelle-Zélande',PHP:'Philippines',PLN:'Pologne',RON:'Roumanie',SEK:'Suède',ZAR:'Afrique du Sud',AUD:'Australie',CAD:'Canada',CNY:'Chine',KRW:'Corée du Sud',USD:'États-Unis',
  EUR:'France',INR:'Inde',JPY:'Japon',MAD:'Maroc',GBP:'Royaume-Uni',
  SGD:'Singapour',CHF:'Suisse',THB:'Thaïlande',TND:'Tunisie',TRY:'Turquie'
 };
@@ -2036,10 +2036,17 @@ function nxQrFavorite(id){const a=nxRead('nxQrItems');const x=a.find(v=>v.id===i
 function nxQrDelete(id){if(!confirm('Supprimer ce QR code ?'))return;nxSave('nxQrItems',nxRead('nxQrItems').filter(x=>x.id!==id));if(nxQrEdit===id)nxQrEdit=null;nxQrSaved()}
 function nxQrLoad(id){const x=nxRead('nxQrItems').find(v=>v.id===id);if(!x)return;nxQrEdit=id;$('#nxQrType').value=x.type;nxQrFields();$('#nxQrInput').value=x.value;$('#nxQrDark').value=x.dark||'#111827';$('#nxQrLight').value=x.light||'#ffffff';if(x.type==='wifi'){$('#nxQrExtra').value=x.extra||'';$('#nxQrSecurity').value=x.security||'WPA';$('#nxQrHidden').checked=!!x.hidden}nxQrGenerate();window.scrollTo({top:0,behavior:'smooth'})}
 
-const nxWorldCities=[['Paris','Europe/Paris','🇫🇷'],['Bangkok','Asia/Bangkok','🇹🇭'],['Tokyo','Asia/Tokyo','🇯🇵'],['New York','America/New_York','🇺🇸'],['Londres','Europe/London','🇬🇧'],['Los Angeles','America/Los_Angeles','🇺🇸'],['Sydney','Australia/Sydney','🇦🇺'],['Dubaï','Asia/Dubai','🇦🇪'],['Singapour','Asia/Singapore','🇸🇬'],['Montréal','America/Toronto','🇨🇦'],['Séoul','Asia/Seoul','🇰🇷'],['Delhi','Asia/Kolkata','🇮🇳'],['Auckland','Pacific/Auckland','🇳🇿'],['Le Caire','Africa/Cairo','🇪🇬'],['Lisbonne','Europe/Lisbon','🇵🇹'],['Mexico','America/Mexico_City','🇲🇽']];
+// IANA zone.tab, pays en français. Ignorer les fuseaux inconnus des anciens appareils.
+const nxWorldCities=(()=>{
+ const nxKnownZones=new Set(Intl.supportedValuesOf?.('timeZone')||[]);
+ return [["Kaboul","Asia/Kabul","🇦🇫","Afghanistan"],["Johannesburg","Africa/Johannesburg","🇿🇦","Afrique du Sud"],["Tirane","Europe/Tirane","🇦🇱","Albanie"],["Algiers","Africa/Algiers","🇩🇿","Algérie"],["Berlin","Europe/Berlin","🇩🇪","Allemagne"],["Busingen","Europe/Busingen","🇩🇪","Allemagne"],["Andorra","Europe/Andorra","🇦🇩","Andorre"],["Luanda","Africa/Luanda","🇦🇴","Angola"],["Anguilla","America/Anguilla","🇦🇮","Anguilla"],["Casey","Antarctica/Casey","🇦🇶","Antarctique"],["Davis","Antarctica/Davis","🇦🇶","Antarctique"],["DumontDUrville","Antarctica/DumontDUrville","🇦🇶","Antarctique"],["Mawson","Antarctica/Mawson","🇦🇶","Antarctique"],["McMurdo","Antarctica/McMurdo","🇦🇶","Antarctique"],["Palmer","Antarctica/Palmer","🇦🇶","Antarctique"],["Rothera","Antarctica/Rothera","🇦🇶","Antarctique"],["Syowa","Antarctica/Syowa","🇦🇶","Antarctique"],["Troll","Antarctica/Troll","🇦🇶","Antarctique"],["Vostok","Antarctica/Vostok","🇦🇶","Antarctique"],["Antigua","America/Antigua","🇦🇬","Antigua-et-Barbuda"],["Riyad","Asia/Riyadh","🇸🇦","Arabie saoudite"],["Buenos Aires","America/Argentina/Buenos_Aires","🇦🇷","Argentine"],["Catamarca","America/Argentina/Catamarca","🇦🇷","Argentine"],["Cordoba","America/Argentina/Cordoba","🇦🇷","Argentine"],["Jujuy","America/Argentina/Jujuy","🇦🇷","Argentine"],["La Rioja","America/Argentina/La_Rioja","🇦🇷","Argentine"],["Mendoza","America/Argentina/Mendoza","🇦🇷","Argentine"],["Rio Gallegos","America/Argentina/Rio_Gallegos","🇦🇷","Argentine"],["Salta","America/Argentina/Salta","🇦🇷","Argentine"],["San Juan","America/Argentina/San_Juan","🇦🇷","Argentine"],["San Luis","America/Argentina/San_Luis","🇦🇷","Argentine"],["Tucuman","America/Argentina/Tucuman","🇦🇷","Argentine"],["Ushuaia","America/Argentina/Ushuaia","🇦🇷","Argentine"],["Yerevan","Asia/Yerevan","🇦🇲","Arménie"],["Aruba","America/Aruba","🇦🇼","Aruba"],["Adelaide","Australia/Adelaide","🇦🇺","Australie"],["Brisbane","Australia/Brisbane","🇦🇺","Australie"],["Broken Hill","Australia/Broken_Hill","🇦🇺","Australie"],["Darwin","Australia/Darwin","🇦🇺","Australie"],["Eucla","Australia/Eucla","🇦🇺","Australie"],["Hobart","Australia/Hobart","🇦🇺","Australie"],["Lindeman","Australia/Lindeman","🇦🇺","Australie"],["Lord Howe","Australia/Lord_Howe","🇦🇺","Australie"],["Macquarie","Antarctica/Macquarie","🇦🇺","Australie"],["Melbourne","Australia/Melbourne","🇦🇺","Australie"],["Perth","Australia/Perth","🇦🇺","Australie"],["Sydney","Australia/Sydney","🇦🇺","Australie"],["Vienne","Europe/Vienna","🇦🇹","Autriche"],["Baku","Asia/Baku","🇦🇿","Azerbaïdjan"],["Nassau","America/Nassau","🇧🇸","Bahamas"],["Bahrain","Asia/Bahrain","🇧🇭","Bahreïn"],["Dhaka","Asia/Dhaka","🇧🇩","Bangladesh"],["Barbados","America/Barbados","🇧🇧","Barbade"],["Bruxelles","Europe/Brussels","🇧🇪","Belgique"],["Belize","America/Belize","🇧🇿","Belize"],["Porto-Novo","Africa/Porto-Novo","🇧🇯","Bénin"],["Bermuda","Atlantic/Bermuda","🇧🇲","Bermudes"],["Thimphu","Asia/Thimphu","🇧🇹","Bhoutan"],["Minsk","Europe/Minsk","🇧🇾","Biélorussie"],["La Paz","America/La_Paz","🇧🇴","Bolivie"],["Sarajevo","Europe/Sarajevo","🇧🇦","Bosnie-Herzégovine"],["Gaborone","Africa/Gaborone","🇧🇼","Botswana"],["Araguaina","America/Araguaina","🇧🇷","Brésil"],["Bahia","America/Bahia","🇧🇷","Brésil"],["Belem","America/Belem","🇧🇷","Brésil"],["Boa Vista","America/Boa_Vista","🇧🇷","Brésil"],["Campo Grande","America/Campo_Grande","🇧🇷","Brésil"],["Cuiaba","America/Cuiaba","🇧🇷","Brésil"],["Eirunepe","America/Eirunepe","🇧🇷","Brésil"],["Fortaleza","America/Fortaleza","🇧🇷","Brésil"],["Maceio","America/Maceio","🇧🇷","Brésil"],["Manaus","America/Manaus","🇧🇷","Brésil"],["Noronha","America/Noronha","🇧🇷","Brésil"],["Porto Velho","America/Porto_Velho","🇧🇷","Brésil"],["Recife","America/Recife","🇧🇷","Brésil"],["Rio Branco","America/Rio_Branco","🇧🇷","Brésil"],["Santarem","America/Santarem","🇧🇷","Brésil"],["São Paulo","America/Sao_Paulo","🇧🇷","Brésil"],["Brunei","Asia/Brunei","🇧🇳","Brunei"],["Sofia","Europe/Sofia","🇧🇬","Bulgarie"],["Ouagadougou","Africa/Ouagadougou","🇧🇫","Burkina Faso"],["Bujumbura","Africa/Bujumbura","🇧🇮","Burundi"],["Phnom Penh","Asia/Phnom_Penh","🇰🇭","Cambodge"],["Douala","Africa/Douala","🇨🇲","Cameroun"],["Atikokan","America/Atikokan","🇨🇦","Canada"],["Blanc-Sablon","America/Blanc-Sablon","🇨🇦","Canada"],["Cambridge Bay","America/Cambridge_Bay","🇨🇦","Canada"],["Creston","America/Creston","🇨🇦","Canada"],["Dawson","America/Dawson","🇨🇦","Canada"],["Dawson Creek","America/Dawson_Creek","🇨🇦","Canada"],["Edmonton","America/Edmonton","🇨🇦","Canada"],["Fort Nelson","America/Fort_Nelson","🇨🇦","Canada"],["Glace Bay","America/Glace_Bay","🇨🇦","Canada"],["Goose Bay","America/Goose_Bay","🇨🇦","Canada"],["Halifax","America/Halifax","🇨🇦","Canada"],["Inuvik","America/Inuvik","🇨🇦","Canada"],["Iqaluit","America/Iqaluit","🇨🇦","Canada"],["Moncton","America/Moncton","🇨🇦","Canada"],["Rankin Inlet","America/Rankin_Inlet","🇨🇦","Canada"],["Regina","America/Regina","🇨🇦","Canada"],["Resolute","America/Resolute","🇨🇦","Canada"],["St Johns","America/St_Johns","🇨🇦","Canada"],["Swift Current","America/Swift_Current","🇨🇦","Canada"],["Montréal / Toronto","America/Toronto","🇨🇦","Canada"],["Vancouver","America/Vancouver","🇨🇦","Canada"],["Whitehorse","America/Whitehorse","🇨🇦","Canada"],["Winnipeg","America/Winnipeg","🇨🇦","Canada"],["Cape Verde","Atlantic/Cape_Verde","🇨🇻","Cap-Vert"],["Coyhaique","America/Coyhaique","🇨🇱","Chili"],["Easter","Pacific/Easter","🇨🇱","Chili"],["Punta Arenas","America/Punta_Arenas","🇨🇱","Chili"],["Santiago","America/Santiago","🇨🇱","Chili"],["Shanghai","Asia/Shanghai","🇨🇳","Chine"],["Urumqi","Asia/Urumqi","🇨🇳","Chine"],["Famagusta","Asia/Famagusta","🇨🇾","Chypre"],["Nicosie","Asia/Nicosia","🇨🇾","Chypre"],["Bogota","America/Bogota","🇨🇴","Colombie"],["Comoro","Indian/Comoro","🇰🇲","Comores"],["Brazzaville","Africa/Brazzaville","🇨🇬","Congo-Brazzaville"],["Kinshasa","Africa/Kinshasa","🇨🇩","Congo-Kinshasa"],["Lubumbashi","Africa/Lubumbashi","🇨🇩","Congo-Kinshasa"],["Pyongyang","Asia/Pyongyang","🇰🇵","Corée du Nord"],["Séoul","Asia/Seoul","🇰🇷","Corée du Sud"],["Costa Rica","America/Costa_Rica","🇨🇷","Costa Rica"],["Abidjan","Africa/Abidjan","🇨🇮","Côte d’Ivoire"],["Zagreb","Europe/Zagreb","🇭🇷","Croatie"],["La Havane","America/Havana","🇨🇺","Cuba"],["Curacao","America/Curacao","🇨🇼","Curaçao"],["Copenhague","Europe/Copenhagen","🇩🇰","Danemark"],["Djibouti","Africa/Djibouti","🇩🇯","Djibouti"],["Dominica","America/Dominica","🇩🇲","Dominique"],["Le Caire","Africa/Cairo","🇪🇬","Égypte"],["Dubaï","Asia/Dubai","🇦🇪","Émirats arabes unis"],["Galapagos","Pacific/Galapagos","🇪🇨","Équateur"],["Guayaquil","America/Guayaquil","🇪🇨","Équateur"],["Asmara","Africa/Asmara","🇪🇷","Érythrée"],["Canary","Atlantic/Canary","🇪🇸","Espagne"],["Ceuta","Africa/Ceuta","🇪🇸","Espagne"],["Madrid","Europe/Madrid","🇪🇸","Espagne"],["Tallinn","Europe/Tallinn","🇪🇪","Estonie"],["Mbabane","Africa/Mbabane","🇸🇿","Eswatini"],["Vatican","Europe/Vatican","🇻🇦","État de la Cité du Vatican"],["Adak","America/Adak","🇺🇸","États-Unis"],["Anchorage","America/Anchorage","🇺🇸","États-Unis"],["Beulah","America/North_Dakota/Beulah","🇺🇸","États-Unis"],["Boise","America/Boise","🇺🇸","États-Unis"],["Center","America/North_Dakota/Center","🇺🇸","États-Unis"],["Chicago","America/Chicago","🇺🇸","États-Unis"],["Denver","America/Denver","🇺🇸","États-Unis"],["Detroit","America/Detroit","🇺🇸","États-Unis"],["Honolulu","Pacific/Honolulu","🇺🇸","États-Unis"],["Indianapolis","America/Indiana/Indianapolis","🇺🇸","États-Unis"],["Juneau","America/Juneau","🇺🇸","États-Unis"],["Knox","America/Indiana/Knox","🇺🇸","États-Unis"],["Los Angeles","America/Los_Angeles","🇺🇸","États-Unis"],["Louisville","America/Kentucky/Louisville","🇺🇸","États-Unis"],["Marengo","America/Indiana/Marengo","🇺🇸","États-Unis"],["Menominee","America/Menominee","🇺🇸","États-Unis"],["Metlakatla","America/Metlakatla","🇺🇸","États-Unis"],["Monticello","America/Kentucky/Monticello","🇺🇸","États-Unis"],["New Salem","America/North_Dakota/New_Salem","🇺🇸","États-Unis"],["New York","America/New_York","🇺🇸","États-Unis"],["Nome","America/Nome","🇺🇸","États-Unis"],["Petersburg","America/Indiana/Petersburg","🇺🇸","États-Unis"],["Phoenix","America/Phoenix","🇺🇸","États-Unis"],["Sitka","America/Sitka","🇺🇸","États-Unis"],["Tell City","America/Indiana/Tell_City","🇺🇸","États-Unis"],["Vevay","America/Indiana/Vevay","🇺🇸","États-Unis"],["Vincennes","America/Indiana/Vincennes","🇺🇸","États-Unis"],["Winamac","America/Indiana/Winamac","🇺🇸","États-Unis"],["Yakutat","America/Yakutat","🇺🇸","États-Unis"],["Addis Ababa","Africa/Addis_Ababa","🇪🇹","Éthiopie"],["Fiji","Pacific/Fiji","🇫🇯","Fidji"],["Helsinki","Europe/Helsinki","🇫🇮","Finlande"],["Paris","Europe/Paris","🇫🇷","France"],["Libreville","Africa/Libreville","🇬🇦","Gabon"],["Banjul","Africa/Banjul","🇬🇲","Gambie"],["Tbilisi","Asia/Tbilisi","🇬🇪","Géorgie"],["South Georgia","Atlantic/South_Georgia","🇬🇸","Géorgie du Sud-et-les Îles Sandwich du Sud"],["Accra","Africa/Accra","🇬🇭","Ghana"],["Gibraltar","Europe/Gibraltar","🇬🇮","Gibraltar"],["Athènes","Europe/Athens","🇬🇷","Grèce"],["Grenada","America/Grenada","🇬🇩","Grenade"],["Danmarkshavn","America/Danmarkshavn","🇬🇱","Groenland"],["Nuuk","America/Nuuk","🇬🇱","Groenland"],["Scoresbysund","America/Scoresbysund","🇬🇱","Groenland"],["Thule","America/Thule","🇬🇱","Groenland"],["Guadeloupe","America/Guadeloupe","🇬🇵","Guadeloupe"],["Guam","Pacific/Guam","🇬🇺","Guam"],["Guatemala","America/Guatemala","🇬🇹","Guatemala"],["Guernsey","Europe/Guernsey","🇬🇬","Guernesey"],["Conakry","Africa/Conakry","🇬🇳","Guinée"],["Malabo","Africa/Malabo","🇬🇶","Guinée équatoriale"],["Bissau","Africa/Bissau","🇬🇼","Guinée-Bissau"],["Guyana","America/Guyana","🇬🇾","Guyana"],["Cayenne","America/Cayenne","🇬🇫","Guyane française"],["Port-au-Prince","America/Port-au-Prince","🇭🇹","Haïti"],["Tegucigalpa","America/Tegucigalpa","🇭🇳","Honduras"],["Budapest","Europe/Budapest","🇭🇺","Hongrie"],["Christmas","Indian/Christmas","🇨🇽","Île Christmas"],["Isle of Man","Europe/Isle_of_Man","🇮🇲","Île de Man"],["Norfolk","Pacific/Norfolk","🇳🇫","Île Norfolk"],["Mariehamn","Europe/Mariehamn","🇦🇽","Îles Åland"],["Cayman","America/Cayman","🇰🇾","Îles Caïmans"],["Cocos","Indian/Cocos","🇨🇨","Îles Cocos"],["Rarotonga","Pacific/Rarotonga","🇨🇰","Îles Cook"],["Faroe","Atlantic/Faroe","🇫🇴","Îles Féroé"],["Stanley","Atlantic/Stanley","🇫🇰","Îles Malouines"],["Saipan","Pacific/Saipan","🇲🇵","Îles Mariannes du Nord"],["Kwajalein","Pacific/Kwajalein","🇲🇭","Îles Marshall"],["Majuro","Pacific/Majuro","🇲🇭","Îles Marshall"],["Midway","Pacific/Midway","🇺🇲","Îles mineures éloignées des États-Unis"],["Wake","Pacific/Wake","🇺🇲","Îles mineures éloignées des États-Unis"],["Pitcairn","Pacific/Pitcairn","🇵🇳","Îles Pitcairn"],["Guadalcanal","Pacific/Guadalcanal","🇸🇧","Îles Salomon"],["Grand Turk","America/Grand_Turk","🇹🇨","Îles Turques-et-Caïques"],["Tortola","America/Tortola","🇻🇬","Îles Vierges britanniques"],["St Thomas","America/St_Thomas","🇻🇮","Îles Vierges des États-Unis"],["Delhi / Calcutta","Asia/Kolkata","🇮🇳","Inde"],["Jakarta","Asia/Jakarta","🇮🇩","Indonésie"],["Jayapura","Asia/Jayapura","🇮🇩","Indonésie"],["Makassar","Asia/Makassar","🇮🇩","Indonésie"],["Pontianak","Asia/Pontianak","🇮🇩","Indonésie"],["Bagdad","Asia/Baghdad","🇮🇶","Irak"],["Téhéran","Asia/Tehran","🇮🇷","Iran"],["Dublin","Europe/Dublin","🇮🇪","Irlande"],["Reykjavik","Atlantic/Reykjavik","🇮🇸","Islande"],["Jérusalem","Asia/Jerusalem","🇮🇱","Israël"],["Rome","Europe/Rome","🇮🇹","Italie"],["Jamaica","America/Jamaica","🇯🇲","Jamaïque"],["Tokyo","Asia/Tokyo","🇯🇵","Japon"],["Jersey","Europe/Jersey","🇯🇪","Jersey"],["Amman","Asia/Amman","🇯🇴","Jordanie"],["Almaty","Asia/Almaty","🇰🇿","Kazakhstan"],["Aqtau","Asia/Aqtau","🇰🇿","Kazakhstan"],["Aqtobe","Asia/Aqtobe","🇰🇿","Kazakhstan"],["Atyrau","Asia/Atyrau","🇰🇿","Kazakhstan"],["Oral","Asia/Oral","🇰🇿","Kazakhstan"],["Qostanay","Asia/Qostanay","🇰🇿","Kazakhstan"],["Qyzylorda","Asia/Qyzylorda","🇰🇿","Kazakhstan"],["Nairobi","Africa/Nairobi","🇰🇪","Kenya"],["Bishkek","Asia/Bishkek","🇰🇬","Kirghizstan"],["Kanton","Pacific/Kanton","🇰🇮","Kiribati"],["Kiritimati","Pacific/Kiritimati","🇰🇮","Kiribati"],["Tarawa","Pacific/Tarawa","🇰🇮","Kiribati"],["Koweït","Asia/Kuwait","🇰🇼","Koweït"],["La Réunion","Indian/Reunion","🇷🇪","La Réunion"],["Vientiane","Asia/Vientiane","🇱🇦","Laos"],["Maseru","Africa/Maseru","🇱🇸","Lesotho"],["Riga","Europe/Riga","🇱🇻","Lettonie"],["Beyrouth","Asia/Beirut","🇱🇧","Liban"],["Monrovia","Africa/Monrovia","🇱🇷","Liberia"],["Tripoli","Africa/Tripoli","🇱🇾","Libye"],["Vaduz","Europe/Vaduz","🇱🇮","Liechtenstein"],["Vilnius","Europe/Vilnius","🇱🇹","Lituanie"],["Luxembourg","Europe/Luxembourg","🇱🇺","Luxembourg"],["Skopje","Europe/Skopje","🇲🇰","Macédoine du Nord"],["Antananarivo","Indian/Antananarivo","🇲🇬","Madagascar"],["Kuala Lumpur","Asia/Kuala_Lumpur","🇲🇾","Malaisie"],["Kuching","Asia/Kuching","🇲🇾","Malaisie"],["Blantyre","Africa/Blantyre","🇲🇼","Malawi"],["Maldives","Indian/Maldives","🇲🇻","Maldives"],["Bamako","Africa/Bamako","🇲🇱","Mali"],["Malte","Europe/Malta","🇲🇹","Malte"],["Casablanca","Africa/Casablanca","🇲🇦","Maroc"],["Martinique","America/Martinique","🇲🇶","Martinique"],["Maurice","Indian/Mauritius","🇲🇺","Maurice"],["Nouakchott","Africa/Nouakchott","🇲🇷","Mauritanie"],["Mayotte","Indian/Mayotte","🇾🇹","Mayotte"],["Bahia Banderas","America/Bahia_Banderas","🇲🇽","Mexique"],["Cancun","America/Cancun","🇲🇽","Mexique"],["Chihuahua","America/Chihuahua","🇲🇽","Mexique"],["Ciudad Juarez","America/Ciudad_Juarez","🇲🇽","Mexique"],["Hermosillo","America/Hermosillo","🇲🇽","Mexique"],["Matamoros","America/Matamoros","🇲🇽","Mexique"],["Mazatlan","America/Mazatlan","🇲🇽","Mexique"],["Merida","America/Merida","🇲🇽","Mexique"],["Mexico","America/Mexico_City","🇲🇽","Mexique"],["Monterrey","America/Monterrey","🇲🇽","Mexique"],["Ojinaga","America/Ojinaga","🇲🇽","Mexique"],["Tijuana","America/Tijuana","🇲🇽","Mexique"],["Chuuk","Pacific/Chuuk","🇫🇲","Micronésie"],["Kosrae","Pacific/Kosrae","🇫🇲","Micronésie"],["Pohnpei","Pacific/Pohnpei","🇫🇲","Micronésie"],["Chisinau","Europe/Chisinau","🇲🇩","Moldavie"],["Monaco","Europe/Monaco","🇲🇨","Monaco"],["Hovd","Asia/Hovd","🇲🇳","Mongolie"],["Ulaanbaatar","Asia/Ulaanbaatar","🇲🇳","Mongolie"],["Podgorica","Europe/Podgorica","🇲🇪","Monténégro"],["Montserrat","America/Montserrat","🇲🇸","Montserrat"],["Maputo","Africa/Maputo","🇲🇿","Mozambique"],["Yangon","Asia/Yangon","🇲🇲","Myanmar (Birmanie)"],["Windhoek","Africa/Windhoek","🇳🇦","Namibie"],["Nauru","Pacific/Nauru","🇳🇷","Nauru"],["Katmandou","Asia/Kathmandu","🇳🇵","Népal"],["Managua","America/Managua","🇳🇮","Nicaragua"],["Niamey","Africa/Niamey","🇳🇪","Niger"],["Lagos","Africa/Lagos","🇳🇬","Nigeria"],["Niue","Pacific/Niue","🇳🇺","Niue"],["Oslo","Europe/Oslo","🇳🇴","Norvège"],["Noumea","Pacific/Noumea","🇳🇨","Nouvelle-Calédonie"],["Auckland","Pacific/Auckland","🇳🇿","Nouvelle-Zélande"],["Chatham","Pacific/Chatham","🇳🇿","Nouvelle-Zélande"],["Mascate","Asia/Muscat","🇴🇲","Oman"],["Kampala","Africa/Kampala","🇺🇬","Ouganda"],["Samarkand","Asia/Samarkand","🇺🇿","Ouzbékistan"],["Tashkent","Asia/Tashkent","🇺🇿","Ouzbékistan"],["Karachi","Asia/Karachi","🇵🇰","Pakistan"],["Palau","Pacific/Palau","🇵🇼","Palaos"],["Panama","America/Panama","🇵🇦","Panama"],["Bougainville","Pacific/Bougainville","🇵🇬","Papouasie-Nouvelle-Guinée"],["Port Moresby","Pacific/Port_Moresby","🇵🇬","Papouasie-Nouvelle-Guinée"],["Asuncion","America/Asuncion","🇵🇾","Paraguay"],["Amsterdam","Europe/Amsterdam","🇳🇱","Pays-Bas"],["Kralendijk","America/Kralendijk","🇧🇶","Pays-Bas caribéens"],["Lima","America/Lima","🇵🇪","Pérou"],["Manille","Asia/Manila","🇵🇭","Philippines"],["Varsovie","Europe/Warsaw","🇵🇱","Pologne"],["Gambier","Pacific/Gambier","🇵🇫","Polynésie française"],["Marquesas","Pacific/Marquesas","🇵🇫","Polynésie française"],["Tahiti","Pacific/Tahiti","🇵🇫","Polynésie française"],["Puerto Rico","America/Puerto_Rico","🇵🇷","Porto Rico"],["Azores","Atlantic/Azores","🇵🇹","Portugal"],["Lisbonne","Europe/Lisbon","🇵🇹","Portugal"],["Madeira","Atlantic/Madeira","🇵🇹","Portugal"],["Qatar","Asia/Qatar","🇶🇦","Qatar"],["Hong Kong","Asia/Hong_Kong","🇭🇰","R.A.S. chinoise de Hong Kong"],["Macau","Asia/Macau","🇲🇴","R.A.S. chinoise de Macao"],["Bangui","Africa/Bangui","🇨🇫","République centrafricaine"],["Santo Domingo","America/Santo_Domingo","🇩🇴","République dominicaine"],["Bucarest","Europe/Bucharest","🇷🇴","Roumanie"],["Londres","Europe/London","🇬🇧","Royaume-Uni"],["Anadyr","Asia/Anadyr","🇷🇺","Russie"],["Astrakhan","Europe/Astrakhan","🇷🇺","Russie"],["Barnaul","Asia/Barnaul","🇷🇺","Russie"],["Chita","Asia/Chita","🇷🇺","Russie"],["Irkutsk","Asia/Irkutsk","🇷🇺","Russie"],["Kaliningrad","Europe/Kaliningrad","🇷🇺","Russie"],["Kamchatka","Asia/Kamchatka","🇷🇺","Russie"],["Khandyga","Asia/Khandyga","🇷🇺","Russie"],["Kirov","Europe/Kirov","🇷🇺","Russie"],["Krasnoyarsk","Asia/Krasnoyarsk","🇷🇺","Russie"],["Magadan","Asia/Magadan","🇷🇺","Russie"],["Moscou","Europe/Moscow","🇷🇺","Russie"],["Novokuznetsk","Asia/Novokuznetsk","🇷🇺","Russie"],["Novosibirsk","Asia/Novosibirsk","🇷🇺","Russie"],["Omsk","Asia/Omsk","🇷🇺","Russie"],["Sakhalin","Asia/Sakhalin","🇷🇺","Russie"],["Samara","Europe/Samara","🇷🇺","Russie"],["Saratov","Europe/Saratov","🇷🇺","Russie"],["Srednekolymsk","Asia/Srednekolymsk","🇷🇺","Russie"],["Tomsk","Asia/Tomsk","🇷🇺","Russie"],["Ulyanovsk","Europe/Ulyanovsk","🇷🇺","Russie"],["Ust-Nera","Asia/Ust-Nera","🇷🇺","Russie"],["Vladivostok","Asia/Vladivostok","🇷🇺","Russie"],["Volgograd","Europe/Volgograd","🇷🇺","Russie"],["Yakutsk","Asia/Yakutsk","🇷🇺","Russie"],["Yekaterinburg","Asia/Yekaterinburg","🇷🇺","Russie"],["Kigali","Africa/Kigali","🇷🇼","Rwanda"],["El Aaiun","Africa/El_Aaiun","🇪🇭","Sahara occidental"],["St Barthelemy","America/St_Barthelemy","🇧🇱","Saint-Barthélemy"],["St Kitts","America/St_Kitts","🇰🇳","Saint-Christophe-et-Niévès"],["San Marino","Europe/San_Marino","🇸🇲","Saint-Marin"],["Marigot","America/Marigot","🇲🇫","Saint-Martin"],["Lower Princes","America/Lower_Princes","🇸🇽","Saint-Martin (partie néerlandaise)"],["Miquelon","America/Miquelon","🇵🇲","Saint-Pierre-et-Miquelon"],["St Vincent","America/St_Vincent","🇻🇨","Saint-Vincent-et-les Grenadines"],["St Helena","Atlantic/St_Helena","🇸🇭","Sainte-Hélène"],["St Lucia","America/St_Lucia","🇱🇨","Sainte-Lucie"],["El Salvador","America/El_Salvador","🇸🇻","Salvador"],["Apia","Pacific/Apia","🇼🇸","Samoa"],["Pago Pago","Pacific/Pago_Pago","🇦🇸","Samoa américaines"],["Sao Tome","Africa/Sao_Tome","🇸🇹","Sao Tomé-et-Principe"],["Dakar","Africa/Dakar","🇸🇳","Sénégal"],["Belgrade","Europe/Belgrade","🇷🇸","Serbie"],["Mahe","Indian/Mahe","🇸🇨","Seychelles"],["Freetown","Africa/Freetown","🇸🇱","Sierra Leone"],["Singapour","Asia/Singapore","🇸🇬","Singapour"],["Bratislava","Europe/Bratislava","🇸🇰","Slovaquie"],["Ljubljana","Europe/Ljubljana","🇸🇮","Slovénie"],["Mogadishu","Africa/Mogadishu","🇸🇴","Somalie"],["Khartoum","Africa/Khartoum","🇸🇩","Soudan"],["Juba","Africa/Juba","🇸🇸","Soudan du Sud"],["Colombo","Asia/Colombo","🇱🇰","Sri Lanka"],["Stockholm","Europe/Stockholm","🇸🇪","Suède"],["Zurich","Europe/Zurich","🇨🇭","Suisse"],["Paramaribo","America/Paramaribo","🇸🇷","Suriname"],["Longyearbyen","Arctic/Longyearbyen","🇸🇯","Svalbard et Jan Mayen"],["Damas","Asia/Damascus","🇸🇾","Syrie"],["Dushanbe","Asia/Dushanbe","🇹🇯","Tadjikistan"],["Taipei","Asia/Taipei","🇹🇼","Taïwan"],["Dar es Salaam","Africa/Dar_es_Salaam","🇹🇿","Tanzanie"],["Ndjamena","Africa/Ndjamena","🇹🇩","Tchad"],["Prague","Europe/Prague","🇨🇿","Tchéquie"],["Kerguelen","Indian/Kerguelen","🇹🇫","Terres australes françaises"],["Chagos","Indian/Chagos","🇮🇴","Territoire britannique de l’océan Indien"],["Gaza","Asia/Gaza","🇵🇸","Territoires palestiniens"],["Hebron","Asia/Hebron","🇵🇸","Territoires palestiniens"],["Bangkok","Asia/Bangkok","🇹🇭","Thaïlande"],["Dili","Asia/Dili","🇹🇱","Timor oriental"],["Lome","Africa/Lome","🇹🇬","Togo"],["Fakaofo","Pacific/Fakaofo","🇹🇰","Tokelau"],["Tongatapu","Pacific/Tongatapu","🇹🇴","Tonga"],["Port of Spain","America/Port_of_Spain","🇹🇹","Trinité-et-Tobago"],["Tunis","Africa/Tunis","🇹🇳","Tunisie"],["Ashgabat","Asia/Ashgabat","🇹🇲","Turkménistan"],["Istanbul","Europe/Istanbul","🇹🇷","Turquie"],["Funafuti","Pacific/Funafuti","🇹🇻","Tuvalu"],["Kiev","Europe/Kyiv","🇺🇦","Ukraine"],["Simferopol","Europe/Simferopol","🇺🇦","Ukraine"],["Montevideo","America/Montevideo","🇺🇾","Uruguay"],["Efate","Pacific/Efate","🇻🇺","Vanuatu"],["Caracas","America/Caracas","🇻🇪","Venezuela"],["Hô Chi Minh-Ville","Asia/Ho_Chi_Minh","🇻🇳","Viêt Nam"],["Wallis","Pacific/Wallis","🇼🇫","Wallis-et-Futuna"],["Aden","Asia/Aden","🇾🇪","Yémen"],["Lusaka","Africa/Lusaka","🇿🇲","Zambie"],["Harare","Africa/Harare","🇿🇼","Zimbabwe"]].filter(([,zone])=>{
+ if(nxKnownZones.has(zone))return true;
+ try{new Intl.DateTimeFormat('fr',{timeZone:zone});return true}catch{return false}
+});
+})();
 let nxWorldInterval=null;
 function nxClockStop(){if(nxWorldInterval)clearInterval(nxWorldInterval);nxWorldInterval=null}
-function nxWorldClock(){nxClockStop();nxDisplay(`<div class="card stack"><h2>🌐 Horloges internationales</h2><p class="nexo-muted">Fais glisser la poignée ⠿ à gauche pour déplacer une ville.</p><label>Ajouter une ville</label><div class="two"><select class="field" id="nxWorldPick">${nxWorldCities.map(x=>`<option value="${x[1]}">${x[2]} ${x[0]}</option>`).join('')}</select><button class="nx-accent-action btn primary" onclick="nxWorldAdd()">Ajouter</button></div><label>Ville de référence</label><select class="field" id="nxWorldRef" onchange="nxWorldSetRef()">${nxWorldCities.map(x=>`<option value="${x[1]}">${x[0]}</option>`).join('')}</select><div id="nxWorldList"></div></div>`);$('#nxWorldRef').value=get('nxWorldRef','Europe/Paris');nxWorldDrag($('#nxWorldList'));nxWorldTick();nxWorldInterval=setInterval(nxWorldTick,1000)}
+function nxWorldClock(){nxClockStop();nxDisplay(`<div class="card stack"><h2>🌐 Horloges internationales</h2><p class="nexo-muted">Fais glisser la poignée ⠿ à gauche pour déplacer une ville.</p><label>Ajouter une ville</label><div class="two"><select class="field" id="nxWorldPick">${nxWorldCities.map(x=>`<option value="${x[1]}">${x[2]} ${x[3]} · ${x[0]}</option>`).join('')}</select><button class="nx-accent-action btn primary" onclick="nxWorldAdd()">Ajouter</button></div><label>Ville de référence</label><select class="field" id="nxWorldRef" onchange="nxWorldSetRef()">${nxWorldCities.map(x=>`<option value="${x[1]}">${x[3]} · ${x[0]}</option>`).join('')}</select><div id="nxWorldList"></div></div>`);$('#nxWorldPick').value='Europe/Paris';$('#nxWorldRef').value=get('nxWorldRef','Europe/Paris');nxWorldDrag($('#nxWorldList'));nxWorldTick();nxWorldInterval=setInterval(nxWorldTick,1000)}
 function nxWorldOrder(){
  const saved=get('nxWorldCities',['Europe/Paris','Asia/Bangkok','Asia/Tokyo','America/New_York']);
  return [...new Set(Array.isArray(saved)?saved:['Europe/Paris'])].filter(t=>nxWorldCities.some(c=>c[1]===t))
@@ -2179,78 +2186,118 @@ function nxSaveRates(from,data){
   put('nexoFxRates',rates);
 }
 function nxHomeTile([id,title,icon]){
+ const fx=id==='fx';
  return `<article class="gen2-widget live-tile" id="live-${id}">
  <button type="button" class="live-open" onclick="openTool('${id}')" aria-label="Ouvrir ${esc(title)}">
- <span class="live-title"><span class="live-icon" aria-hidden="true">${nxModuleIcon(id,icon)}</span><span class="gen2-widget-label">${esc(title)}</span></span>
- <strong class="live-result">—</strong><span class="live-arrow">↗</span></button>
- <div class="live-controls"></div></article>`
+ <span class="live-title"><span class="live-icon" aria-hidden="true">${nxModuleIcon(id,icon)}</span><span class="gen2-widget-label">${fx?'Devises':'Horloges'}</span></span>
+ ${fx?'<strong class="live-result">—</strong><span class="live-sub"></span>':'<span class="live-clock"><span class="live-flag" aria-hidden="true"></span><strong class="live-result">—</strong></span>'}<span class="live-arrow">↗</span></button>
+ <button type="button" class="live-switch" aria-label="${fx?'Choisir les devises':'Choisir le pays et la ville'}" aria-haspopup="dialog" onclick="nxPickHome('${id}')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg></button></article>`
 }
-function nxHomeSelect(label,options,onChange){
- return `<label class="live-choice"><span></span><select aria-label="${label}" onchange="${onChange}">${options}</select></label>`
+function nxHomePair(){
+ const p=get('homePair',null)||nxFxGetState();
+ const from=nxFxCodes.includes(p.from)?p.from:'EUR';
+ return {from,to:nxFxCodes.includes(p.to)&&p.to!==from?p.to:from==='THB'?'EUR':'THB'}
+}
+function nxHomeCity(){
+ const zone=get('homeZone',nxWorldOrder()[0]);
+ return nxWorldCities.find(c=>c[1]===zone)||nxWorldCities.find(c=>c[1]==='Europe/Paris')
+}
+function nxHomeClock(city){
+ const [name,zone,flag]=nxHomeCity();
+ const format=new Intl.DateTimeFormat('fr-FR',{timeZone:zone,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ city.querySelector('.live-flag').textContent=flag;
+ city.querySelector('.live-open').setAttribute('aria-label','Ouvrir les horloges internationales, '+name);
+ const tick=()=>{city.querySelector('strong').textContent=format.format(new Date())};
+ nxClockStop();tick();
+ nxWorldInterval=setInterval(()=>{if(city.isConnected)tick();else nxClockStop()},1000)
 }
 function nxHomeInit(){
  const fx=$('#live-fx'),city=$('#live-worldclock');
- if(city&&!city.dataset.ready){
-  city.dataset.ready='1';
-  const names=new Intl.DisplayNames('fr',{type:'region'});
-  const cities=nxWorldCities.map(([name,zone,flag])=>{
-   const code=Array.from(flag,x=>String.fromCharCode(x.codePointAt(0)-127397)).join('');
-   return {name,zone,flag,country:names.of(code)}
-  }).sort((a,b)=>a.country.localeCompare(b.country,'fr')||a.name.localeCompare(b.name,'fr'));
-  const selected=get('homeZone',nxWorldOrder()[0]||'Europe/Paris');
-  city.querySelector('.live-controls').innerHTML=nxHomeSelect('Pays et ville',cities.map(c=>`<option value="${c.zone}" ${c.zone===selected?'selected':''}>${c.flag} ${esc(c.country)} · ${esc(c.name)}</option>`).join(''),"put('homeZone',this.value);this.refresh()" );
-  const select=city.querySelector('select');
-  let format;
-  const tick=()=>{city.querySelector('strong').textContent=format.format(new Date())};
-  select.refresh=()=>{
-   const c=cities.find(x=>x.zone===select.value);
-   select.previousElementSibling.textContent=c.flag+' '+c.name;
-   format=new Intl.DateTimeFormat('fr-FR',{timeZone:c.zone,hour:'2-digit',minute:'2-digit',second:'2-digit'});
-   tick()
-  };
-  select.refresh();
-  nxClockStop();
-  nxWorldInterval=setInterval(()=>{if(city.isConnected)tick();else nxClockStop()},1000)
- }
- if(fx&&!fx.dataset.ready){
-  fx.dataset.ready='1';
-  const pair=get('homePair',null)||nxFxGetState();
-  const from=nxFxCodes.includes(pair.from)?pair.from:'EUR',to=nxFxCodes.includes(pair.to)?pair.to:'THB';
-  fx.querySelector('.live-controls').innerHTML=nxHomeSelect('Devise de départ',nxFxOptions(nxFxCodes,from),'nxHomeQuote(this)')+nxHomeSelect('Devise d’arrivée',nxFxOptions(nxFxCodes,to),'nxHomeQuote(this)');
-  nxHomeQuote()
- }
+ if(fx&&!fx.dataset.ready){fx.dataset.ready='1';nxHomeQuote()}
+ if(city&&!city.dataset.ready){city.dataset.ready='1';nxHomeClock(city)}
 }
-async function nxHomeQuote(changed){
+function nxSearchKey(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/[^a-z0-9]+/g,'')}
+function nxHomeChoices(fx){
+ if(!fx)return nxWorldCities.map(([name,value,flag,country])=>({value,label:flag+' '+country+' · '+name,search:nxSearchKey(country+name+value)}));
+ const money=new Intl.DisplayNames('fr',{type:'currency'});
+ return nxFxCodes.map(value=>{
+  const country=nxFxCountries[value],name=money.of(value);
+  return {value,label:country+' ('+value+') · '+name,search:nxSearchKey(country+value+name)}
+ })
+}
+function nxPickHome(id){
+ const tile=$('#live-'+id),fx=id==='fx',options=nxHomeChoices(fx);
+ const pair=nxHomePair(),draft=fx?[pair.from,pair.to]:[nxHomeCity()[1]];
+ let field=0;
+ const box=document.createElement('dialog');
+ box.className='nx-picker';box.setAttribute('aria-labelledby','nx-picker-title');
+ const hint=fx?'Pays, devise ou code':'Pays ou ville';
+ box.innerHTML=`<div class="pick-head"><h2 id="nx-picker-title">${fx?'Choisir les devises':'Choisir une horloge'}</h2><button aria-label="Fermer" class="pick-close">×</button></div>
+ ${fx?'<div class="pick-pair"><button>Départ<strong></strong></button><button aria-label="Inverser les devises">⇄</button><button>Arrivée<strong></strong></button></div>':''}
+ <input type="search" placeholder="${hint}" aria-label="Rechercher par ${hint.toLowerCase()}" autocomplete="off">
+ <div class="pick-list"></div><button class="pick-apply nx-accent-action">Valider</button>`;
+ document.body.append(box);
+ const list=box.querySelector('.pick-list'),input=box.querySelector('input'),tabs=box.querySelectorAll('.pick-pair button');
+ function render(){
+  if(fx)for(const i of [0,1]){
+   tabs[2*i].querySelector('strong').textContent=draft[i];
+   tabs[2*i].setAttribute('aria-pressed',String(i===field))
+  }
+  const q=nxSearchKey(input.value);
+  list.innerHTML=options.filter(o=>o.search.includes(q)).map(o=>`<button data-code="${o.value}" aria-pressed="${o.value===draft[field]}">${esc(o.label)}</button>`).join('')||'<p>Aucun résultat</p>';
+  list.scrollTop=0
+ }
+ function switchField(i){field=i;input.value='';render()}
+ if(fx){
+  tabs[0].onclick=()=>switchField(0);tabs[2].onclick=()=>switchField(1);
+  tabs[1].onclick=()=>{draft.reverse();switchField(field)}
+ }
+ input.oninput=render;
+ list.onclick=e=>{
+  const code=e.target.closest('button')?.dataset.code;if(!code)return;
+  if(fx&&draft[1-field]===code)draft[1-field]=draft[field];
+  draft[field]=code;
+  input.blur();
+  if(fx&&field===0)switchField(1);
+  else{for(const b of list.children)b.setAttribute('aria-pressed',String(b.dataset.code===code))}
+ };
+ box.querySelector('.pick-close').onclick=()=>box.close();
+ box.querySelector('.pick-apply').onclick=()=>{
+  if(fx){put('homePair',{from:draft[0],to:draft[1]});nxHomeQuote()}
+  else{put('homeZone',draft[0]);nxHomeClock(tile)}
+  box.close()
+ };
+ box.onclose=()=>box.remove();
+ render();box.showModal()
+}
+async function nxHomeQuote(){
  const tile=$('#live-fx');if(!tile)return;
- const [a,b]=tile.querySelectorAll('select');
- if(changed&&a.value===b.value)(changed===a?b:a).value=changed.dataset.last;
- const from=a.value,to=b.value;
- if(changed)put('homePair',{from,to});
- for(const s of [a,b])s.previousElementSibling.textContent=s.dataset.last=s.value;
+ const {from,to}=nxHomePair(),token=tile.request=Symbol();
+ const sub=tile.querySelector('.live-sub');
  const output=tile.querySelector('strong'),source=from==='EUR'?'€':from;
  const draw=(entry,status='')=>{
   output.textContent=entry?'1 '+source+' = '+Number(entry.rate).toLocaleString('fr-FR',{maximumFractionDigits:entry.rate<0.1?6:2})+' '+to:status;
   output.classList.toggle('compact',output.textContent.length>15);
-  output.dataset.status=entry?status:'';
+  sub.textContent=entry?(status||nxFxCountries[to]):from+' → '+to;
  };
  const saved=nxFxGetCachedEntry(from,to);
  if(from===to)return draw({rate:1});
  const fresh=saved&&Date.now()-Date.parse(saved.fetchedAt)<3600000;
  draw(saved,fresh&&navigator.onLine?'':saved?'En cache':navigator.onLine?'Actualisation…':'Hors ligne');
  if(fresh||!navigator.onLine)return;
- const token=tile.request=Symbol();
+
  const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),9000);
  try{
   const data=await nxFetchRates(from,ctrl.signal);
-  if(!tile.isConnected||token!==tile.request||a.value!==from||b.value!==to)return;
+  if(!tile.isConnected||token!==tile.request)return;
   if(!Number.isFinite(Number(data.rates[to]))||!(data.rates[to]>0))throw Error();
   nxSaveRates(from,data);
   draw({rate:data.rates[to]})
  }catch{
-  if(token===tile.request&&a.value===from&&b.value===to)draw(saved,saved?'En cache':'Taux indisponible')
+  if(token===tile.request)draw(saved,saved?'En cache':'Taux indisponible')
  }finally{clearTimeout(timeout)}
 }
-window.addEventListener('online',()=>{if($('#live-fx select'))nxHomeQuote()});
+window.addEventListener('online',()=>{if($('#live-fx'))nxHomeQuote()});
 
 // Initialiser les horloges et les autres modules avant le premier rendu.
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));renderBottomNav();gen2Home();window.scrollTo(0,0);
