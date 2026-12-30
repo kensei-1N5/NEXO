@@ -1563,7 +1563,7 @@ function garageCosts(v,records){const total=records.reduce((n,r)=>n+Number(r.cos
 
 themeMedia.addEventListener?.('change',()=>{if(get('theme','dark')==='system')applyTheme()});applyTheme();
 
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));renderBottomNav();gen2Home();window.scrollTo(0,0);
+
 
 /* GEN 2.6.5 — encrypted local vault and offline recipe book */
 const vaultDBName='nexo-vault-v1';let vaultKey=null,vaultBusy=false,recipeTimerHandle=null,recipeSeconds=0,vaultAwayAt=0,vaultLockTimer=null;const vaultGraceMs=60000;
@@ -2251,3 +2251,6 @@ async function nxHomeQuote(changed){
  }finally{clearTimeout(timeout)}
 }
 window.addEventListener('online',()=>{if($('#live-fx select'))nxHomeQuote()});
+
+// Initialiser les horloges et les autres modules avant le premier rendu.
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));renderBottomNav();gen2Home();window.scrollTo(0,0);
