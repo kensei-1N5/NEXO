@@ -247,11 +247,6 @@ function gen26UpcomingTrip(){
 }
 async function gen26OpenTrip(id){openTool('travel');await nxTravelStartup;await nxTravelQueue;if(travelStore().some(t=>String(t.id)===String(id))){travelOpen(id);window.scrollTo(0,0)}}
 function gen2Home(){
- queueMicrotask(nxHomeInit);
- if(!nxTravelReady){nxTravelStartup.then(()=>{if(document.querySelector('.gen2-shell')&&current==='home'){
-  const grid=document.querySelector('.gen2-grid');if(grid){grid.innerHTML=gen2Config().map(gen2Card).join('');nxHomeInit()}
-  const section=document.querySelector('.gen26-upcoming');if(section){const card=section.querySelector('.gen26-trip-card, .gen26-trip-empty');if(card)card.outerHTML=gen26UpcomingTrip()}
- }}).catch(()=>{});}
  window.scrollTo({top:0,left:0,behavior:"instant"});
  updateFavoriteNavStar();cleanup();current='home';nav('home');
  setHead('NEXO','');const items=gen2Config(),today=new Date();
@@ -265,6 +260,7 @@ function gen2Home(){
  <div class="gen2-shortcuts">${gen2Shortcuts().map(id=>{const d=defs.find(x=>x[0]===id);return d?`<button onclick="openTool('${id}')"><span>${nxModuleIcon(d[0],d[1])}</span><small>${esc(d[2])}</small></button>`:''}).join('')}</div></section>
  <section class="gen2-section gen26-upcoming"><div class="gen2-section-heading"><h3>Mes prochains voyages</h3><button onclick="openTool('travel')">Tous mes voyages ↗</button></div>${gen26UpcomingTrip()}</section>
 </div>`;
+ nxHomeInit();
  requestAnimationFrame(()=>{const h=document.querySelector('body>header');if(h)document.body.style.setProperty('--gen264-header-height',Math.ceil(h.getBoundingClientRect().height+12)+'px')});
  requestAnimationFrame(()=>window.scrollTo({top:0,left:0,behavior:"instant"}));
 }
@@ -875,8 +871,9 @@ const nxTravelStartup=nxTravelInitialize();
 // Ne pas naviguer de force si l'utilisateur a déjà quitté l'accueil.
 nxTravelStartup.then(()=>nxTravelQueue).then(()=>{
  if(document.querySelector('.gen2-shell') && current==='home'){
-  const grid=document.querySelector('.gen2-grid');
-  if(grid){const ids=gen2Config();grid.innerHTML=ids.map(gen2Card).join('')}
+  // Préserver les cartes actives et les requêtes de change en cours.
+  const trip=document.querySelector('.gen2-grid .gen2-travel');
+  if(trip)trip.outerHTML=gen2Card('travel');
   const upcoming=document.querySelector('.gen26-upcoming');
   if(upcoming){const card=upcoming.querySelector('.gen26-trip-card, .gen26-trip-empty');if(card)card.outerHTML=gen26UpcomingTrip()}
  }
@@ -2211,11 +2208,16 @@ function nxHomeClock(city){
  nxClockStop();tick();
  nxWorldInterval=setInterval(()=>{if(city.isConnected)tick();else nxClockStop()},1000)
 }
-function nxHomeInit(){
+function nxHomeInit(resume=false){
  const fx=$('#live-fx'),city=$('#live-worldclock');
- if(fx&&!fx.dataset.ready){fx.dataset.ready='1';nxHomeQuote()}
- if(city&&!city.dataset.ready){city.dataset.ready='1';nxHomeClock(city)}
+ if(fx&&(resume||!fx.dataset.ready)){fx.dataset.ready='1';nxHomeQuote()}
+ if(city&&(resume||!city.dataset.ready)){city.dataset.ready='1';nxHomeClock(city)}
 }
+function nxResumeOverview(){
+ if(!document.hidden&&current==='home'&&$('.gen2-shell'))nxHomeInit(true)
+}
+document.addEventListener('visibilitychange',nxResumeOverview);
+window.addEventListener('pageshow',e=>{if(e.persisted)nxResumeOverview()});
 function nxSearchKey(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/[^a-z0-9]+/g,'')}
 function nxHomeChoices(fx){
  if(!fx)return nxWorldCities.map(([name,value,flag,country])=>({value,label:flag+' '+country+' · '+name,search:nxSearchKey(country+name+value)}));
