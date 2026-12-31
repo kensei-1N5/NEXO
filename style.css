@@ -2271,3 +2271,11 @@ html[data-theme="light"] .nexo-contact-swipe > .nexo-contact-row {
 html[data-theme="light"] .nexo-contact-row .nexo-contact-actions {
   max-width: none;
 }
+
+.nx-trip-diff{width:100%;border-collapse:collapse;font-size:.88rem}
+.nx-trip-diff :is(th,td){padding:8px 3px;text-align:center;border-bottom:1px solid #8793a340}
+.nx-trip-diff th:first-child{text-align:left}
+.nx-trip-options{min-width:0;overflow-wrap:anywhere}
+.nx-trip-options summary{font-weight:600;cursor:pointer;padding:6px 0}
+.nx-trip-options p{font-size:.87rem;padding:6px 0}
+.nx-trip-options input{flex:none}

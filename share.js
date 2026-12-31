@@ -17,7 +17,7 @@ function nxShareValidate(o){if(o?.format!=='nexo-share'||o.version!==1)throw Err
 function nxShareDialog(title,html){document.getElementById('nx-share-dialog')?.remove();const d=document.createElement('dialog');d.id='nx-share-dialog';d.className='nx-share-dialog';d.innerHTML=`<div class="row"><h2 class="grow">${esc(title)}</h2><button class="btn" aria-label="Fermer" onclick="this.closest('dialog').close()">×</button></div>${html}`;document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal();return d}
 let nxShareCurrent=null,nxSharePreparedLink="";
 function nxShareStart(type){try{if(type==='recipe'){const r=recipeList().find(x=>String(x.id)===recipeCurrentId);if(!r)return;nxShareOptions(nxShareEnvelope(type,r))}else if(type==='shopping'){nxShareOptions(nxShareEnvelope(type,{items:get('shopping',[])}))}else{const t=travelFind();if(!t)return;nxShareDialog('Partager le voyage',`<p>Choisis les éléments à transmettre. Les notes peuvent contenir des informations privées.</p>${[['steps','Planning',true],['bookings','Réservations (références comprises)',false],['checklist','Checklist',true],['budget','Budget et dépenses',false],['contacts','Contacts',false],['documents','Documents',false],['photos','Photos',false]].map(([k,l,c])=>`<label class="nx-share-check"><input type="checkbox" value="${k}" ${c?'checked':''}>${l}</label>`).join('')}<button class="btn primary" onclick="nxShareTripConfirm()">Continuer</button>`)}}catch(e){alert(e.message)}}
-function nxShareTripConfirm(){const t=travelFind(),chosen=new Set([...document.querySelectorAll('#nx-share-dialog input:checked')].map(x=>x.value));if(!t)return;const d={...t};for(const k of ['steps','bookings','checklist','budget','contacts','documents'])if(!chosen.has(k))d[k]=[];if(!chosen.has('budget'))d.expenses=[];if(!chosen.has('steps'))d.dayPlaces={};if(!chosen.has('photos')){d.cover='';d.steps=d.steps.map(x=>({...x,photos:[]}))}nxShareOptions(nxShareEnvelope('travel',d))}
+function nxShareTripConfirm(){const t=travelFind(),chosen=new Set([...document.querySelectorAll('#nx-share-dialog input:checked')].map(x=>x.value));if(!t)return;const d={...t};for(const k of ['steps','bookings','checklist','budget','contacts','documents'])if(!chosen.has(k))d[k]=[];if(!chosen.has('budget'))d.expenses=[];if(!chosen.has('steps'))d.dayPlaces={};if(!chosen.has('budget'))d.expenses=[];if(!chosen.has('steps'))d.dayPlaces={};if(!chosen.has('photos')){d.cover='';d.steps=d.steps.map(x=>({...x,photos:[]}))}nxShareOptions(nxShareEnvelope('travel',d))}
 async function nxShareLink(o){const d=JSON.parse(JSON.stringify(o));if(d.type==='recipe'||d.type==='loyalty')d.data.photo='';if(d.type==='vehicle')d.data.vehicle.photo='';if(d.type==='travel'){d.data.cover='';d.data.documents=[];d.data.steps.forEach(x=>x.photos=[])}const u=new URL('index.html',location.href);const raw=nxShareEncode(d);let hash='nexo-share='+raw;try{const bytes=new TextEncoder().encode(JSON.stringify(d));const compressed=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let binary='';for(let i=0;i<compressed.length;i+=8192)binary+=String.fromCharCode(...compressed.subarray(i,i+8192));const short='s='+btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');if(short.length<hash.length)hash=short}catch{}u.hash=hash;return u.href}
 async function nxShareOptionsLocal(o){nxShareCurrent=o;const link=await nxShareLink(o),large=link.length>24000;if(nxShareCurrent!==o)return;nxSharePreparedLink=link;nxShareDialog('Partager avec NEXO',`<p>Le lien permet de consulter et importer une copie. Les photos et documents sont réservés au fichier complet. Toute personne ayant le lien peut lire son contenu.</p>${large?'<p>Contenu trop volumineux pour un lien fiable : utilise le fichier.</p>':`<button class="btn primary" onclick="nxShareSendLink()">${nxShareIcon} Envoyer le lien</button><button class="btn" onclick="nxShareCopyLink()">Copier le lien</button>`}<button class="btn" onclick="nxShareSendFile()">Partager le fichier complet</button><button class="btn" onclick="nxShareDownload()">Télécharger le fichier</button>`)}
 async function nxShareCopyLink(){const u=nxSharePreparedLink;try{await navigator.clipboard.writeText(u);toast('Lien copié')}catch{prompt('Copie ce lien',u)}}
@@ -78,11 +78,17 @@ async function nxShareReadFile(f){if(!f)return;try{
  if(o?.format==='nexo-password-manager-backup'){document.getElementById('nx-share-dialog')?.close();return await pmImport(f)}
  if(f.size>30*1024*1024)throw Error('Fichier de partage trop volumineux');nxSharePreview(nxShareValidate(o));
  }catch(e){alert('Import impossible : '+e.message)}}
-function nxSharePreview(o){nxShareCurrent=o;const d=o.data;const line=(a)=>`<ul>${a.map(x=>`<li>${esc(String(x))}</li>`).join('')}</ul>`;let html='';if(o.type==='recipe')html=`<h3>${esc(d.title)}</h3>${d.photo?`<img class="nx-recipe-hero" src="${d.photo}">`:''}<p>${esc([d.country,d.servings+' personnes',(d.prepMinutes+d.cookMinutes)+' min'].filter(Boolean).join(' · '))}</p><h3>Ingrédients</h3>${line(d.ingredients.map(i=>[i.qty||'',i.unit,i.name].filter(Boolean).join(' ')))}<h3>Préparation</h3>${line(d.steps)}`;else if(o.type==='shopping')html=`<div class="nx-shopping-import-summary"><h3>Liste de courses</h3><p>${d.items.length} article${d.items.length===1?'':'s'} à importer</p></div><fieldset class="nx-shopping-import-mode"><legend>Mode d’importation</legend><label class="nx-share-check"><input name="nx-shopping-mode" type="radio" value="merge" checked>Fusionner avec ma liste</label><label class="nx-share-check"><input name="nx-shopping-mode" id="nx-share-replace" type="radio" value="replace">Remplacer ma liste</label></fieldset>`;else if(o.type!=='travel')html=nxShareExtraPreview(o);else html=`<h3>${esc(d.name)}</h3><p>${esc(d.destination)} · ${esc(d.start)} – ${esc(d.end)}</p>${[['Planning',d.steps.map(x=>[x.day+1,x.time,x.title,x.place,x.notes].join(' · '))],['Réservations',d.bookings.map(x=>[x.title,x.date,x.reference].join(' · '))],['Checklist',d.checklist.map(x=>x.title)],['Budget',d.budget.map(x=>x.category+' : '+x.planned+' €')],['Contacts',d.contacts.map(x=>[x.name,x.phone,x.email].join(' · '))],['Documents',d.documents.map(x=>x.name)]].filter(x=>x[1].length).map(x=>`<h3>${x[0]}</h3>${line(x[1])}`).join('')}`;nxShareDialog('Un partage NEXO',html+`<button class="btn primary" onclick="nxShareCommit()">Importer dans NEXO</button><button class="nx-accent-action btn" onclick="nxShareDownload()">Enregistrer le fichier</button><small>Sur iPhone, Safari et NEXO installé peuvent avoir des stockages distincts. Importe le lien ou le fichier depuis ton application si nécessaire.</small>`)}
+function nxSharePreview(o){
+ nxShareCurrent=o;
+ if(o.type==='travel' && nxTravelReady){
+  const local=travelStore().find(x=>String(x.id)===o.data.id);
+  if(local)return nxTripReview(local,o.data);
+ }
+ const d=o.data;const line=(a)=>`<ul>${a.map(x=>`<li>${esc(String(x))}</li>`).join('')}</ul>`;let html='';if(o.type==='recipe')html=`<h3>${esc(d.title)}</h3>${d.photo?`<img class="nx-recipe-hero" src="${d.photo}">`:''}<p>${esc([d.country,d.servings+' personnes',(d.prepMinutes+d.cookMinutes)+' min'].filter(Boolean).join(' · '))}</p><h3>Ingrédients</h3>${line(d.ingredients.map(i=>[i.qty||'',i.unit,i.name].filter(Boolean).join(' ')))}<h3>Préparation</h3>${line(d.steps)}`;else if(o.type==='shopping')html=`<div class="nx-shopping-import-summary"><h3>Liste de courses</h3><p>${d.items.length} article${d.items.length===1?'':'s'} à importer</p></div><fieldset class="nx-shopping-import-mode"><legend>Mode d’importation</legend><label class="nx-share-check"><input name="nx-shopping-mode" type="radio" value="merge" checked>Fusionner avec ma liste</label><label class="nx-share-check"><input name="nx-shopping-mode" id="nx-share-replace" type="radio" value="replace">Remplacer ma liste</label></fieldset>`;else if(o.type!=='travel')html=nxShareExtraPreview(o);else html=`<h3>${esc(d.name)}</h3><p>${esc(d.destination)} · ${esc(d.start)} – ${esc(d.end)}</p>${[['Planning',d.steps.map(x=>[x.day+1,x.time,x.title,x.place,x.notes].join(' · '))],['Réservations',d.bookings.map(x=>[x.title,x.date,x.reference].join(' · '))],['Checklist',d.checklist.map(x=>x.title)],['Budget',d.budget.map(x=>x.category+' : '+x.planned+' €')],['Contacts',d.contacts.map(x=>[x.name,x.phone,x.email].join(' · '))],['Documents',d.documents.map(x=>x.name)]].filter(x=>x[1].length).map(x=>`<h3>${x[0]}</h3>${line(x[1])}`).join('')}`;nxShareDialog('Un partage NEXO',html+`<button class="btn primary" onclick="nxShareCommit()">Importer dans NEXO</button><button class="nx-accent-action btn" onclick="nxShareDownload()">Enregistrer le fichier</button><small>Sur iPhone, Safari et NEXO installé peuvent avoir des stockages distincts. Importe le lien ou le fichier depuis ton application si nécessaire.</small>`)}
 function nxShareDuplicate(type){const labels={recipe:'Cette recette est déjà présente dans ton carnet.',travel:'Ce voyage est déjà présent dans NEXO.',vehicle:'Ce véhicule est déjà présent dans ton garage.',note:'Cette note est déjà présente.',loyalty:'Cette carte de fidélité est déjà présente.',todo:'Toutes les tâches de ce partage sont déjà présentes.',shopping:'Tous les articles de ce partage sont déjà présents.'};nxShareCurrent=null;if(/^#(?:cloud=|s=|nexo-share=)/.test(location.hash)){try{history.replaceState(null,'',location.pathname+location.search)}catch{}}nxShareDialog('Déjà présent',`<div class="nx-share-duplicate"><div class="nx-share-duplicate-icon" aria-hidden="true">!</div><p>${esc(labels[type]||'Ce contenu est déjà présent.')}</p><small>Aucune donnée n’a été modifiée.</small><button type="button" class="btn primary" onclick="this.closest('dialog').close()">Quitter</button></div>`);}
 const nxShareItemKey=x=>String(x.text||'').trim().toLocaleLowerCase('fr');
 function nxShareAllItemsPresent(a,b){const keys=new Set(a.map(nxShareItemKey));return b.length>0&&b.every(x=>keys.has(nxShareItemKey(x)));}
-async function nxShareCommit(){try{const o=nxShareValidate(nxShareCurrent),d=o.data;if(o.type==='recipe'){await recipeEnsureReady();const a=recipeList();if(!recipeImportPlan(a,[d]).fresh.length)return nxShareDuplicate('recipe');await recipeStore([d,...a]);document.getElementById('nx-share-dialog')?.close();openTool('recipes');recipeView(d.id)}else if(o.type==='shopping'){const replace=!!document.getElementById('nx-share-replace')?.checked;if(!replace&&nxShareAllItemsPresent(get('shopping',[]),d.items))return nxShareDuplicate('shopping');if(replace&&!confirm('Les articles de ta liste actuelle seront supprimés et remplacés par la liste importée. Continuer ?'))return;const a=replace?[]:get('shopping',[]),keys=new Set(a.map(x=>x.text.trim().toLocaleLowerCase('fr')));for(const x of d.items){const k=x.text.trim().toLocaleLowerCase('fr');if(!keys.has(k)){a.push({...x,id:travelNewId()});keys.add(k)}}put('shopping',a);document.getElementById('nx-share-dialog')?.close();openTool('shopping')}else if(o.type!=='travel'){await nxShareExtraCommit(o);return}else{await nxTravelStartup;await nxTravelQueue;const a=travelStore();if(a.some(x=>String(x.id)===d.id))return nxShareDuplicate('travel');const next=[...a,d];await nxTravelWrite(next);nxTravelCache=next;document.getElementById('nx-share-dialog')?.close();openTool('travel');travelOpen(d.id)}toast('Importation réussie')}catch(e){alert('Import impossible : '+e.message)}}
+async function nxShareCommit(){try{const o=nxShareValidate(nxShareCurrent),d=o.data;if(o.type==='recipe'){await recipeEnsureReady();const a=recipeList();if(!recipeImportPlan(a,[d]).fresh.length)return nxShareDuplicate('recipe');await recipeStore([d,...a]);document.getElementById('nx-share-dialog')?.close();openTool('recipes');recipeView(d.id)}else if(o.type==='shopping'){const replace=!!document.getElementById('nx-share-replace')?.checked;if(!replace&&nxShareAllItemsPresent(get('shopping',[]),d.items))return nxShareDuplicate('shopping');if(replace&&!confirm('Les articles de ta liste actuelle seront supprimés et remplacés par la liste importée. Continuer ?'))return;const a=replace?[]:get('shopping',[]),keys=new Set(a.map(x=>x.text.trim().toLocaleLowerCase('fr')));for(const x of d.items){const k=x.text.trim().toLocaleLowerCase('fr');if(!keys.has(k)){a.push({...x,id:travelNewId()});keys.add(k)}}put('shopping',a);document.getElementById('nx-share-dialog')?.close();openTool('shopping')}else if(o.type!=='travel'){await nxShareExtraCommit(o);return}else{await nxTravelStartup;await nxTravelQueue;const a=travelStore();const local=a.find(x=>String(x.id)===d.id);if(local)return nxTripReview(local,d);const next=[...a,d];await nxTravelWrite(next);nxTravelCache=next;document.getElementById('nx-share-dialog')?.close();openTool('travel');travelOpen(d.id)}toast('Importation réussie')}catch(e){alert('Import impossible : '+e.message)}}
 function nxShareFromLocation(){if(location.hash.startsWith('#nexo-share=')||location.hash.startsWith('#s=')||location.hash.startsWith('#cloud='))nxShareReadLink(location.href)}
 window.addEventListener('load',nxShareFromLocation);window.addEventListener('hashchange',nxShareFromLocation);
 function nxRecipeFilterIcon(c){const paths={all:'<path d="M4 4h16v16H4zM8 4v16"/>',favorites:'<path d="m12 20-8-8a5 5 0 0 1 8-6 5 5 0 0 1 8 6z"/>',Entrée:'<path d="M3 12h18a9 9 0 0 1-18 0ZM8 9l2-5m3 5 3-6"/>',Plat:'<path d="M4 9h16v11H4zM2 9h20M8 5h8"/>',Dessert:'<path d="m3 12 16-8 2 16H3zM3 16h18"/>',Cocktail:'<path d="M3 4h18l-9 10zM12 14v7m-5 0h10"/>',Boisson:'<path d="M4 5h13v9a6 6 0 0 1-13 0zM17 7h3a3 3 0 0 1 0 6h-3"/>',Autre:'<path d="M4 4h16v16H4zM8 9h8m-8 5h8"/>'};return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[c]||paths.Autre}</svg>`}
@@ -105,3 +111,93 @@ function nxShareExtra(type,id){try{let d;if(type==='todo')d={items:get('tasks',[
 function nxShareVehicleConfirm(id){const v=garageVehicles().find(x=>x.id===id);if(!v)return;const priv=document.getElementById('nx-v-private').checked,history=document.getElementById('nx-v-history').checked,photo=document.getElementById('nx-v-photo').checked;nxShareOptions(nxShareEnvelope('vehicle',{vehicle:{...v,plate:priv?v.plate:'',notes:priv?v.notes:'',photo:photo?v.photo:''},plans:history?garagePlansFor(id):[],records:history?garageRecordsFor(id):[]}));}
 function nxShareExtraPreview(o){const d=o.data;const img=x=>x?`<img class="nx-recipe-hero" src="${x}" alt="Photo partagée">`:'';if(o.type==='note')return `<h3>${esc(d.title||'Note')}</h3><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(d.body)}</p>`;if(o.type==='todo')return `<h3>To-do list</h3>${d.items.map((x,i)=>`<label class="nx-share-check"><input type="checkbox" ${x.done?'checked':''} onchange="nxShareCurrent.data.items[${i}].done=this.checked">${esc(x.text)}</label>`).join('')}`;if(o.type==='loyalty')return `<h3>${esc(d.name)}</h3>${img(d.photo)}<p>${esc(d.number)}</p><p>Carte de fidélité · ${esc(d.format)}</p>`;return `<h3>${esc(d.vehicle.name)}</h3>${img(d.vehicle.photo)}<p>${esc(d.vehicle.brand)} ${esc(d.vehicle.model)} · ${fmt(d.vehicle.km)} km</p><p>${d.plans.length} entretien(s) suivi(s) · ${d.records.length} intervention(s)</p>`;}
 async function nxShareExtraCommit(o){const d=o.data;const close=()=>document.getElementById('nx-share-dialog')?.close();if(o.type==='todo'){const a=get('tasks',[]);if(nxShareAllItemsPresent(a,d.items))return nxShareDuplicate('todo');const keys=new Set(a.map(x=>x.text.trim().toLocaleLowerCase('fr')));for(const x of d.items){const k=x.text.trim().toLocaleLowerCase('fr');if(!keys.has(k)){a.push({...x,id:travelNewId()});keys.add(k)}}put('tasks',a);close();openTool('todo');}else if(o.type==='note'||o.type==='loyalty'){const key=o.type==='note'?'notes':'nexoLoyalty',a=get(key,[]);if(a.some(x=>x.id===d.id))return nxShareDuplicate(o.type);put(key,[d,...a]);close();openTool(o.type==='note'?'notes':'loyalty');}else{const v=d.vehicle,a=garageVehicles();if(a.some(x=>x.id===v.id))return nxShareDuplicate('vehicle');const oldPlans=garagePlans(),oldRecords=garageRecords(),map=new Map(d.plans.map(p=>[p.id,garageUid()]));const plans=d.plans.map(p=>({...p,id:map.get(p.id),vehicleId:v.id})),records=d.records.map(r=>({...r,id:garageUid(),vehicleId:v.id,planId:map.get(r.planId)||''}));try{put('garageVehicles',[...a,v]);put('garagePlans',[...oldPlans,...plans]);put('garageRecords',[...oldRecords,...records]);}catch(e){try{put('garageVehicles',a);put('garagePlans',oldPlans);put('garageRecords',oldRecords)}catch{}throw e;}close();openTool('garage-auto');garageOpen(v.id);}toast('Importation réussie');}
+
+// Un partage est une copie sans historique commun. Les différences sont proposées avant écriture.
+const nxTripGroups={steps:'Activités',bookings:'Réservations',checklist:'Checklist',budget:'Budget',expenses:'Dépenses',contacts:'Contacts',documents:'Documents'};
+function nxTripChanges(local,remote){
+ const old=nxShareClean('travel',local), changes=[], counts={}, same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ let unchanged=0,localOnly=0;
+ function add(group,label,apply,fresh=false){
+  const row=counts[group]??={created:0,edited:0};
+  row[fresh?'created':'edited']++;
+  changes.push({group,label,apply,fresh});
+ }
+ for(const [key,name] of Object.entries({name:'Nom',destination:'Destination',cover:'Couverture'})){
+  if(remote[key]!==old[key] && (remote[key]||key==='name'))
+   add('Voyage',key==='cover'?name:name+' · '+remote[key],t=>t[key]=remote[key]);
+ }
+ if(remote.start!==old.start||remote.end!==old.end)
+  add('Voyage','Dates · '+remote.start+' – '+remote.end,t=>{t.start=remote.start;t.end=remote.end});
+ for(const [day,place] of Object.entries(remote.dayPlaces)){
+  if(place && old.dayPlaces[day]!==place)
+   add('Lieux','Jour '+(Number(day)+1)+' · '+place,t=>t.dayPlaces[day]=place,!old.dayPlaces[day]);
+ }
+ for(const [key,group] of Object.entries(nxTripGroups)){
+  const byId=new Map(old[key].map((x,i)=>[x.id,i])),seen=new Set();
+  for(const item of remote[key]){
+   if(seen.has(item.id))continue;
+   seen.add(item.id);
+   const i=byId.get(item.id), prev=old[key][i];
+   const label=item.title||item.name||item.category||group;
+   if(!prev){add(group,label,t=>t[key].push(item),true);continue}
+   const patch={};
+   for(const [field,value] of Object.entries(item)){
+    if(field==='photos'){
+     const more=value.filter(photo=>!prev.photos.includes(photo));
+     if(more.length)patch.photos=[...nxSarr(local.steps[i].photos),...new Set(more)];
+    }else if(!same(value,prev[field]))patch[field]=value;
+   }
+   if(!Object.keys(patch).length){unchanged++;continue}
+   add(group,label,t=>t[key][i]={...t[key][i],...patch});
+  }
+  localOnly+=old[key].filter(x=>!seen.has(x.id)).length;
+ }
+ function merge(skip=new Set()){
+  const t={...local,dayPlaces:{...local.dayPlaces}};
+  for(const key of Object.keys(nxTripGroups))t[key]=[...nxSarr(local[key])];
+  changes.forEach((c,i)=>{if(!skip.has(i))c.apply(t)});
+  const days=travelDateDays(t.start,t.end);
+  if(t.steps.some(x=>x.day>=days)||Object.keys(t.dayPlaces).some(day=>Number(day)>=days))
+   throw Error('Certaines activités ou localisations seraient hors du séjour. Vérifie les dates et les jours sélectionnés.');
+  return t;
+ }
+ return {counts,changes,unchanged,localOnly,merge};
+}
+function nxTripReview(local,remote){
+ const plan=nxTripChanges(local,remote), snapshot=JSON.stringify(local);
+ const rows=Object.entries(plan.counts).map(([name,n])=>`<tr><th scope="row">${name}</th><td>${n.created||'–'}</td><td>${n.edited||'–'}</td></tr>`).join('');
+ const details=plan.changes.map((c,i)=>c.fresh?'':`<label class="nx-share-check"><input type="checkbox" checked data-update="${i}"><span>${c.group} · ${esc(c.label)}</span></label>`).join('');
+ const dialog=nxShareDialog('Voyage déjà présent',`
+ <h3 style="overflow-wrap:anywhere">${esc(local.name)}</h3>
+ ${rows?`<table class="nx-trip-diff"><thead><tr><th>Rubrique</th><th>Ajouts</th><th>Modifs</th></tr></thead><tbody>${rows}</tbody></table>`:'<p>Aucun ajout ni changement à fusionner.</p>'}
+ <small>${plan.unchanged} élément(s) identique(s) · ${plan.localOnly} élément(s) uniquement sur cet appareil</small>
+ ${details?`<details class="nx-trip-options"><summary>Choisir les modifications</summary><p>Décoche un élément pour garder ta version.</p>${details}</details>`:''}
+ ${rows?`<p>La fusion ajoute les nouveautés et applique les modifications cochées. Les éléments absents du partage restent sur ton appareil.</p><button class="btn primary" data-mode="merge">Fusionner</button>`:''}
+ <button class="btn" data-mode="replace">Remplacer le voyage</button>
+ <button class="btn" data-cancel>Annuler</button>
+ <button class="nx-accent-action btn" onclick="nxShareDownload()">Enregistrer le fichier reçu</button>`);
+ dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
+ for(const button of dialog.querySelectorAll('[data-mode]'))button.onclick=async()=>{
+  if(dialog.dataset.busy)return;
+  const replace=button.dataset.mode==='replace';
+  if(replace&&!confirm('Remplacer tout le voyage par la copie reçue ? Tous les éléments absents du partage seront supprimés, y compris tes ajouts, photos et documents. Cette action est définitive.'))return;
+  dialog.dataset.busy='1';
+  try{
+   const skip=new Set([...dialog.querySelectorAll('[data-update]:not(:checked)')].map(e=>Number(e.dataset.update)));
+   if(!replace&&skip.size===plan.changes.length){dialog.close();return}
+   const result=replace?remote:plan.merge(skip);
+   await nxTravelQueue;
+   if(!dialog.open)return;
+   const all=travelStore(),index=all.findIndex(t=>String(t.id)===remote.id);
+   if(index<0||JSON.stringify(all[index])!==snapshot)throw Error('Le voyage a changé. Ouvre à nouveau le partage.');
+   const next=all.slice();next[index]=result;
+   const write=nxTravelQueue.then(()=>nxTravelWrite(next));
+   nxTravelQueue=write.catch(()=>{});
+   await write;
+   nxTravelCache=next;
+   dialog.close();nxShareCurrent=null;
+   openTool('travel');travelOpen(result.id);toast(replace?'Voyage remplacé':'Voyage fusionné');
+  }catch(e){alert('Import impossible : '+e.message)}
+  finally{delete dialog.dataset.busy}
+ };
+}
