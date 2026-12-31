@@ -2263,3 +2263,11 @@ dialog.nx-picker{margin:auto;width:min(92vw,420px);height:min(76vh,570px);height
 #nsPictureBox>div{flex:1;display:grid;gap:4px}
 #nsPictureBox .btn{font-size:14px;padding:9px 5px}
 #nsPictureBox .ns-picture-remove{background:transparent;color:#e05159;border:none}
+
+/* 2.8.269 — Contacts de voyage en mode clair */
+html[data-theme="light"] .nexo-contact-swipe > .nexo-contact-row {
+  padding-inline: 10px;
+}
+html[data-theme="light"] .nexo-contact-row .nexo-contact-actions {
+  max-width: none;
+}
