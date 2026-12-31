@@ -2348,10 +2348,10 @@ function nxSnowLevel(){
  const value=get('nxSnowLevel',1);
  return [0,1,2].includes(value)?value:1;
 }
-const nxSeasons=['Aucune','Hiver','Fête','Automne'];
+const nxSeasons=['Aucune','Hiver','Fête','Automne','Printemps'];
 function nxSeason(){
  const n=get('nxAmbiance',get('nxWinter',false)?1:0);
- return [1,2,3].includes(n)?n:0;
+ return [1,2,3,4].includes(n)?n:0;
 }
 function nxAmbianceStatus(){
  const n=nxSeason();
@@ -2363,7 +2363,7 @@ function nxAmbianceMenu(){
  return `<details class="gen243-fold nx-ambiance">
  <summary>Ambiances<span aria-live="polite">${nxAmbianceStatus()}</span></summary>
  <fieldset><legend>Ambiance</legend><div>
- ${['Aucune','❄︎ Hiver','🎆 Fête','🍂 Automne'].map((name,i)=>choice('nxAmbiance',i,name,i===active)).join('')}
+ ${['Aucune','❄︎ Hiver','🎆 Fête','🍂 Automne','🦋 Printemps'].map((name,i)=>choice('nxAmbiance',i,name,i===active)).join('')}
  </div></fieldset>
  <fieldset class="nx-intensity" ${active?'':'disabled'}><legend>Intensité</legend><div>
  ${nxSnowLevels.map((v,i)=>choice('nxSnowLevel',i,v.name,i===level)).join('')}
@@ -2392,6 +2392,7 @@ function nxRenderWinter(){
  document.body.appendChild(layer);
  if(season===2){nxStopShow=nxFireworks(layer,level);return}
  if(season===3){nxLeaves(layer,preset);return}
+ if(season===4){nxStopShow=nxSpring(layer,level);return}
  const count=Math.min(100,Math.round(Math.max(28,innerWidth/12)*preset.density));
  const branches=Array.from({length:6},(_,i)=>`<path transform="rotate(${i*60} 12 12)" d="M12 12V2M8.8 5L12 8L15.2 5"/>`).join('');
  const snowflake=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${branches}</svg>`;
@@ -2474,5 +2475,67 @@ function nxFireworks(layer,level){
  motion.addEventListener('change',restart);
  restart();
  return ()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',restart);document.removeEventListener('visibilitychange',restart);motion.removeEventListener('change',restart)};
+}
+
+function nxSpring(layer,level){
+ const colors=[['#54ebff','#1478d2'],['#ffce57','#ee5713'],['#fff9a4','#efad12'],['#bdeeff','#498add'],['#f5cbff','#9951d8']];
+ const total=[2,4,7][level],tau=2*Math.PI;
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const butterflies=Array.from({length:total},(_,i)=>{
+  const el=document.createElement('div'),id='nx-wing-'+i;
+  el.className='nx-butterfly';
+  const [a,b]=colors[i%colors.length];
+  const wing=side=>`<svg class="nx-wing" viewBox="0 0 32 52" aria-hidden="true">
+   <defs><radialGradient id="${id}-${side}" cx="25%" cy="55%" r="70%"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient></defs>
+   <g fill="url(#${id}-${side})" stroke="#262137" stroke-linejoin="round">
+    <path stroke-width="2.6" d="M1 27Q16 18 24 30C30 42 17 51 9 46Q3 45 1 32Z"/>
+    <path stroke-width="3" d="M1 28C3 20 17 3 28 3C32 9 29 23 25 27Q19 33 1 30Z"/>
+    <path fill="none" stroke-width=".85" opacity=".8" d="M1 29Q15 23 28 5M1 29L29 16M2 29L26 25M2 30L23 38M2 30L15 46M2 30L8 44"/>
+   </g>
+   <path d="M27 7v.1M28 12v.1M27 19v.1M25 25v.1M23 37v.1M19 42v.1M13 44v.1" stroke="#fff9dd" stroke-width="2.2" stroke-linecap="round"/>
+  </svg>`;
+  el.innerHTML=wing('l')+wing('r')+`<svg class="nx-butterfly-body" viewBox="0 0 64 52"><path d="M32 21Q30 11 25 9M32 21Q34 11 39 9" fill="none" stroke="#221d2a" stroke-width="1.2"/><ellipse cx="32" cy="30" rx="2.1" ry="12" fill="#221d2a"/><circle cx="32" cy="19" r="2.4" fill="#221d2a"/></svg>`;
+  layer.appendChild(el);
+  const size=i===0?47:26+Math.random()*14;
+  el.style.width=size+'px';
+  return {el,l:el.children[0],r:el.children[1],phase:Math.random()*tau,rate:2.4+Math.random()*1.7,
+   dir:i%2?-1:1,period:13+Math.random()*8,progress:(.22+i*.618)%1,band:(i+.6)/(total+.2)};
+ });
+ let frame,last=0,time=0;
+ function render(){
+  const w=layer.clientWidth,h=layer.clientHeight;
+  butterflies.forEach(({el,l,r,phase,rate,dir,period,progress,band},i)=>{
+   const u=(progress+time/period)%1,theta=tau*u+phase;
+   const x=motion.matches?w*(i%2?.88:.12):-55+(w+110)*(dir===1?u:1-u);
+   const y=h*(.09+.79*band)+(motion.matches?0:Math.min(62,h*.075)*Math.sin(theta*2)+11*Math.sin(theta*5));
+   const bank=motion.matches?-.4:Math.atan2(Math.min(62,h*.075)*2*Math.cos(theta*2)+55*Math.cos(theta*5),(w+110)/tau);
+   const glide=Math.max(0,Math.min(1,(Math.sin(time*1.6+phase)+.65)*2.8));
+   const fold=motion.matches?24:12+glide*(30+29*Math.sin(time*tau*rate+phase));
+   el.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-50%) rotate(${dir*(Math.PI/2+bank)}rad) rotateX(18deg) rotateY(${12*Math.sin(theta)}deg)`;
+   l.style.transform=`scaleX(-1) rotateY(-${fold}deg)`;
+   r.style.transform=`rotateY(-${fold}deg)`;
+  });
+ }
+ function fly(now){
+  if(!layer.isConnected)return;
+  if(now-last>=1000/32){time+=Math.min(60,now-last)/1000;last=now;render()}
+  frame=requestAnimationFrame(fly);
+ }
+ function start(){
+  cancelAnimationFrame(frame);
+  if(document.hidden)return;
+  render();
+  if(!motion.matches)frame=requestAnimationFrame(fly);
+ }
+ motion.addEventListener('change',start);
+ document.addEventListener('visibilitychange',start);
+ window.addEventListener('resize',start);
+ start();
+ return ()=>{
+  cancelAnimationFrame(frame);
+  motion.removeEventListener('change',start);
+  document.removeEventListener('visibilitychange',start);
+  window.removeEventListener('resize',start);
+ };
 }
 nxRenderWinter();

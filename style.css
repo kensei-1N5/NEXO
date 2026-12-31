@@ -2334,3 +2334,9 @@ html[data-theme="light"] #nx-winter{color:#609ddb}
  75%{transform:translate3d(var(--drift),calc(75vh + 54px),0) rotate(240deg) scaleX(.5)}
  100%{transform:translate3d(0,calc(100vh + 72px),0) rotate(325deg)}
 }
+
+/* Printemps */
+.nx-ambiance fieldset:first-of-type>div>button:first-child:nth-last-child(odd){grid-column:1/-1}
+#nx-winter .nx-butterfly{position:absolute;top:0;left:0;aspect-ratio:64/52;transform-style:preserve-3d;will-change:transform}
+#nx-winter .nx-wing{position:absolute;left:50%;top:0;width:50%;height:100%;transform-origin:left center;will-change:transform}
+#nx-winter .nx-butterfly-body{position:absolute;inset:0;transform:translateZ(1px)}
