@@ -56,7 +56,7 @@ function navChoices(){const raw=get('bottomNav',defaultNav);const v=Array.isArra
 function updateFavoriteNavStar(){const hasFavorites=Array.isArray(favorites)&&favorites.length>0;document.querySelectorAll('#nav-favs .nexo-fav-star, .tabs .nexo-fav-star').forEach(star=>star.classList.toggle('has-favorites',hasFavorites))}
 function renderBottomNav(){const target=document.getElementById('custom-nav-slots');if(!target)return;const id=navChoices()[0],d=defs.find(x=>x[0]===id);target.innerHTML=d?`<button type="button" data-shortcut="${id}" onclick="openTool('${id}')"><span class="nav-icon">${nxModuleIcon(d[0],d[1])}</span>${esc(d[2].length>12?d[2].slice(0,10):d[2])}</button>`:'';nav(current)}
 function saveBottomNav(){const a=$('#navChoice1')?.value;if(!a)return toast('Choisis un raccourci');put('bottomNav',[a,navChoices()[1]]);renderBottomNav();closeSettings();toast('Raccourci mis à jour')}
-function nav(which){['home','favs','settings'].forEach(x=>$('#nav-'+x)?.classList.toggle('active',x===which));const shortcut=$('#custom-nav-slots > button');if(shortcut)shortcut.classList.toggle('active',!!which&&which===shortcut.dataset.shortcut)}function cleanup(){if(current==='sport'&&typeof nsInterval!=='undefined'){clearInterval(nsInterval);nsInterval=null;}if(current==='vault')vaultPause();if(current==='password-manager')pmLock();if(current==='sonometer')nxSoundStop();if(current==='level'||current==='compass')nxSensorStop();if(current==='worldclock'||current==='home')nxClockStop();if(current==='chrono'&&chronoRunning){chronoElapsed+=Date.now()-chronoStart;chronoRunning=false}if(current==='timer'&&timerRunning){timerRemaining=Math.max(0,timerEnd-Date.now());timerRunning=false}if(clock)clearInterval(clock);clock=null;if(qrLoop)clearInterval(qrLoop);qrLoop=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}const groups=[{id:'organize',title:'Organisation',icon:'☑',desc:'Tâches, notes et courses',tools:['todo','notes','shopping','loyalty'],tone:'mint'},{id:'garage-group',title:'Mon garage',icon:'🚗',desc:'Véhicules et entretien',tools:['garage-auto','garage-moto','parking'],tone:'orange'},{id:'health',title:'Santé',icon:'♡',desc:'Nutrition et bien-être',tools:['nutrition','recipes','healthcard','lifetimes','mindset'],tone:'lime'},{id:'leisure',title:'Loisirs',icon:'<svg viewBox="0 0 32 32" width="29" height="29" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="m20 12-4 10-4-10 8 0z"/></svg>',desc:'Voyages, moto et sport',tools:['travel','moto','sport'],tone:'cyan'},{id:'math',title:'Calculs & Maths',icon:'🔢',desc:'Calculatrice, pourcentages, conversions',tools:['calc','fx'],tone:'indigo'},{id:'work',title:'Bureautique & Data',icon:'📊',desc:'Excel, Power BI et couleurs',tools:['excel','dax','colors','qrcode'],tone:'teal'},{id:'finance',title:'Finances',icon:'€',desc:'Suivi des dépenses',tools:['expenses','savings','goals'],tone:'rose'},{id:'security',title:'Sécurité',icon:'🔒',desc:'Mots de passe',tools:['password','vault','password-manager'],tone:'purple'},{id:'time',title:'Outils',icon:'🛠️',desc:'Temps, mesures et conversions',tools:['chrono','timer','sonometer','level','convert','worldclock','compass','scanner-pdf'],tone:'yellow'}];
+function nav(which){['home','favs','settings'].forEach(x=>$('#nav-'+x)?.classList.toggle('active',x===which));const shortcut=$('#custom-nav-slots > button');if(shortcut)shortcut.classList.toggle('active',!!which&&which===shortcut.dataset.shortcut)}function cleanup(){nxWheelCleanup?.();if(current==='sport'&&typeof nsInterval!=='undefined'){clearInterval(nsInterval);nsInterval=null;}if(current==='vault')vaultPause();if(current==='password-manager')pmLock();if(current==='sonometer')nxSoundStop();if(current==='level'||current==='compass')nxSensorStop();if(current==='worldclock'||current==='home')nxClockStop();if(current==='chrono'&&chronoRunning){chronoElapsed+=Date.now()-chronoStart;chronoRunning=false}if(current==='timer'&&timerRunning){timerRemaining=Math.max(0,timerEnd-Date.now());timerRunning=false}if(clock)clearInterval(clock);clock=null;if(qrLoop)clearInterval(qrLoop);qrLoop=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}const groups=[{id:'organize',title:'Organisation',icon:'☑',desc:'Tâches, notes et courses',tools:['todo','notes','shopping','loyalty'],tone:'mint'},{id:'garage-group',title:'Mon garage',icon:'🚗',desc:'Véhicules et entretien',tools:['garage-auto','garage-moto','parking'],tone:'orange'},{id:'health',title:'Santé',icon:'♡',desc:'Nutrition et bien-être',tools:['nutrition','recipes','healthcard','lifetimes','mindset'],tone:'lime'},{id:'leisure',title:'Loisirs',icon:'<svg viewBox="0 0 32 32" width="29" height="29" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="m20 12-4 10-4-10 8 0z"/></svg>',desc:'Voyages, moto et sport',tools:['travel','moto','sport'],tone:'cyan'},{id:'math',title:'Calculs & Maths',icon:'🔢',desc:'Calculatrice, pourcentages, conversions',tools:['calc','fx'],tone:'indigo'},{id:'work',title:'Bureautique & Data',icon:'📊',desc:'Excel, Power BI et couleurs',tools:['excel','dax','colors','qrcode'],tone:'teal'},{id:'finance',title:'Finances',icon:'€',desc:'Suivi des dépenses',tools:['expenses','savings','goals'],tone:'rose'},{id:'security',title:'Sécurité',icon:'🔒',desc:'Mots de passe',tools:['password','vault','password-manager'],tone:'purple'},{id:'time',title:'Outils',icon:'🛠️',desc:'Temps, mesures et conversions',tools:['chrono','timer','sonometer','level','convert','worldclock','compass','scanner-pdf'],tone:'yellow'}];
 // L'ordre des catégories est indépendant des données de chaque module.
 function customModuleGroups(){const v=get('customModuleGroups',[]);return Array.isArray(v)?v.filter(g=>g&&typeof g.id==='string'&&typeof g.title==='string'):[]}
 function allModuleGroups(){const icons=get('moduleCategoryIcons',{});return [...groups,...customModuleGroups()].map(g=>({...g,icon:g.id==='garage-group'&&nxIconMode('garage')!=='original'?nxModuleIcon('garage',g.icon):Object.prototype.hasOwnProperty.call(icons,g.id)?icons[g.id]:g.icon}))}
@@ -174,7 +174,151 @@ function moveModuleCategory(id,direction){const ordered=orderedGroups(),i=ordere
 let collapsedGroups=get('collapsedGroups',[]);
 function home(fav=false){return gen2Modules(fav)}
 let gen2ModuleFavoritesOnly=false;
-function gen2Modules(fav=false){gen2ModuleFavoritesOnly=!!fav;updateFavoriteNavStar();cleanup();current='home';nav('favs');setHead('Modules','Tous tes outils au même endroit');app.innerHTML=`<div class="home-search"><input class="search" id="search" type="search" placeholder="Rechercher un outil…" aria-label="Rechercher un outil"><button type="button" class="home-search-button" aria-label="Lancer la recherche" onclick="document.getElementById('search').focus();drawTiles(gen2ModuleFavoritesOnly)"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="10.7" cy="10.7" r="6.6"/><path d="m16 16 5 5"/></svg></button></div><div class="tabs" style="margin-top:14px"><button class="${!fav?'active':''}" onclick="gen2Modules(false)">Tous</button><button class="${fav?'active':''}" onclick="gen2Modules(true)"><span class="nexo-fav-star ${favorites.length?'has-favorites':''}">★</span> Favoris</button></div><div id="tiles" class="category-list"></div>`;$('#search').oninput=()=>drawTiles(fav);drawTiles(fav)}
+let nxWheelCleanup=null;
+function gen2Modules(fav=false){
+ cleanup();current='home';nav('favs');setHead('Modules');window.scrollTo(0,0);
+ gen2ModuleFavoritesOnly=!!fav;
+ const categories=orderedGroups().map(g=>({...g,items:toolsForGroup(g).map(id=>defs.find(d=>d[0]===id)).filter(Boolean)})).filter(g=>g.items.length);
+ const savedCategory=get('nxWheelCategory','');
+ const n=categories.length,slots=Math.min(9,n)||1,step=2*Math.PI/slots;
+ const mod=i=>((i%n)+n)%n;
+ let pos=Math.max(0,categories.findIndex(g=>g.id===savedCategory)),selected=-1,drag=null,frame=0;
+ const star='<svg width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="m12 2 3 6.4 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 7-1Z"/></svg>';
+ app.innerHTML=`<section class="mw">
+ <label class="mw-search"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="search" placeholder="Rechercher un outil" aria-label="Rechercher un outil"></label>
+ <div class="mw-wheel" role="group" aria-label="Catégories, fais tourner la roue ou touche une icône">
+ <div class="mw-ring"></div>
+ <svg class="mw-motion" viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width=".45">
+ <path d="M2 63Q-1 50 4 37M1.5 39L4 37L4.6 40M98 37Q101 50 96 63M95.4 60L96 63L98.5 61"/>
+ </svg>
+ <div class="mw-hub"><button aria-label="Catégorie précédente">‹</button><div aria-live="polite"><strong></strong><small></small></div><button aria-label="Catégorie suivante">›</button></div>
+ </div>
+ <div class="mw-filter" hidden><strong></strong><button>Retour à la roue</button></div>
+ <div class="mw-list" id="tiles"></div></section>`;
+ const root=app.querySelector('.mw'),wheel=root.querySelector('.mw-wheel'),hub=root.querySelector('.mw-hub'),list=root.querySelector('.mw-list'),search=root.querySelector('input'),filter=root.querySelector('.mw-filter');
+ const favBtn=document.createElement('button');
+ favBtn.className='mw-favs';favBtn.innerHTML=star;favBtn.setAttribute('aria-label','Afficher les favoris');
+ document.querySelector('.header-top').appendChild(favBtn);
+ const colors=['#5cdcb3','#ffa85d','#ff7585','#50d3ef','#78adff','#b18afa','#ff83b7','#c7a2ff','#ffce50'];
+ const buttons=categories.map((g,i)=>{
+  const b=document.createElement('button');b.className='mw-unit';b.setAttribute('aria-label',g.title);
+  b.style.setProperty('--tone',colors[i%colors.length]);b.innerHTML=g.icon||'📁';
+  b.onclick=()=>{if(performance.now()>=suppress)go(Number(b.dataset.target))};
+  wheel.appendChild(b);return b;
+ });
+ const normalize=s=>s.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+ function results(reset=true){
+  const q=normalize(search.value),only=gen2ModuleFavoritesOnly;
+  const filtered=!!q||only||!n;
+  wheel.hidden=filtered;filter.hidden=!filtered;
+  filter.querySelector('strong').textContent=only?'Mes favoris':q?'Résultats':'Modules';
+  filter.querySelector('button').hidden=!n;
+  favBtn.setAttribute('aria-pressed',String(only));
+  favBtn.setAttribute('aria-label',only?'Quitter les favoris':'Afficher les favoris');
+  const items=filtered?categories.flatMap(g=>g.items.filter(d=>(!only||favorites.includes(d[0]))&&normalize([d[2],d[3],g.title].join(' ')).includes(q))):categories[selected].items;
+  const scroll=reset?0:list.scrollTop;
+  list.innerHTML=items.map(d=>{
+   const on=favorites.includes(d[0]);
+   return `<div class="mw-row"><button class="mw-open" data-tool="${esc(d[0])}"><span aria-hidden="true">${nxModuleIcon(d[0],d[1])}</span>${esc(d[2])}</button><button class="mw-star" data-fav="${esc(d[0])}" aria-label="Favori · ${esc(d[2])}" aria-pressed="${on}">${star}</button></div>`;
+  }).join('')||`<p>${q?'Aucun outil trouvé.':only?'Touche l’étoile d’un module pour l’ajouter ici.':'Aucun module actif.'}</p>`;
+  list.scrollTop=scroll;
+ }
+ function paint(value,haptic=true){
+  pos=value;if(!n)return;
+  const nearest=Math.round(pos),index=mod(nearest);
+  buttons.forEach((b,i)=>{
+   let delta=mod(i-nearest);if(delta>n/2)delta-=n;
+   const offset=delta+nearest-pos;
+   b.hidden=n>slots&&Math.abs(delta)>4;
+   if(b.hidden)return;
+   b.dataset.target=nearest+delta;
+   const a=offset*step;
+   b.style.left=(50+39*Math.sin(a))+'%';b.style.top=(50-39*Math.cos(a))+'%';
+   b.setAttribute('aria-pressed',String(index===i));
+   b.style.opacity=n>slots?String(Math.min(1,(4.5-Math.abs(offset))*3)):'1';
+  });
+  if(index===selected)return;
+  selected=index;const group=categories[index];
+  hub.querySelector('strong').textContent=group.title;
+  hub.querySelector('small').textContent=group.items.length+' module'+(group.items.length>1?'s':'');
+  if(haptic&&typeof navigator.vibrate==='function'){try{navigator.vibrate(8)}catch{}}
+  results();
+ }
+ let suppress=0;
+ function stop(){cancelAnimationFrame(frame);frame=0}
+ function remember(){if(n)put('nxWheelCategory',categories[selected].id)}
+ function go(target){
+  if(!n)return;
+  stop();const start=pos,t0=performance.now(),duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.min(450,165+75*Math.abs(target-start));
+  function tick(now){
+   if(!root.isConnected)return;
+   const f=duration?Math.min(1,Math.max(0,(now-t0)/duration)):1;
+   paint(start+(target-start)*(1-(1-f)**3));
+   if(f<1)frame=requestAnimationFrame(tick);else{frame=0;remember()}
+  }
+  tick(t0);
+ }
+ hub.firstElementChild.onclick=()=>go(Math.round(pos)-1);
+ hub.lastElementChild.onclick=()=>go(Math.round(pos)+1);
+ wheel.onkeydown=e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();go(Math.round(pos)+(e.key==='ArrowRight'?1:-1))}
+ };
+ wheel.onpointerdown=e=>{
+  if(n<2||drag||!e.isPrimary||e.button!==0||hub.contains(e.target))return;
+  const r=wheel.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  if(Math.hypot(e.clientX-cx,e.clientY-cy)<r.width*.23)return;
+  stop();suppress=0;
+  drag={id:e.pointerId,cx,cy,x:e.clientX,y:e.clientY,a:Math.atan2(e.clientY-cy,e.clientX-cx),start:Math.round(pos),time:e.timeStamp,v:0,moved:false};
+ };
+ wheel.onpointermove=e=>{
+  const d=drag;if(!d||e.pointerId!==d.id)return;
+  if(!d.moved){
+   if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;
+   d.moved=true;wheel.setPointerCapture(d.id);wheel.classList.add('dragging');
+  }
+  if(Math.hypot(e.clientX-d.cx,e.clientY-d.cy)<28)return;
+  const a=Math.atan2(e.clientY-d.cy,e.clientX-d.cx);
+  const change=-Math.atan2(Math.sin(a-d.a),Math.cos(a-d.a))/step;
+  d.v=.45*d.v+.55*change/Math.max(8,e.timeStamp-d.time);
+  d.time=e.timeStamp;d.a=a;paint(pos+change);
+ };
+ function end(e){
+  const d=drag;if(!d||e.pointerId!==d.id)return;
+  drag=null;wheel.classList.remove('dragging');
+  if(!d.moved){paint(Math.round(pos),false);return}
+  suppress=performance.now()+240;
+  const inertia=e.timeStamp-d.time<80&&!matchMedia('(prefers-reduced-motion: reduce)').matches?Math.max(-1.4,Math.min(1.4,d.v*75)):0;
+  go(e.type==='pointerup'?Math.round(pos+inertia):d.start);
+ }
+ wheel.onpointerup=wheel.onpointercancel=wheel.onlostpointercapture=end;
+ function changeView(only){
+  stop();drag=null;wheel.classList.remove('dragging');paint(Math.round(pos),false);
+  gen2ModuleFavoritesOnly=only;results();measure();
+ }
+ favBtn.onclick=()=>{search.value='';changeView(!gen2ModuleFavoritesOnly)};
+ filter.querySelector('button').onclick=()=>{search.value='';changeView(false)};
+ search.oninput=()=>changeView(gen2ModuleFavoritesOnly);
+ search.onkeydown=e=>{if(e.key==='Enter')search.blur()};
+ list.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tool){remember();openTool(b.dataset.tool);return}
+  const id=b.dataset.fav;
+  favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];
+  put('favorites',favorites);updateFavoriteNavStar();results(false);
+ };
+ const header=document.querySelector('body>header'),bar=document.querySelector('body>nav'),vv=window.visualViewport;
+ function measure(){
+  if(!root.isConnected)return;
+  const top=header.getBoundingClientRect().bottom+10;
+  const bottom=Math.min(bar.getBoundingClientRect().top||innerHeight,vv?vv.height+vv.offsetTop:innerHeight);
+  root.style.top=top+'px';root.style.height=Math.max(145,bottom-top-10)+'px';
+ }
+ const observer=new ResizeObserver(measure);observer.observe(header);observer.observe(bar);
+ vv?.addEventListener('resize',measure);window.addEventListener('resize',measure);
+ nxWheelCleanup=()=>{stop();observer.disconnect();vv?.removeEventListener('resize',measure);window.removeEventListener('resize',measure);favBtn.remove();nxWheelCleanup=null};
+ paint(pos,false);if(!n)results();measure();
+}
+
 
 /* NEXO GEN 2.2 — configurable offline dashboard. All values sourced from existing local modules. */
 const gen2Widgets=[
