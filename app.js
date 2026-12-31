@@ -90,25 +90,7 @@ const NX_ICON_PROPOSALS={"sport": ["dumbbell", "💪", "⚡"], "mindset": ["brai
 function nxVectorIcon(name){return NX_VECTOR_PATHS[name]?`<svg class="nx-vector-icon" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NX_VECTOR_PATHS[name]}</svg>`:''}
 function nxIconStyle(){return get('nxIconStyle','mixed')}
 function nxIconMode(id){const mode=nxIconStyle();return mode==='mixed'?(get('nxModuleIconModes',{})[id]||'original'):mode}
-function nxPiggyBank(){
- return `<svg viewBox="0 0 48 48" width="26" height="26" style="display:inline-block;vertical-align:middle" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
- <circle cx="21" cy="8" r="6.6" fill="#ffcd43" stroke="#c78210" stroke-width="1.8"/>
- <path d="M20 5.3q-2 .8-2 2.8" stroke="#fff4b6" stroke-width="2.4"/>
- <path d="M8 26C1 26 1 19 5 20s1 6-3 3" stroke="#dc6885" stroke-width="2.5"/>
- <path d="M7 28C7 17 18 13 30 17Q34 12 39 13L38 21L41 25H45V34H40L36 38L35 44H29L28 40Q23 41 18 40L17 44H11L10 37Q7 34 7 28Z" fill="#ff9cb2" stroke="#c34e72" stroke-width="2"/>
- <path d="M11 31Q21 39 36 34L34 37Q22 42 13 36Z" fill="#ee7898"/>
- <path d="M13 24L16 21" stroke="#ffdce3" stroke-width="3"/>
- <path d="M18 20H26" stroke="#862d50" stroke-width="2.8"/>
- <path d="M32 19L36 16L35 22Z" fill="#df6082"/>
- <circle cx="34" cy="26" r="2.2" fill="#422038"/>
- <path d="M42 28V31" stroke="#ba4263" stroke-width="2"/>
- </svg>`;
-}
-function nxModuleIcon(id,original){
- const icon=nxModuleIconValue(id,original);
- return id==='savings' && ['🐷','🐖','◈'].includes(icon)?nxPiggyBank():icon;
-}
-function nxModuleIconValue(id,original){const old=get('nxModuleIcons',{})[id],p=NX_ICON_PROPOSALS[id],mode=nxIconMode(id);if(mode==='vector'&&p)return nxVectorIcon(get('nxModuleVectors',{})[id]||p[0])||nxVectorIcon(p[0]);if(mode==='emoji'&&p)return typeof old==='string'&&!old.includes('<')?esc(old):p[1];return typeof old==='string'?old:original}
+function nxModuleIcon(id,original){const old=get('nxModuleIcons',{})[id],p=NX_ICON_PROPOSALS[id],mode=nxIconMode(id);if(mode==='vector'&&p)return nxVectorIcon(get('nxModuleVectors',{})[id]||p[0])||nxVectorIcon(p[0]);if(mode==='emoji'&&p)return typeof old==='string'&&!old.includes('<')?esc(old):p[1];return typeof old==='string'?old:original}
 
 function nxClosePicker(){document.getElementById('nx-emoji-overlay')?.remove()}
 function nxChooseEmoji(kind,id){
@@ -293,7 +275,7 @@ function gen2Customize(){
  const selected=gen2Config(),shortcuts=gen2Shortcuts();
  app.innerHTML=`<div class="gen2-settings"><div class="bar"><button onclick="gen2Home()">← Accueil</button></div>
  <div class="card stack"><h2>Personnaliser la vue d’ensemble</h2><p class="muted">Coche les modules à afficher sur l’accueil. Fais glisser la poignée ⠿ à gauche pour changer leur ordre, puis enregistre tes modifications.</p>
- <details class="gen243-fold" id="gen243-overview" open><summary>Vue d’ensemble <span>Afficher / réduire</span></summary><div id="gen2-config-list">${gen2Widgets.map(w=>`<div class="gen2-setting-row" data-id="${w[0]}"><button type="button" class="world-grip" aria-label="Déplacer ${esc(w[1])}" aria-keyshortcuts="ArrowUp ArrowDown"><span aria-hidden="true">⠿</span></button><label><input type="checkbox" ${selected.includes(w[0])?'checked':''}> <span class="gen2-config-label"><span class="gen2-config-icon" aria-hidden="true">${w[0]==='savings'?nxModuleIcon(w[0],w[2]):w[2]}</span><span class="gen2-config-name">${esc(w[1])}</span></span></label></div>`).join('')}</div>
+ <details class="gen243-fold" id="gen243-overview" open><summary>Vue d’ensemble <span>Afficher / réduire</span></summary><div id="gen2-config-list">${gen2Widgets.map(w=>`<div class="gen2-setting-row" data-id="${w[0]}"><button type="button" class="world-grip" aria-label="Déplacer ${esc(w[1])}" aria-keyshortcuts="ArrowUp ArrowDown"><span aria-hidden="true">⠿</span></button><label><input type="checkbox" ${selected.includes(w[0])?'checked':''}> <span class="gen2-config-label"><span class="gen2-config-icon" aria-hidden="true">${w[2]}</span><span class="gen2-config-name">${esc(w[1])}</span></span></label></div>`).join('')}</div>
  </details>
  <div class="gen243-privacy"><label class="gen2-switch"><input id="gen2-saving-private" type="checkbox" ${!gen2VisibleSavings()?'checked':''}> Masquer le montant d’épargne par défaut</label>
  <label class="gen2-switch"><input id="gen2-expenses-private" type="checkbox" ${!gen2VisibleExpenses()?'checked':''}> Masquer le montant des dépenses par défaut</label>
