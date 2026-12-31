@@ -246,13 +246,18 @@ function gen26UpcomingTrip(){
  </button>`;
 }
 async function gen26OpenTrip(id){openTool('travel');await nxTravelStartup;await nxTravelQueue;if(travelStore().some(t=>String(t.id)===String(id))){travelOpen(id);window.scrollTo(0,0)}}
+function gen2GreetingPhoto(){
+ const photo=get('nxProfileImage','');
+ if(typeof photo!=='string'||!/^data:image\/(?:jpeg|png|webp|gif);base64,/i.test(photo))return '';
+ return `<img class="gen2-profile-photo" src="${esc(photo)}" alt="" onerror="this.remove()">`;
+}
 function gen2Home(){
  window.scrollTo({top:0,left:0,behavior:"instant"});
  updateFavoriteNavStar();cleanup();current='home';nav('home');
  setHead('NEXO','');const items=gen2Config(),today=new Date();
  const day=today.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
  app.innerHTML=`<div class="gen2-shell">
- <header class="gen2-hero"><div><span class="gen2-eyebrow">${esc(day)}</span><h2>Bonjour${get('firstName','').trim()?' '+esc(get('firstName','').trim()):''},</h2><p>Ton espace personnel, en un coup d’œil.</p></div></header>
+ <header class="gen2-hero"><div><span class="gen2-eyebrow">${esc(day)}</span><h2>Bonjour${get('firstName','').trim()?' '+esc(get('firstName','').trim()):''},</h2><p>Ton espace personnel, en un coup d’œil.</p></div>${gen2GreetingPhoto()}</header>
  
  <section class="gen2-section"><div class="gen2-section-heading"><h3>Vue d’ensemble</h3><button onclick="gen2Customize()">✎ Modifier</button></div>
  ${items.length?`<div class="gen2-grid">${items.map(gen2Card).join('')}</div>`:'<div class="gen2-empty">Aucun indicateur sélectionné. Utilise « Modifier » pour en ajouter.</div>'}</section>

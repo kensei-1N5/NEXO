@@ -2279,3 +2279,12 @@ html[data-theme="light"] .nexo-contact-row .nexo-contact-actions {
 .nx-trip-options summary{font-weight:600;cursor:pointer;padding:6px 0}
 .nx-trip-options p{font-size:.87rem;padding:6px 0}
 .nx-trip-options input{flex:none}
+
+/* Accueil • photo facultative du profil */
+.gen2-hero:has(> .gen2-profile-photo){padding-block:16px}
+.gen2-hero:has(> .gen2-profile-photo) > div{min-width:0;overflow-wrap:anywhere}
+.gen2-hero > .gen2-profile-photo{
+  width:clamp(56px,calc(30vw - 39px),92px);
+  height:auto;aspect-ratio:1;flex:none;align-self:center;
+  display:block;border-radius:50%;object-fit:cover;object-position:center;
+}
