@@ -2301,3 +2301,36 @@ html[data-theme="light"] .nexo-contact-row .nexo-contact-actions {
  z-index:5;background:var(--nx-field);border-radius:12px;
  box-shadow:0 8px 26px #142b4933;border-color:var(--nx-link)
 }
+
+/* Hiver */
+.nx-ambiance{color:var(--nx-ink);border-color:var(--nx-edge)}
+.nx-ambiance fieldset{border:0;min-width:0;margin:12px 0 16px;padding:0}
+.nx-ambiance legend{font-size:13px;font-weight:600;margin-bottom:8px;padding:0}
+.nx-ambiance fieldset>div{display:flex;gap:5px}
+.nx-ambiance fieldset button{flex:1;min-width:0;padding:8px 2px;min-height:44px;background:var(--nx-field);color:inherit;border:1px solid var(--nx-edge);border-radius:11px;font-size:13px;font-weight:600}
+.nx-ambiance fieldset button[aria-pressed=true]{border-color:var(--nx-link);color:var(--nx-link);box-shadow:inset 0 0 0 1px var(--nx-link)}
+.nx-ambiance fieldset:disabled{opacity:.5}
+#nx-winter,#nx-winter *{pointer-events:none!important;user-select:none;-webkit-user-select:none}
+#nx-winter{position:fixed;inset:0;overflow:hidden;z-index:110001;color:#e3f6ff;contain:strict}
+html[data-theme="light"] #nx-winter{color:#609ddb}
+#nx-winter i{position:absolute;top:-24px;aspect-ratio:1;animation:nx-snowfall linear infinite}
+#nx-winter i:empty{border-radius:50%;background:currentColor}
+#nx-winter svg{display:block;width:100%;height:100%}
+@keyframes nx-snowfall{
+ 0%{transform:translate3d(0,0,0) rotate(0)}
+ 25%{transform:translate3d(var(--drift),calc(25vh + 12px),0) rotate(60deg)}
+ 50%{transform:translate3d(0,calc(50vh + 24px),0) rotate(120deg)}
+ 75%{transform:translate3d(var(--drift),calc(75vh + 36px),0) rotate(180deg)}
+ 100%{transform:translate3d(0,calc(100vh + 48px),0) rotate(240deg)}
+}
+@media(prefers-reduced-motion:reduce){#nx-winter i{animation-play-state:paused}}
+.nx-ambiance fieldset:first-of-type>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#nx-winter canvas{display:block;width:100%;height:100%}
+#nx-winter i.nx-leaf{top:-36px;animation-name:nx-leaf-fall}
+@keyframes nx-leaf-fall{
+ 0%{transform:translate3d(0,0,0) rotate(-35deg)}
+ 25%{transform:translate3d(var(--drift),calc(25vh + 18px),0) rotate(65deg) scaleX(.65)}
+ 50%{transform:translate3d(0,calc(50vh + 36px),0) rotate(155deg)}
+ 75%{transform:translate3d(var(--drift),calc(75vh + 54px),0) rotate(240deg) scaleX(.5)}
+ 100%{transform:translate3d(0,calc(100vh + 72px),0) rotate(325deg)}
+}
