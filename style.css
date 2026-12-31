@@ -2355,7 +2355,7 @@ html[data-theme=dark] .mw{--surface:#142235;--rim:#293d55}
 .mw-search:focus-within{border-color:var(--nx-link)}
 .mw .mw-search input{flex:1;min-width:0;height:42px;padding:0!important;margin:0;font:inherit;font-size:16px;background:transparent!important;color:var(--nx-ink)!important;border:0!important;outline:none;box-shadow:none!important}
 .mw-search input::placeholder{color:var(--nx-secondary)}
-.mw-wheel{width:min(92%,365px,55vh);width:min(92cqw,365px,calc(100cqh - 338px));min-width:min(238px,88%);aspect-ratio:1;align-self:center;flex:none;position:relative;margin:10px 0 0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;container-type:inline-size}
+.mw-wheel{width:min(100%,438px,66vh);width:min(100cqw,438px,calc(120cqh - 405.6px));min-width:min(285.6px,100%);aspect-ratio:1;align-self:center;flex:none;position:relative;margin:10px 0 0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;container-type:inline-size}
 .mw-ring{position:absolute;inset:11%;border:3px solid var(--nx-control);border-radius:50%;background:radial-gradient(circle at 50% 0%,#009ff21a,transparent 65%);box-shadow:inset 0 1px 5px #5984af20}
 .mw .mw-unit{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:20%;aspect-ratio:1;border:1px solid var(--nx-control);border-radius:50%;background:linear-gradient(145deg,#97c6ff20,transparent),var(--surface);box-shadow:0 4px 10px #02132a1f;color:var(--tone);font-size:clamp(21px,9cqw,34px);line-height:1;transition:background-color .15s,box-shadow .15s;cursor:grab}
 .mw .mw-unit svg{width:55%;height:auto;max-height:70%}
@@ -2381,7 +2381,7 @@ html[data-theme=dark] .mw{--surface:#142235;--rim:#293d55}
  .mw-wheel:not([hidden])~.mw-list{margin-left:46%}
 }
 @container (height < 395px) and (width <= 440px){
- .mw-wheel{width:min(75cqw,100cqh - 138px);min-width:150px}
+ .mw-wheel{width:min(90cqw,120cqh - 165.6px);min-width:180px}
 }
 @media(prefers-reduced-motion:reduce){.mw .mw-unit{transition:none}}
 .mw-wheel.dragging .mw-unit{cursor:grabbing}
@@ -2403,4 +2403,12 @@ html[data-theme=dark] .mw{--surface:#142235;--rim:#293d55}
 .mw-list[data-layout=grid] .mw-star svg{width:20px}
 @container (height < 395px) and (width > 440px){
  .mw-wheel:not([hidden])~.mw-list{flex:0 1 auto;overflow-y:auto;display:block}
+}
+
+/* 2.8.280 — roue agrandie, liste compacte sur écran court */
+.mw{gap:6px}
+.mw-wheel{margin-top:4px}
+@container (height >= 395px) and (height < 665px){
+ .mw-list[data-layout=rows] .mw-row{min-height:44px}
+ .mw-list[data-layout=grid] .mw-row{min-height:54px}
 }
