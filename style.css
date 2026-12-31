@@ -2288,3 +2288,16 @@ html[data-theme="light"] .nexo-contact-row .nexo-contact-actions {
   height:auto;aspect-ratio:1;flex:none;align-self:center;
   display:block;border-radius:50%;object-fit:cover;object-position:center;
 }
+
+/* Vue d’ensemble — même espacement de tri que les catégories */
+#gen2-config-list{display:flex;flex-direction:column;gap:10px}
+#gen2-config-list .gen2-setting-row{position:relative;padding:0;gap:4px;min-height:44px}
+#gen2-config-list .world-grip{
+ display:grid;place-items:center;flex:0 0 44px;height:44px;padding:0;border:0;
+ background:transparent;touch-action:none;cursor:grab;
+ user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
+}
+#gen2-config-list .gen2-setting-row.moving{
+ z-index:5;background:var(--nx-field);border-radius:12px;
+ box-shadow:0 8px 26px #142b4933;border-color:var(--nx-link)
+}

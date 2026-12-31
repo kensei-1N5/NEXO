@@ -274,8 +274,8 @@ function gen2Shortcuts(){const a=get('gen2Shortcuts',gen2DefaultShortcuts.slice(
 function gen2Customize(){
  const selected=gen2Config(),shortcuts=gen2Shortcuts();
  app.innerHTML=`<div class="gen2-settings"><div class="bar"><button onclick="gen2Home()">← Accueil</button></div>
- <div class="card stack"><h2>Personnaliser la vue d’ensemble</h2><p class="muted">Coche les modules à afficher sur l’accueil, décoche ceux à masquer et change leur ordre avec les flèches. Les préférences restent sur cet appareil.</p>
- <details class="gen243-fold" id="gen243-overview" open><summary>Vue d’ensemble <span>Afficher / réduire</span></summary><div id="gen2-config-list">${gen2Widgets.map(w=>`<div class="gen2-setting-row" data-id="${w[0]}"><label><input type="checkbox" ${selected.includes(w[0])?'checked':''}> <span class="gen2-config-label"><span class="gen2-config-icon" aria-hidden="true">${w[2]}</span><span class="gen2-config-name">${esc(w[1])}</span></span></label><span class="gen2-reorder"><button type="button" onclick="gen2Move('${w[0]}',-1)" aria-label="Monter ${esc(w[1])}">↑</button><button type="button" onclick="gen2Move('${w[0]}',1)" aria-label="Descendre ${esc(w[1])}">↓</button></span></div>`).join('')}</div>
+ <div class="card stack"><h2>Personnaliser la vue d’ensemble</h2><p class="muted">Coche les modules à afficher sur l’accueil. Fais glisser la poignée ⠿ à gauche pour changer leur ordre, puis enregistre tes modifications.</p>
+ <details class="gen243-fold" id="gen243-overview" open><summary>Vue d’ensemble <span>Afficher / réduire</span></summary><div id="gen2-config-list">${gen2Widgets.map(w=>`<div class="gen2-setting-row" data-id="${w[0]}"><button type="button" class="world-grip" aria-label="Déplacer ${esc(w[1])}" aria-keyshortcuts="ArrowUp ArrowDown"><span aria-hidden="true">⠿</span></button><label><input type="checkbox" ${selected.includes(w[0])?'checked':''}> <span class="gen2-config-label"><span class="gen2-config-icon" aria-hidden="true">${w[2]}</span><span class="gen2-config-name">${esc(w[1])}</span></span></label></div>`).join('')}</div>
  </details>
  <div class="gen243-privacy"><label class="gen2-switch"><input id="gen2-saving-private" type="checkbox" ${!gen2VisibleSavings()?'checked':''}> Masquer le montant d’épargne par défaut</label>
  <label class="gen2-switch"><input id="gen2-expenses-private" type="checkbox" ${!gen2VisibleExpenses()?'checked':''}> Masquer le montant des dépenses par défaut</label>
@@ -286,9 +286,14 @@ function gen2Customize(){
  overviewFold.open=get('gen243OverviewOpen',true)!==false;shortcutFold.open=get('gen243ShortcutsOpen',false)===true;
  overviewFold.addEventListener('toggle',()=>put('gen243OverviewOpen',overviewFold.open));shortcutFold.addEventListener('toggle',()=>put('gen243ShortcutsOpen',shortcutFold.open));
  const list=$('#gen2-config-list');const rows=[...list.children];const ordered=[...selected,...gen2Widgets.map(w=>w[0]).filter(id=>!selected.includes(id))];ordered.forEach(id=>{const row=rows.find(r=>r.dataset.id===id);if(row)list.appendChild(row)});
+ nxBindRowDrag(list,gen2ReorderWidget);
  window.scrollTo({top:0,left:0,behavior:'instant'});requestAnimationFrame(()=>window.scrollTo(0,0));
 }
-function gen2Move(id,delta){const list=$('#gen2-config-list'),row=[...list.children].find(x=>x.dataset.id===id);if(!row)return;const sibling=delta<0?row.previousElementSibling:row.nextElementSibling;if(!sibling)return;list.insertBefore(row,delta<0?sibling:sibling.nextSibling)}
+function gen2ReorderWidget(row,index){
+ const list=row.parentElement,items=[...list.children],from=items.indexOf(row);
+ if(from<0||index<0||index>=items.length||from===index)return;
+ list.insertBefore(row,index<from?items[index]:items[index].nextElementSibling);
+}
 function gen2SaveConfig(){
  const rows=[...document.querySelectorAll('#gen2-config-list .gen2-setting-row')],ids=rows.filter(r=>r.querySelector('input').checked).map(r=>r.dataset.id);
  const shortcuts=[0,1,2,3].map(i=>$('#gen2-shortcut-'+i).value);if(new Set(shortcuts).size!==4)return toast('Choisis quatre raccourcis différents');
