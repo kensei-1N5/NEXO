@@ -188,10 +188,7 @@ function gen2Modules(fav=false){
  <label class="mw-search"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="search" placeholder="Rechercher un outil" aria-label="Rechercher un outil"></label>
  <div class="mw-wheel" role="group" aria-label="Catégories, fais tourner la roue ou touche une icône">
  <div class="mw-ring"></div>
- <svg class="mw-motion" viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width=".45">
- <path d="M2 63Q-1 50 4 37M1.5 39L4 37L4.6 40M98 37Q101 50 96 63M95.4 60L96 63L98.5 61"/>
- </svg>
- <div class="mw-hub"><button aria-label="Catégorie précédente">‹</button><div aria-live="polite"><strong></strong><small></small></div><button aria-label="Catégorie suivante">›</button></div>
+ <div class="mw-hub"><div aria-live="polite"><strong></strong><small></small></div></div>
  </div>
  <div class="mw-filter" hidden><strong></strong><button>Retour à la roue</button></div>
  <div class="mw-list" id="tiles"></div></section>`;
@@ -203,7 +200,7 @@ function gen2Modules(fav=false){
  const buttons=categories.map((g,i)=>{
   const b=document.createElement('button');b.className='mw-unit';b.setAttribute('aria-label',g.title);
   b.style.setProperty('--tone',colors[i%colors.length]);b.innerHTML=g.icon||'📁';
-  b.onclick=()=>{if(performance.now()>=suppress)go(Number(b.dataset.target))};
+  b.onclick=()=>{if(!drag&&performance.now()>=suppress)go(Number(b.dataset.target))};
   wheel.appendChild(b);return b;
  });
  const normalize=s=>s.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
@@ -216,12 +213,14 @@ function gen2Modules(fav=false){
   favBtn.setAttribute('aria-pressed',String(only));
   favBtn.setAttribute('aria-label',only?'Quitter les favoris':'Afficher les favoris');
   const items=filtered?categories.flatMap(g=>g.items.filter(d=>(!only||favorites.includes(d[0]))&&normalize([d[2],d[3],g.title].join(' ')).includes(q))):categories[selected].items;
+  list.dataset.layout=!filtered&&items.length>5?'grid':'rows';
   const scroll=reset?0:list.scrollTop;
   list.innerHTML=items.map(d=>{
    const on=favorites.includes(d[0]);
    return `<div class="mw-row"><button class="mw-open" data-tool="${esc(d[0])}"><span aria-hidden="true">${nxModuleIcon(d[0],d[1])}</span>${esc(d[2])}</button><button class="mw-star" data-fav="${esc(d[0])}" aria-label="Favori · ${esc(d[2])}" aria-pressed="${on}">${star}</button></div>`;
   }).join('')||`<p>${q?'Aucun outil trouvé.':only?'Touche l’étoile d’un module pour l’ajouter ici.':'Aucun module actif.'}</p>`;
   list.scrollTop=scroll;
+  if(reset&&!drag)root.scrollTop=0;
  }
  function paint(value,haptic=true){
   pos=value;if(!n)return;
@@ -258,8 +257,6 @@ function gen2Modules(fav=false){
   }
   tick(t0);
  }
- hub.firstElementChild.onclick=()=>go(Math.round(pos)-1);
- hub.lastElementChild.onclick=()=>go(Math.round(pos)+1);
  wheel.onkeydown=e=>{
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();go(Math.round(pos)+(e.key==='ArrowRight'?1:-1))}
  };
@@ -267,14 +264,16 @@ function gen2Modules(fav=false){
   if(n<2||drag||!e.isPrimary||e.button!==0||hub.contains(e.target))return;
   const r=wheel.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
   if(Math.hypot(e.clientX-cx,e.clientY-cy)<r.width*.23)return;
+  const unit=e.target.closest('.mw-unit');
   stop();suppress=0;
-  drag={id:e.pointerId,cx,cy,x:e.clientX,y:e.clientY,a:Math.atan2(e.clientY-cy,e.clientX-cx),start:Math.round(pos),time:e.timeStamp,v:0,moved:false};
+  wheel.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,tap:unit?Number(unit.dataset.target):null,cx,cy,x:e.clientX,y:e.clientY,a:Math.atan2(e.clientY-cy,e.clientX-cx),start:Math.round(pos),time:e.timeStamp,v:0,moved:false};
  };
  wheel.onpointermove=e=>{
   const d=drag;if(!d||e.pointerId!==d.id)return;
   if(!d.moved){
    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;
-   d.moved=true;wheel.setPointerCapture(d.id);wheel.classList.add('dragging');
+   d.moved=true;wheel.classList.add('dragging');
   }
   if(Math.hypot(e.clientX-d.cx,e.clientY-d.cy)<28)return;
   const a=Math.atan2(e.clientY-d.cy,e.clientX-d.cx);
@@ -285,12 +284,18 @@ function gen2Modules(fav=false){
  function end(e){
   const d=drag;if(!d||e.pointerId!==d.id)return;
   drag=null;wheel.classList.remove('dragging');
-  if(!d.moved){paint(Math.round(pos),false);return}
-  suppress=performance.now()+240;
+  suppress=performance.now()+300;
+  if(!d.moved){
+   if(e.type==='pointerup'&&d.tap!==null)go(d.tap);
+   else paint(d.start,false);
+   return;
+  }
   const inertia=e.timeStamp-d.time<80&&!matchMedia('(prefers-reduced-motion: reduce)').matches?Math.max(-1.4,Math.min(1.4,d.v*75)):0;
   go(e.type==='pointerup'?Math.round(pos+inertia):d.start);
  }
- wheel.onpointerup=wheel.onpointercancel=wheel.onlostpointercapture=end;
+ wheel.onpointerup=wheel.onpointercancel=end;
+ wheel.onlostpointercapture=e=>{if(e.target===wheel)end(e)};
+ wheel.ondragstart=wheel.oncontextmenu=e=>e.preventDefault();
  function changeView(only){
   stop();drag=null;wheel.classList.remove('dragging');paint(Math.round(pos),false);
   gen2ModuleFavoritesOnly=only;results();measure();
