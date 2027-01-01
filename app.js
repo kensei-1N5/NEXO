@@ -378,7 +378,7 @@ function gen2Modules(fav=false){
 /* NEXO GEN 2.2 — configurable offline dashboard. All values sourced from existing local modules. */
 const gen2Widgets=[
  ['savings','Épargne','◈','savings'],
- ['expenses','Dépenses du mois','€','expenses'],
+ ['expenses','Dépenses','€','expenses'],
  ['nutrition','Nutrition du jour','◉','nutrition'],
  ['travel','Prochain voyage','✈','travel'],
  ['garage','Mon garage','🚗','garage'],
@@ -393,9 +393,27 @@ function gen2Config(){
  return Array.isArray(raw)?[...new Set(raw.filter(id=>gen2Widgets.some(w=>w[0]===id)))]:gen2Default.slice()
 }
 function gen2VisibleSavings(){return get('gen2SavingsVisible',false)===true}
-function gen2ToggleSavings(){put('gen2SavingsVisible',!gen2VisibleSavings());gen2Home()}
 function gen2VisibleExpenses(){return get('gen2ExpensesVisible',false)===true}
-function gen2ToggleExpenses(){put('gen2ExpensesVisible',!gen2VisibleExpenses());gen2Home()}
+function gen2AmountView(id,d){
+ const savings=id==='savings',visible=savings?gen2VisibleSavings():gen2VisibleExpenses();
+ const action=visible?'Masquer':'Afficher';
+ return {
+  visible,action,label:action+' le montant '+(savings?'de l’épargne':'des dépenses'),
+  value:visible?String(d.value).replace(/[\u202f\u00a0]/g,' ').replace(/\d{5,}(?=,)/g,digits=>digits.replace(/\B(?=(\d{3})+(?!\d))/g,' ')):'•••••• €',
+  sub:visible?d.sub:'Montant masqué'
+ };
+}
+function gen2ToggleAmount(button,id){
+ const card=button.closest('.gen2-widget');
+ const key=id==='savings'?'gen2SavingsVisible':'gen2ExpensesVisible';
+ if(!put(key,get(key,false)!==true))return;
+ const view=gen2AmountView(id,gen2Data(id));
+ button.setAttribute('aria-label',view.label);
+ button.dataset.visible=String(view.visible);
+ button.querySelector('span').textContent=view.action;
+ card.querySelector('.gen2-widget-value').textContent=view.value;
+ card.querySelector('.gen2-widget-sub').textContent=view.sub;
+}
 function gen2SafeNumber(n){return Number.isFinite(Number(n))?Number(n):0}
 /* Shared calendar-day countdown: identical in overview and trip card, DST-safe. */
 function gen262DaysUntil(date,today=expenseToday()){
@@ -538,7 +556,7 @@ function nxMoreContent(id){
  }
  if(id==='sport'){
   const n=nxWeekSport();
-  return count(n,'séance'+(n>1?'s':''))+'<span class="nx291-sub">Cette semaine</span>';
+  return `<span class="nx-week-sessions"><strong>${n}</strong> séance${n>1?'s':''} cette semaine</span>`;
  }
 }
 function nxMoreTile([id,title,icon]){
@@ -621,13 +639,14 @@ function gen2Card(id){
   }
   return `<article class="gen2-widget gen2-garage gen2644-garage"><button type="button" class="gen2644-garage-button" onclick="openTool('${spec[3]}')" aria-label="Ouvrir ${esc(spec[1])} : ${due} entretiens à faire, ${soon} à prévoir"><span class="gen2644-garage-title"><span class="gen2-widget-icon">${nxModuleIcon(id,spec[2])}</span><strong>${esc(spec[1])}</strong><span class="gen2644-garage-arrow">↗</span></span><span class="gen2644-garage-counts"><span><b class="gen2644-due">${due}</b> à faire</span><span><b class="gen2644-soon">${soon}</b> à prévoir</span></span></button></article>`;
  }
- const d=gen2Data(id),hidden=(id==='savings'&&!gen2VisibleSavings())||(id==='expenses'&&!gen2VisibleExpenses());
+ const data=gen2Data(id),financial=id==='savings'||id==='expenses';
+ const d=financial?gen2AmountView(id,data):data;
  return `<article class="gen2-widget gen2-${id}">
  <div class="gen2-widget-top"><span class="gen2-widget-icon">${nxModuleIcon(spec[0],spec[2])}</span><span class="gen2-widget-label">${esc(spec[1])}</span>
- ${(id==='savings'||id==='expenses')?`<button type="button" class="gen2-eye" aria-label="${hidden?'Afficher':'Masquer'} le montant ${id==='savings'?'de l’épargne':'des dépenses'}" onclick="${id==='savings'?'gen2ToggleSavings()':'gen2ToggleExpenses()'}">${hidden?'◉ Afficher':'◌ Masquer'}</button>`:''}</div>
+ ${financial?`<button type="button" class="gen2-eye" data-visible="${d.visible}" aria-label="${d.label}" onclick="gen2ToggleAmount(this,'${id}')"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="nx-eye-slash" d="M3 3L21 21"/></svg><span>${d.action}</span></button>`:''}</div>
  <button type="button" class="gen2-widget-link" onclick="openTool('${spec[3]}')" aria-label="Ouvrir ${esc(spec[1])}">
- <strong class="gen2-widget-value">${hidden?'•••••• €':esc((id==='savings'||id==='expenses')?String(d.value).replace(/[\u202f\u00a0]/g,' ').replace(/\d{5,}(?=,)/g,digits=>digits.replace(/\B(?=(\d{3})+(?!\d))/g,' ')):d.value)}</strong>
- <span class="gen2-widget-sub">${hidden?'Montant masqué':esc(d.sub)}</span>
+ <strong class="gen2-widget-value">${esc(d.value)}</strong>
+ <span class="gen2-widget-sub">${esc(d.sub)}</span>
  <span class="gen2-widget-arrow">↗</span></button></article>`;
 }
 function gen26UpcomingTrip(){

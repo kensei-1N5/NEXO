@@ -2611,3 +2611,25 @@ html[data-nx-accent]:not([data-nx-accent="0"]) .mw-unit[aria-pressed=true]{
 .nx-health-primary span{font-size:21px;line-height:1}
 .nexo-item .nx-health-primary[aria-pressed=true]{background:var(--nx-chip);border-color:var(--nx-link)}
 .nx-health-primary[aria-pressed=true] span{color:var(--nx-gold)}
+
+/* Vue d’ensemble : adapter les libellés à la largeur réelle de chaque bloc. */
+.nx291-body[data-over="sport"]{container-type:inline-size}
+.nx-week-sessions{white-space:nowrap;font-size:12px;font-size:min(15px,8cqw);letter-spacing:-.02em}
+.nx-week-sessions strong{font-size:1.28em}
+.gen2-grid :is(.gen2-expenses,.gen2-savings){container:finance / inline-size}
+.gen2-grid :is(.gen2-expenses,.gen2-savings) .gen2-widget-top{flex-wrap:nowrap!important;gap:4px}
+.gen2-grid :is(.gen2-expenses,.gen2-savings) .gen2-widget-label{white-space:nowrap;font-size:clamp(10px,8cqw,12px)}
+.gen2-grid .gen2-eye{display:grid;place-items:center;min-width:30px;min-height:32px!important;padding:4px;cursor:pointer}
+.gen2-eye svg{display:none}
+@container finance (max-width:145px){
+ .gen2-eye span{display:none}
+ .gen2-eye svg{display:block}
+}
+@container finance (max-width:119px){
+ .gen2-grid :is(.gen2-expenses,.gen2-savings) .gen2-widget-top{gap:2px}
+ .gen2-grid .gen2-eye{min-width:25px;padding:2px}
+ .gen2-grid .gen2-widget .gen2-widget-top .gen2-widget-icon{flex-basis:26px;width:26px}
+ .gen2-grid .gen2-widget .gen2-widget-top .gen2-widget-icon :is(.nx-art3d,svg,img){width:26px;height:26px}
+}
+
+.gen2-eye[data-visible="false"] .nx-eye-slash{display:none}
