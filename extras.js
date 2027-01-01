@@ -290,9 +290,9 @@ window.nxSearchGo=function(i){
    const note=notesNow.find(x=>String(x.id)===String(r.id))||notesNow[r.index];
    if(note){
      const title=typeof esc==='function'?esc(note.title||'Sans titre'):String(note.title||'Sans titre');
-     const body=typeof esc==='function'?esc(note.body||''):String(note.body||'');
-     content('<div class="card stack"><button class="btn" onclick="notes()">← Mes notes</button><h2>'+title+'</h2><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+body+'</div><button class="btn" id="nx-note-edit">Modifier cette note</button></div>');
-     const edit=document.getElementById('nx-note-edit');
+     const body=noteMarkup(note);
+     content('<div class="card stack"><button class="btn" onclick="notes()">← Mes notes</button><h2>'+title+'</h2>'+body+'<button class="btn" id="nx-note-edit">Modifier cette note</button></div>');
+     bindNoteChecks(document.getElementById('tool'),note);const edit=document.getElementById('nx-note-edit');
      if(edit)edit.addEventListener('click',()=>{notes();editNote(note.id)});
      return;
    }
@@ -345,7 +345,7 @@ window.nxSearchGo=function(i){
 const NX_SETTING_ICONS=['📋','✅','📝','📌','📅','🗓️','📁','🗂️','📒','📚','🔖','⏰','💰','💳','💵','💶','🪙','🏦','📈','📉','📊','🧾','💸','💎','✈️','🧳','🌍','🗺️','🧭','🏝️','🏕️','⛺','🎯','🎟️','🎮','🎨','🚗','🏎️','🏍️','🛵','🚲','⛽','🛞','🔧','⚙️','🛠️','🚦','🛣️','❤️','💊','🩺','🩹','💉','💪','🏋️','🏃','🚴','🏊','🥗','💧','🏠','🛒','🛍️','🍽️','🍳','🥘','🧹','🧺','🪴','🔑','📦','🛏️','💻','📱','⌚','⌨️','🖥️','📷','🔋','🔌','💡','🔐','🛜','📡','🧮','🔢','📐','📏','⚖️','🌡️','⏱️','⏳','🔍','📍','🧲','☀️','🌙','⭐','🌈','☁️','🌧️','❄️','🔥','🌊','🌳','🌸','🧠','🧬','🧪','🔬','🔭','🧫','🧰','🪛','🔩','🪚','🧱','🪜','🏗️','🏭','🛳️','🚢','🚆','🚇','🚊','🚕','🚙','🚚','🚛','🚜','🚁','🚀','🛩️','🛫','🛬','🛟','⚓','🗼','🏛️','🏰','🏟️','🗽','🕍','⛩️','🕌','🛕','🕋','🏢','🏬','🏫','🏥','🏨','🏡','🗝️','🪪','🪫','📞','☎️','📺','📻','🎙️','🎧','🎤','🔊','🔔','🔕','📢','📣','📤','📥','📨','✉️','📧','📬','📮','📎','🖇️','✂️','🖊️','✏️','🖋️','📖','📃','📄','📑','📰','🗞️','🧷','🧵','🪡','🧶','🏷️','🧯','🧴','🧽','🪣','🪥','🧼','🧻','🪒','🪞','🛁','🚿','🧊','🫖','☕','🫗','🥛','🍵','🥣','🥄','🍴','🥢','🥝','🍎','🍋','🥑','🥕','🥦','🍞','🧀','🥚','🥩','🐟','🍚','🍕','🍰','🎂','🏆','🥇','🏅','⚽','🏀','🏈','🎾','🏓','🏸','⛳','🎳','🥊','🥋','🛹','🛷','⛸️','🎿','🏂','🎣','🧘','🎹','🎸','🎻','🥁','🎷','🎺','🎬','🎞️','🎥','🎲','🧩','♟️','🃏','🎰','🎫','🎁','🎀','🎈','🎉','🎊','🕯️','🪄','🔮','⚡','💥','💫','✨','🌟','🪐','🌎','🌏','🌋','🏔️','⛰️','🏜️','🏖️','🏞️','🌅','🌄','🌆','🌃','🌌','🌠','🌪️','🌫️','☂️','🌂','🌻','🌷','🌹','🌵','🌴','🍁','🍂','🍄','🪨','🪵','🪸','🐚','🦋','🐝','🐞','🦉','🦅','🐢','🐬','🐠','🦈','🐾','🐈','🐕','🐎','🐉','🐲','🦖','♻️','🚮','🚰','🛂','🛃','🛄','🛅','🚻','🚾','🅿️','🛑','⛔','⚠️','❗','❓','ℹ️','🆘','🆕','🆓','🆗','🔄','🔁','🔂','▶️','⏸️','⏹️','⏩','⏪','🔀','🔃','⬆️','⬇️','↗️','↘️','↔️','↕️','➕','➖','✖️','➗','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪','🟤','🟧','🟩','🟦','🟪','🔲','🔳','◼️','◻️','🔺','🔻','🔸','🔹','♦️','♣️','♠️','♥️'];
 let nxSettingsPage='home',nxSettingsTab='modules',nxSettingsSort='sizeDesc',nxSettingsSearch='',nxSettingsExpanded=new Set(),nxSettingsModal=null;
 for(const p of Object.values(NX_ICON_PROPOSALS))for(const emoji of p.slice(1))if(!NX_SETTING_ICONS.includes(emoji))NX_SETTING_ICONS.push(emoji);
-const NX_VERSION='2.8.287';
+const NX_VERSION='2.8.288';
 const nxAccentColors=[['Bleu','#3B82F6'],['Violet','#8B5CF6'],['Vert','#10B981'],['Orange','#F97316'],['Rouge','#EF4444'],['Rose','#EC4899']];
 function nxAccent(){return get('nxAccent','#3B82F6')}
 // Couleur de marque, fond de bouton, reflet du X et ombre du croisement.

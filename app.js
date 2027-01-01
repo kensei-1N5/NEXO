@@ -555,7 +555,125 @@ function addShopping(){let el=$('#shopping-input'),value=el?.value.trim();if(!va
 function toggleShopping(id){put('shopping',get('shopping',[]).map(x=>x.id===id?{...x,done:!x.done}:x));drawShopping()}
 function deleteShopping(id){put('shopping',get('shopping',[]).filter(x=>x.id!==id));drawShopping()}
 function clearCheckedShopping(){let items=get('shopping',[]),count=items.filter(x=>x.done).length;if(!count){toast('Aucun article coché');return}if(confirm(`Supprimer ${count} article(s) coché(s) ?`)){put('shopping',items.filter(x=>!x.done));drawShopping()}}
-function notes(){content(`<div class="card stack"><input class="field" id="noteTitle" placeholder="Titre de la note"><textarea class="field" id="noteBody" placeholder="Écris ta note…"></textarea><button class="nx-accent-action btn primary" onclick="saveNote()">Enregistrer la note</button></div><div class="card"><input id="notesSearch" type="search" class="field" placeholder="🔎 Rechercher dans les notes…" oninput="drawNotes()" aria-label="Rechercher dans les titres et contenus"></div><div id="notelist"></div>`);drawNotes()}function saveNote(){let title=$('#noteTitle').value.trim(),body=$('#noteBody').value.trim();if(!title&&!body)return;let a=get('notes',[]);a.unshift({id:crypto.randomUUID(),title:title||'Sans titre',body,created:new Date().toLocaleDateString('fr-FR')});put('notes',a);$('#noteTitle').value='';$('#noteBody').value='';drawNotes();toast('Note enregistrée')}function drawNotes(){$('#notelist').innerHTML=get('notes',[]).filter(n=>{const q=($('#notesSearch')?.value||'').trim().toLocaleLowerCase('fr');return !q||(n.title+' '+n.body).toLocaleLowerCase('fr').includes(q)}).map(n=>`<div class="card"><div class="row"><strong class="grow">${esc(n.title)}</strong>${nxShareBtn(`nxShareExtra('note','${n.id}')`)}<button class="btn" onclick="editNote('${n.id}')">Modifier</button><button class="btn danger" onclick="deleteNote('${n.id}')">×</button></div><p class="small">${esc(nexoDisplayDate(n.created))}</p><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(n.body)}</div></div>`).join('')||'<p>Pas encore de notes.</p>'}function editNote(id){let a=get('notes',[]),n=a.find(x=>x.id===id);if(!n)return;$('#noteTitle').value=n.title;$('#noteBody').value=n.body;put('notes',a.filter(x=>x.id!==id));drawNotes();scrollTo({top:0,behavior:'smooth'})}function deleteNote(id){if(confirm('Supprimer cette note ?')){put('notes',get('notes',[]).filter(n=>n.id!==id));drawNotes()}}
+function notes(){
+ content(`<section class="card stack" id="noteEditor">
+ <div class="nx-cat-tabs" role="group" aria-label="Format de la note"><button type="button" aria-pressed="true" onclick="noteMode(false)">Note</button><button type="button" aria-pressed="false" onclick="noteMode(true)">Checklist</button></div>
+ <input class="field" id="noteTitle" placeholder="Titre de la note" aria-label="Titre de la note">
+ <textarea class="field" id="noteBody" placeholder="Écris ta note…" aria-label="Texte de la note"></textarea>
+ <div id="noteItems" hidden><div id="noteLines"></div><button class="btn" type="button" onclick="noteAdd()">＋ Ajouter un élément</button></div>
+ <div class="row"><button class="btn" id="noteCancel" hidden onclick="noteReset()">Annuler</button><button id="noteSave" class="nx-accent-action btn primary grow" onclick="saveNote()">Enregistrer la note</button></div></section>
+ <div class="card"><input id="notesSearch" type="search" class="field" placeholder="Rechercher dans les notes…" oninput="drawNotes()" aria-label="Rechercher dans les titres et contenus"></div><div id="notelist"></div>`);
+ drawNotes();
+}
+function noteRows(){
+ return Array.from($('#noteLines').children,row=>({text:row.querySelector('input[type=text]').value,done:row.querySelector('input[type=checkbox]').checked}));
+}
+function noteAdd(text='',done=false,after=null,focus=true){
+ const row=document.createElement('div');
+ row.className='note-line';
+ row.innerHTML='<input type="checkbox" aria-label="Cocher cet élément"><input type="text" placeholder="Élément" aria-label="Élément" enterkeyhint="next"><button type="button" aria-label="Retirer cet élément">×</button>';
+ const [check,field,remove]=row.children;
+ field.value=text;check.checked=done;
+ field.oninput=()=>check.setAttribute('aria-label','Cocher '+(field.value||'cet élément'));field.oninput();
+ field.onkeydown=e=>{
+  if(e.key!=='Enter'||e.isComposing)return;
+  e.preventDefault();noteAdd('',false,row);
+ };
+ field.onpaste=e=>{
+  const parts=e.clipboardData?.getData('text/plain').split(/\r?\n/);
+  if(!parts||parts.length<2)return;
+  e.preventDefault();
+  const end=field.value.slice(field.selectionEnd);
+  field.value=field.value.slice(0,field.selectionStart)+parts.shift();field.oninput();
+  parts[parts.length-1]+=end;
+  let last=row;
+  for(const part of parts)if(part.trim())last=noteAdd(part,false,last,false);
+  last.children[1].focus();
+ };
+ remove.onclick=()=>{
+  const next=row.nextElementSibling||row.previousElementSibling;
+  row.remove();if(next)next.children[1].focus();else noteAdd();
+ };
+ if(after)after.after(row);else $('#noteLines').append(row);
+ if(focus)field.focus();
+ return row;
+}
+function noteFormat(list){
+ $('#noteBody').hidden=list;$('#noteItems').hidden=!list;
+ document.querySelectorAll('#noteEditor .nx-cat-tabs button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(list))));
+ $('#noteSave').textContent=$('#noteEditor').dataset.edit?'Enregistrer les modifications':list?'Enregistrer la checklist':'Enregistrer la note';
+}
+function noteMode(list){
+ if(list===$('#noteBody').hidden)return;
+ if(list){
+  const previous=new Map();
+  for(const r of noteRows()){
+   if(!previous.has(r.text))previous.set(r.text,[]);
+   previous.get(r.text).push(r.done);
+  }
+  $('#noteLines').replaceChildren();
+  for(const text of $('#noteBody').value.split('\n'))noteAdd(text,previous.get(text)?.shift()||false,null,false);
+ }else $('#noteBody').value=noteRows().map(r=>r.text).join('\n');
+ noteFormat(list);
+}
+function noteReset(){
+ delete $('#noteEditor').dataset.edit;
+ $('#noteCancel').hidden=true;$('#noteTitle').value='';$('#noteBody').value='';
+ $('#noteLines').replaceChildren();noteFormat(false);drawNotes();
+}
+function saveNote(){
+ const id=$('#noteEditor').dataset.edit,title=$('#noteTitle').value.trim(),list=$('#noteBody').hidden;
+ const rows=list?noteRows().filter(r=>r.text.trim()):[];
+ if(list&&!rows.length)return toast('Ajoute au moins un élément');
+ const body=list?rows.map(r=>r.text.trim()).join('\n'):$('#noteBody').value.trim();
+ if(!title&&!body)return toast('Ajoute un titre ou du texte');
+ const a=get('notes',[]),i=a.findIndex(n=>n.id===id);
+ if(id&&i<0)return toast('Note introuvable');
+ const n=id?{...a[i]}:{id:crypto.randomUUID(),created:new Date().toLocaleDateString('fr-FR')};
+ n.title=title||'Sans titre';n.body=body;
+ if(list)n.checks=rows.map(r=>r.done);else delete n.checks;
+ if(id)a[i]=n;else a.unshift(n);
+ if(!put('notes',a))return;
+ $('#notesSearch').value='';noteReset();toast(list?'Checklist enregistrée':'Note enregistrée');
+}
+function noteMarkup(n,preview=false){
+ if(!Array.isArray(n.checks))return '<div class="note-text">'+esc(n.body)+'</div>';
+ const lines=n.body.split('\n'),count=lines.filter((_,i)=>n.checks[i]).length;
+ return `<div class="note-read"><small aria-live="polite">${count} / ${lines.length} ✓</small>${lines.map((text,i)=>`<label class="note-line"><input type="checkbox" ${n.checks[i]?'checked':''} ${preview?'disabled':''}><span>${esc(text)}</span></label>`).join('')}</div>`;
+}
+function bindNoteChecks(host,n){
+ const root=host.querySelector('.note-read');if(!root)return;
+ const boxes=Array.from(root.querySelectorAll('input'));
+ boxes.forEach((box,i)=>box.onchange=()=>{
+  const a=get('notes',[]),saved=a.find(x=>x.id===n.id);
+  if(!Array.isArray(saved?.checks)||saved.body!==n.body){box.checked=!box.checked;return toast('Rouvre la note pour actualiser la liste')}
+  saved.checks[i]=box.checked;
+  if(!put('notes',a)){box.checked=!box.checked;return}
+  root.querySelector('small').textContent=boxes.filter(b=>b.checked).length+' / '+boxes.length+' ✓';
+ });
+}
+function drawNotes(){
+ const q=$('#notesSearch').value.trim().toLocaleLowerCase('fr'),editing=$('#noteEditor').dataset.edit;
+ const matches=get('notes',[]).filter(n=>n.id!==editing&&(!q||(n.title+' '+n.body).toLocaleLowerCase('fr').includes(q)));
+ const host=$('#notelist');
+ host.innerHTML=matches.map(n=>`<article class="card"><div class="row"><strong class="grow">${esc(n.title)}</strong>${nxShareBtn('')}<button class="btn">Modifier</button><button class="btn danger" aria-label="Supprimer la note">×</button></div><p class="small">${esc(nexoDisplayDate(n.created))}</p>${noteMarkup(n)}</article>`).join('')||(editing?'':q?'<p>Aucune note trouvée.</p>':'<p>Pas encore de notes.</p>');
+ matches.forEach((n,i)=>{
+  const card=host.children[i],[share,edit,remove]=card.querySelectorAll('button');
+  share.onclick=()=>nxShareExtra('note',n.id);edit.onclick=()=>editNote(n.id);remove.onclick=()=>deleteNote(n.id);
+  bindNoteChecks(card,n);
+ });
+}
+function editNote(id){
+ const n=get('notes',[]).find(x=>x.id===id);if(!n)return;
+ if(($('#noteEditor').dataset.edit||$('#noteTitle').value||$('#noteBody').value||noteRows().some(r=>r.text))&&!confirm('Abandonner la saisie en cours ?'))return;
+ $('#noteEditor').dataset.edit=id;$('#noteCancel').hidden=false;
+ $('#noteTitle').value=n.title;$('#noteBody').value=n.body;$('#noteLines').replaceChildren();
+ if(Array.isArray(n.checks))n.body.split('\n').forEach((text,i)=>noteAdd(text,!!n.checks[i],null,false));
+ noteFormat(Array.isArray(n.checks));drawNotes();window.scrollTo({top:0,behavior:'smooth'});
+}
+function deleteNote(id){
+ if(confirm('Supprimer cette note ?')&&put('notes',get('notes',[]).filter(n=>n.id!==id)))drawNotes();
+}
 function percentMarkup(){return `<div class="pct-block"><h3>Quel pourcentage représente X de Y ?</h3><div class="two"><div><label>X</label><input class="field" id="pctX1" type="number" inputmode="decimal" placeholder="25" oninput="updatePct()"></div><div><label>Y</label><input class="field" id="pctY1" type="number" inputmode="decimal" placeholder="200" oninput="updatePct()"></div></div><div class="pct-answer" id="pctResult1"></div></div><div class="pct-block"><h3>Combien vaut X % de Y ?</h3><div class="two"><div><label>X (%)</label><input class="field" id="pctX2" type="number" inputmode="decimal" placeholder="20" oninput="updatePct()"></div><div><label>Y</label><input class="field" id="pctY2" type="number" inputmode="decimal" placeholder="150" oninput="updatePct()"></div></div><div class="pct-answer" id="pctResult2"></div></div><div class="pct-block"><h3>Quelle évolution en % de X à Y ?</h3><div class="two"><div><label>Valeur initiale X</label><input class="field" id="pctX3" type="number" inputmode="decimal" placeholder="80" oninput="updatePct()"></div><div><label>Valeur finale Y</label><input class="field" id="pctY3" type="number" inputmode="decimal" placeholder="100" oninput="updatePct()"></div></div><div class="pct-answer" id="pctResult3"></div></div>`}
 function updatePct(){const ready=(x,y)=>$(x).value.trim()!==''&&$(y).value.trim()!=='';const a=Number($('#pctX1').value),b=Number($('#pctY1').value),c=Number($('#pctX2').value),d=Number($('#pctY2').value),e=Number($('#pctX3').value),f=Number($('#pctY3').value);$('#pctResult1').textContent=!ready('#pctX1','#pctY1')?'25 représente 12,5 % de 200':b===0?'Division par zéro impossible':`${fmt(a)} représente ${fmt(a/b*100)} % de ${fmt(b)}`;$('#pctResult2').textContent=!ready('#pctX2','#pctY2')?'20 % de 150 = 30':`${fmt(c)} % de ${fmt(d)} = ${fmt(c*d/100)}`;let diff=e===0?'Évolution en % non définie si X = 0':`${fmt((f-e)/Math.abs(e)*100)} % (${f>=e?'hausse':'baisse'} de ${fmt(Math.abs(f-e))})`;$('#pctResult3').textContent=!ready('#pctX3','#pctY3')?'25 % (hausse de 20)':diff;for(let i=1;i<=3;i++){$('#pctResult'+i).classList.toggle('pct-example',!ready('#pctX'+i,'#pctY'+i));}}
 function msfmt(ms){let t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':')}function chrono(){chronoRunning=false;chronoElapsed=0;content(`<div class="card"><h2>Chronomètre</h2><div class="big" id="chrono">00:00:00</div><div class="row"><button class="btn primary grow" id="chronoBtn" onclick="toggleChrono()">Démarrer</button><button class="btn" onclick="resetChrono()">Réinitialiser</button></div></div>`);clock=setInterval(tick,200)}
