@@ -59,11 +59,14 @@ function saveBottomNav(){const a=$('#navChoice1')?.value;if(!a)return toast('Cho
 function nav(which){['home','favs','settings'].forEach(x=>$('#nav-'+x)?.classList.toggle('active',x===which));const shortcut=$('#custom-nav-slots > button');if(shortcut)shortcut.classList.toggle('active',!!which&&which===shortcut.dataset.shortcut)}function cleanup(){nxWheelCleanup?.();if(current==='sport'&&typeof nsInterval!=='undefined'){clearInterval(nsInterval);nsInterval=null;}if(current==='vault')vaultPause();if(current==='password-manager')pmLock();if(current==='sonometer')nxSoundStop();if(current==='level'||current==='compass')nxSensorStop();if(current==='worldclock'||current==='home')nxClockStop();if(current==='chrono'&&chronoRunning){chronoElapsed+=Date.now()-chronoStart;chronoRunning=false}if(current==='timer'&&timerRunning){timerRemaining=Math.max(0,timerEnd-Date.now());timerRunning=false}if(clock)clearInterval(clock);clock=null;if(qrLoop)clearInterval(qrLoop);qrLoop=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}const groups=[{id:'organize',title:'Organisation',icon:'☑',desc:'Tâches, notes et courses',tools:['todo','notes','shopping','loyalty'],tone:'mint'},{id:'garage-group',title:'Mon garage',icon:'🚗',desc:'Véhicules et entretien',tools:['garage-auto','garage-moto','parking'],tone:'orange'},{id:'health',title:'Santé',icon:'♡',desc:'Nutrition et bien-être',tools:['nutrition','recipes','healthcard','lifetimes','mindset'],tone:'lime'},{id:'leisure',title:'Loisirs',icon:'<svg viewBox="0 0 32 32" width="29" height="29" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="m20 12-4 10-4-10 8 0z"/></svg>',desc:'Voyages, moto et sport',tools:['travel','moto','sport'],tone:'cyan'},{id:'math',title:'Calculs & Maths',icon:'🔢',desc:'Calculatrice, pourcentages, conversions',tools:['calc','fx'],tone:'indigo'},{id:'work',title:'Bureautique & Data',icon:'📊',desc:'Excel, Power BI et couleurs',tools:['excel','dax','colors','qrcode'],tone:'teal'},{id:'finance',title:'Finances',icon:'€',desc:'Suivi des dépenses',tools:['expenses','savings','goals'],tone:'rose'},{id:'security',title:'Sécurité',icon:'🔒',desc:'Mots de passe',tools:['password','vault','password-manager'],tone:'purple'},{id:'time',title:'Outils',icon:'🛠️',desc:'Temps, mesures et conversions',tools:['chrono','timer','sonometer','level','convert','worldclock','compass','scanner-pdf'],tone:'yellow'}];
 // L'ordre des catégories est indépendant des données de chaque module.
 function customModuleGroups(){const v=get('customModuleGroups',[]);return Array.isArray(v)?v.filter(g=>g&&typeof g.id==='string'&&typeof g.title==='string'):[]}
-function allModuleGroups(){const icons=get('moduleCategoryIcons',{});return [...groups,...customModuleGroups()].map(g=>({...g,icon:g.id==='garage-group'&&nxIconMode('garage')!=='original'?nxModuleIcon('garage',g.icon):Object.prototype.hasOwnProperty.call(icons,g.id)?icons[g.id]:g.icon}))}
+function allModuleGroups(){const icons=get('moduleCategoryIcons',{});return [...groups,...customModuleGroups()].map(g=>({...g,icon:Object.prototype.hasOwnProperty.call(icons,g.id)?icons[g.id]:g.id==='garage-group'&&nxIconMode('garage')!=='original'?nxModuleIcon('garage',g.icon):g.icon}))}
 function orderedGroups(){const gs=allModuleGroups(),ids=get('moduleCategoryOrder',[]);return gs.sort((a,b)=>{const ia=ids.indexOf(a.id),ib=ids.indexOf(b.id);return (ia<0?gs.indexOf(a)+ids.length:ia)-(ib<0?gs.indexOf(b)+ids.length:ib)})}
 function moduleGroupAssignments(){const v=get('moduleGroupAssignments',{});return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}
 function archivedModuleIds(){const v=get('archivedModuleIds',[]);return Array.isArray(v)?v:[]}
-function toolsForGroup(g){const assigned=moduleGroupAssignments(),archived=archivedModuleIds(),gs=allModuleGroups();return defs.filter(d=>{const original=groups.find(x=>x.tools.includes(d[0]));return original&&!archived.includes(d[0])&&(gs.some(x=>x.id===assigned[d[0]])?assigned[d[0]]:original.id)===g.id}).map(d=>d[0])}
+function nxAssignedGroup(id,original,gs,assigned){
+ return gs.find(g=>g.id===assigned[id])||gs.find(g=>g.id===original.id)||gs[0]
+}
+function toolsForGroup(g){const assigned=moduleGroupAssignments(),archived=archivedModuleIds(),gs=allModuleGroups();return defs.filter(d=>{const original=groups.find(x=>x.tools.includes(d[0]));return original&&!archived.includes(d[0])&&nxAssignedGroup(d[0],original,gs,assigned)?.id===g.id}).map(d=>d[0])}
 let moduleAssignmentDraft=null;
 function renderModuleAssignmentSettings(){
  const el=document.getElementById('module-assignment-settings-list');if(!el)return;
@@ -178,7 +181,7 @@ let nxWheelCleanup=null;
 function gen2Modules(fav=false){
  cleanup();current='home';nav('favs');setHead('Modules');window.scrollTo(0,0);
  gen2ModuleFavoritesOnly=!!fav;
- const categories=orderedGroups().map(g=>({...g,items:toolsForGroup(g).map(id=>defs.find(d=>d[0]===id)).filter(Boolean)})).filter(g=>g.items.length);
+ const categories=orderedGroups().map(g=>({...g,items:toolsForGroup(g).map(id=>defs.find(d=>d[0]===id)).filter(Boolean)}));
  const savedCategory=get('nxWheelCategory','');
  const n=categories.length,slots=Math.min(9,n)||1,step=2*Math.PI/slots;
  const mod=i=>((i%n)+n)%n;
@@ -219,6 +222,7 @@ function gen2Modules(fav=false){
    const on=favorites.includes(d[0]);
    return `<div class="mw-row"><button class="mw-open" data-tool="${esc(d[0])}"><span aria-hidden="true">${nxModuleIcon(d[0],d[1])}</span>${esc(d[2])}</button><button class="mw-star" data-fav="${esc(d[0])}" aria-label="Favori · ${esc(d[2])}" aria-pressed="${on}">${star}</button></div>`;
   }).join('')||`<p>${q?'Aucun outil trouvé.':only?'Touche l’étoile d’un module pour l’ajouter ici.':'Aucun module actif.'}</p>`;
+  if(!filtered&&!items.length)list.innerHTML='<button class="mw-add-tools" data-add-tools>＋ Ajouter des modules</button>';
   list.scrollTop=scroll;
   if(reset&&!drag)root.scrollTop=0;
  }
@@ -306,6 +310,7 @@ function gen2Modules(fav=false){
  search.onkeydown=e=>{if(e.key==='Enter')search.blur()};
  list.onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.addTools!==undefined){stop();remember();nxAddToCategory(categories[selected].id,true);return}
   if(b.dataset.tool){remember();openTool(b.dataset.tool);return}
   const id=b.dataset.fav;
   favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];
