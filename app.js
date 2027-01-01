@@ -616,10 +616,12 @@ function noteMode(list){
  }else $('#noteBody').value=noteRows().map(r=>r.text).join('\n');
  noteFormat(list);
 }
-function noteReset(){
+function noteReset(list=false){
  delete $('#noteEditor').dataset.edit;
  $('#noteCancel').hidden=true;$('#noteTitle').value='';$('#noteBody').value='';
- $('#noteLines').replaceChildren();noteFormat(false);drawNotes();
+ $('#noteLines').replaceChildren();
+ if(list)noteAdd('',false,null,false);
+ noteFormat(list);drawNotes();
 }
 function saveNote(){
  const id=$('#noteEditor').dataset.edit,title=$('#noteTitle').value.trim(),list=$('#noteBody').hidden;
@@ -634,7 +636,7 @@ function saveNote(){
  if(list)n.checks=rows.map(r=>r.done);else delete n.checks;
  if(id)a[i]=n;else a.unshift(n);
  if(!put('notes',a))return;
- $('#notesSearch').value='';noteReset();toast(list?'Checklist enregistrée':'Note enregistrée');
+ $('#notesSearch').value='';noteReset(list);toast(list?'Checklist enregistrée':'Note enregistrée');
 }
 function noteMarkup(n,preview=false){
  if(!Array.isArray(n.checks))return '<div class="note-text">'+esc(n.body)+'</div>';

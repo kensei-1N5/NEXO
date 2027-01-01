@@ -2451,12 +2451,12 @@ html[data-theme="dark"] #live-fx .live-icon:has(.nx-art3d){filter:none}
 #noteEditor .nx-cat-tabs [aria-pressed=true]{color:var(--nx-link);background:var(--nx-chip);border:2px solid var(--nx-link);font-weight:700}
 .note-text{white-space:pre-wrap;overflow-wrap:anywhere}
 #notelist strong{min-width:0;overflow-wrap:anywhere}
-.note-line{display:flex;align-items:center;gap:12px;min-height:48px;margin:0;color:var(--nx-ink);font-size:16px;border-bottom:1px solid var(--nx-edge)}
+.note-read label.note-line,.note-line{display:flex;align-items:center;gap:12px;min-height:48px;margin:0;color:var(--nx-ink);font-size:16px;border-bottom:1px solid var(--nx-edge)}
 .note-line:last-child{border-bottom:0}
 .note-line input[type=checkbox]{flex:0 0 22px;width:22px;height:22px;margin:0;accent-color:var(--nx-link);padding:0}
 .note-line input[type=text]{min-width:0;width:100%;padding:10px 0;font:inherit;color:inherit;background:transparent;border:0}
 .note-line button{flex:none;background:transparent;color:var(--muted);font-size:24px;width:42px;height:44px;padding:0}
 .note-line span{overflow-wrap:anywhere;line-height:1.35}
 .note-line :checked+span,.note-line :checked+input:not(:focus){text-decoration:line-through;opacity:.65}
-.note-read small{color:var(--nx-link);font-weight:600}
+.note-read small{display:block;margin-bottom:12px;color:var(--nx-link);font-weight:600}
 #noteItems>.btn{margin-top:10px;width:100%;color:var(--nx-link)}
