@@ -56,7 +56,7 @@ function navChoices(){const raw=get('bottomNav',defaultNav);const v=Array.isArra
 function updateFavoriteNavStar(){const hasFavorites=Array.isArray(favorites)&&favorites.length>0;document.querySelectorAll('#nav-favs .nexo-fav-star, .tabs .nexo-fav-star').forEach(star=>star.classList.toggle('has-favorites',hasFavorites))}
 function renderBottomNav(){const target=document.getElementById('custom-nav-slots');if(!target)return;const id=navChoices()[0],d=defs.find(x=>x[0]===id);target.innerHTML=d?`<button type="button" data-shortcut="${id}" onclick="openTool('${id}')"><span class="nav-icon">${nxModuleIcon(d[0],d[1])}</span>${esc(d[2].length>12?d[2].slice(0,10):d[2])}</button>`:'';nav(current)}
 function saveBottomNav(){const a=$('#navChoice1')?.value;if(!a)return toast('Choisis un raccourci');put('bottomNav',[a,navChoices()[1]]);renderBottomNav();closeSettings();toast('Raccourci mis à jour')}
-function nav(which){['home','favs','settings'].forEach(x=>$('#nav-'+x)?.classList.toggle('active',x===which));const shortcut=$('#custom-nav-slots > button');if(shortcut)shortcut.classList.toggle('active',!!which&&which===shortcut.dataset.shortcut)}function cleanup(){nxWheelCleanup?.();if(current==='sport'&&typeof nsInterval!=='undefined'){clearInterval(nsInterval);nsInterval=null;}if(current==='vault')vaultPause();if(current==='password-manager')pmLock();if(current==='worldclock'||current==='home')nxClockStop();if(qrLoop)clearInterval(qrLoop);qrLoop=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}const groups=[{id:'organize',title:'Organisation',icon:'☑',desc:'Tâches, notes et courses',tools:['todo','notes','shopping','loyalty'],tone:'mint'},{id:'garage-group',title:'Mon garage',icon:'🚗',desc:'Véhicules et entretien',tools:['garage-auto','garage-moto','parking'],tone:'orange'},{id:'health',title:'Santé',icon:'♡',desc:'Nutrition et bien-être',tools:['nutrition','recipes','healthcard','lifetimes','mindset'],tone:'lime'},{id:'leisure',title:'Loisirs',icon:'<svg viewBox="0 0 32 32" width="29" height="29" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="m20 12-4 10-4-10 8 0z"/></svg>',desc:'Voyages, moto et sport',tools:['travel','moto','sport'],tone:'cyan'},{id:'math',title:'Calculs & Maths',icon:'🔢',desc:'Calculatrice, pourcentages, conversions',tools:['calc','fx'],tone:'indigo'},{id:'work',title:'Bureautique & Data',icon:'📊',desc:'Excel, Power BI et couleurs',tools:['excel','dax','colors','qrcode'],tone:'teal'},{id:'finance',title:'Finances',icon:'€',desc:'Suivi des dépenses',tools:['expenses','savings','goals'],tone:'rose'},{id:'security',title:'Sécurité',icon:'🔒',desc:'Mots de passe',tools:['password','vault','password-manager'],tone:'purple'},{id:'time',title:'Outils',icon:'🛠️',desc:'Temps, mesures et conversions',tools:['chrono','timer','convert','worldclock','scanner-pdf'],tone:'yellow'}];
+function nav(which){['home','favs','settings'].forEach(x=>$('#nav-'+x)?.classList.toggle('active',x===which));const shortcut=$('#custom-nav-slots > button');if(shortcut)shortcut.classList.toggle('active',!!which&&which===shortcut.dataset.shortcut)}function cleanup(){clearInterval(nxLargeClockTimer);nxWheelCleanup?.();if(current==='sport'&&typeof nsInterval!=='undefined'){clearInterval(nsInterval);nsInterval=null;}if(current==='vault')vaultPause();if(current==='password-manager')pmLock();if(current==='worldclock'||current==='home')nxClockStop();if(qrLoop)clearInterval(qrLoop);qrLoop=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}const groups=[{id:'organize',title:'Organisation',icon:'☑',desc:'Tâches, notes et courses',tools:['todo','notes','shopping','loyalty'],tone:'mint'},{id:'garage-group',title:'Mon garage',icon:'🚗',desc:'Véhicules et entretien',tools:['garage-auto','garage-moto','parking'],tone:'orange'},{id:'health',title:'Santé',icon:'♡',desc:'Nutrition et bien-être',tools:['nutrition','recipes','healthcard','lifetimes','mindset'],tone:'lime'},{id:'leisure',title:'Loisirs',icon:'<svg viewBox="0 0 32 32" width="29" height="29" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="m20 12-4 10-4-10 8 0z"/></svg>',desc:'Voyages, moto et sport',tools:['travel','moto','sport'],tone:'cyan'},{id:'math',title:'Calculs & Maths',icon:'🔢',desc:'Calculatrice, pourcentages, conversions',tools:['calc','fx'],tone:'indigo'},{id:'work',title:'Bureautique & Data',icon:'📊',desc:'Excel, Power BI et couleurs',tools:['excel','dax','colors','qrcode'],tone:'teal'},{id:'finance',title:'Finances',icon:'€',desc:'Suivi des dépenses',tools:['expenses','savings','goals'],tone:'rose'},{id:'security',title:'Sécurité',icon:'🔒',desc:'Mots de passe',tools:['password','vault','password-manager'],tone:'purple'},{id:'time',title:'Outils',icon:'🛠️',desc:'Temps, mesures et conversions',tools:['chrono','timer','convert','worldclock','scanner-pdf'],tone:'yellow'}];
 // L'ordre des catégories est indépendant des données de chaque module.
 function customModuleGroups(){const v=get('customModuleGroups',[]);return Array.isArray(v)?v.filter(g=>g&&typeof g.id==='string'&&typeof g.title==='string'):[]}
 function allModuleGroups(){const icons=get('moduleCategoryIcons',{});return [...groups,...customModuleGroups()].map(g=>({...g,icon:Object.prototype.hasOwnProperty.call(icons,g.id)?icons[g.id]:g.id==='garage-group'&&['vector','emoji'].includes(nxIconMode('garage'))?nxModuleIcon('garage',g.icon):g.icon}))}
@@ -672,6 +672,50 @@ function gen2GreetingPhoto(){
  if(typeof photo!=='string'||!/^data:image\/(?:jpeg|png|webp|gif);base64,/i.test(photo))return '';
  return `<img class="gen2-profile-photo" src="${esc(photo)}" alt="" onerror="this.remove()">`;
 }
+
+const nxLargeOptions=[['travel','Mes prochains voyages'],['todo','Ma to-do list'],['garage','Mes entretiens véhicules'],['shopping','Mes courses'],['goals','Mes objectifs financiers'],['lifetimes','Bilan du temps de la journée'],['worldclock','Horloge internationale']];
+function nxLargeChoice(){const id=get('nxLargeHome','travel');return nxLargeOptions.some(x=>x[0]===id)?id:'travel'}
+function nxLargeHome(){
+ const id=nxLargeChoice(),title=nxLargeOptions.find(x=>x[0]===id)[1];
+ return `<section class="gen2-section ${id==='travel'?'gen26-upcoming':''}" id="nx-large-home"><div class="gen2-section-heading"><h3>${title}</h3><button type="button" onclick="nxLargePick()" aria-label="Personnaliser ce bloc" style="font-size:22px;line-height:1">⋯</button></div>${id==='travel'?gen26UpcomingTrip():`<div class="card stack" id="nx-large-body">${nxLargeBody(id)}</div>`}<button type="button" class="btn" onclick="nxLargeOpen()">Voir le module ↗</button></section>`;
+}
+function nxLargeOpen(){const id=nxLargeChoice();if(id==='garage'){openTool('garage');garageAll()}else if(id==='lifetimes')nxOverviewOpen(id);else openTool(id)}
+function nxLargePick(){
+ const d=document.createElement('dialog');d.className='nx-picker';
+ d.innerHTML='<div class="pick-head"><h2>Choisir le bloc d’accueil</h2><button class="pick-close" aria-label="Fermer">×</button></div><div class="stack">'+nxLargeOptions.map(([id,title])=>'<button class="btn" data-large="'+id+'" aria-pressed="'+(id===nxLargeChoice())+'">'+(id===nxLargeChoice()?'✓ ':'')+esc(title)+'</button>').join('')+'</div>';
+ document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.querySelector('.pick-close').onclick=()=>d.close();
+ d.querySelectorAll('[data-large]').forEach(b=>b.onclick=()=>{put('nxLargeHome',b.dataset.large);d.close();const y=window.scrollY;$('#nx-large-home').outerHTML=nxLargeHome();window.scrollTo(0,y);nxLargeClockStart()});d.showModal();
+}
+function nxLargeBody(id){
+ const empty=s=>'<p class="muted">'+s+'</p>';
+ if(id==='todo'||id==='shopping'){
+  const key=id==='todo'?'tasks':'shopping',all=get(key,[]),left=all.filter(x=>!x.done);
+  return '<strong>'+left.length+' / '+all.length+' restant(s)</strong><progress style="width:100%" max="'+(all.length||1)+'" value="'+(all.length-left.length)+'"></progress>'+ (left.length?'<div style="max-height:230px;overflow:auto">'+left.map(x=>'<label class="item"><input type="checkbox" data-item="'+esc(x.id)+'" onchange="nxLargeCheck(this)"><span class="itemtext">'+esc(x.text)+'</span></label>').join('')+'</div>':empty(all.length?'Tout est terminé !':'Aucun élément.'));
+ }
+ if(id==='garage'){
+  const rows=garageVehicles().flatMap(v=>garagePlansFor(v.id).map(p=>({v,p,s:garageStatus(p,v)}))).filter(x=>x.s.state!=='ok').sort((a,b)=>Number(b.s.state==='late')-Number(a.s.state==='late'));
+  return '<strong>'+rows.filter(x=>x.s.state==='late').length+' à faire · '+rows.filter(x=>x.s.state==='soon').length+' à prévoir</strong>'+(rows.length?'<div style="max-height:230px;overflow:auto">'+rows.map(({v,p,s})=>'<div class="item"><div class="grow"><strong>'+esc(p.name)+'</strong><div class="muted">'+esc(v.name)+' · '+esc([s.date?nexoDisplayDate(s.date):'',s.km?s.km+' km':''].filter(Boolean).join(' · '))+'</div></div><small style="color:'+(s.state==='late'?'#ef4444':'#d97706')+'">'+(s.state==='late'?'À faire':'À prévoir')+'</small></div>').join('')+'</div>':empty('Aucun entretien à prévoir.'));
+ }
+ if(id==='goals'){
+  if(typeof goalRead!=='function')return empty('Chargement des objectifs…');
+  const goals=goalRead().filter(g=>Number(g.target)>0);
+  return goals.length?'<div style="display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px">'+goals.map(g=>{const target=Number(g.target),balance=goalBalance(g),pct=Math.max(0,Math.min(100,100*balance/target));return '<div style="flex:0 0 100%;min-width:0;scroll-snap-align:start" class="stack"><strong>'+esc(g.name)+' · '+Math.floor(pct)+' %</strong><progress style="width:100%" max="100" value="'+pct+'"></progress><span>'+money(balance)+' / '+money(target)+'</span></div>'}).join('')+'</div>'+(goals.length>1?'<small class="muted">Glisse pour voir les autres objectifs</small>':''):empty('Aucun objectif financier.');
+ }
+ if(id==='lifetimes')return typeof nxTodayBreakdown==='function'?'<div class="nx-large-time">'+nxTodayBreakdown().replace('onclick="nxFlipTime(this)"','onclick="nxLargeFlip(this)"')+'</div>':empty('Chargement du bilan…');
+ if(id==='worldclock')return nxWorldOrder().map(zone=>{const [name,,flag,country]=nxWorldCities.find(c=>c[1]===zone);return '<div class="item"><span class="grow">'+flag+' '+esc(name)+'<small class="muted" style="display:block">'+esc(country)+'</small></span><strong data-large-zone="'+esc(zone)+'"></strong></div>'}).join('')||empty('Aucune ville configurée.');
+ return '';
+}
+function nxLargeFlip(b){const t=b.parentElement.querySelector('.nx-time-pages');if(t&&t.clientWidth)t.scrollTo({left:((Math.round(t.scrollLeft/t.clientWidth)+1)%t.children.length)*t.clientWidth,behavior:'smooth'})}
+function nxLargeCheck(input){const id=nxLargeChoice(),key=id==='todo'?'tasks':'shopping';put(key,get(key,[]).map(x=>String(x.id)===input.dataset.item?{...x,done:input.checked}:x));$('#nx-large-body').innerHTML=nxLargeBody(id);nxMoreRefresh()}
+let nxLargeClockTimer;
+function nxLargeClockStart(){
+ clearInterval(nxLargeClockTimer);
+ const tick=()=>{const host=$('#nx-large-body');if(!host||nxLargeChoice()!=='worldclock'){clearInterval(nxLargeClockTimer);return}host.querySelectorAll('[data-large-zone]').forEach(el=>el.textContent=new Intl.DateTimeFormat('fr-FR',{timeZone:el.dataset.largeZone,hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date()))};
+ if(nxLargeChoice()==='worldclock'&&$('#nx-large-body')){tick();nxLargeClockTimer=setInterval(tick,1000)}
+}
+function nxLargeRefresh(){const host=$('#nx-large-body');if(host&&['goals','lifetimes'].includes(nxLargeChoice()))host.innerHTML=nxLargeBody(nxLargeChoice());nxLargeClockStart()}
+document.addEventListener('DOMContentLoaded',nxLargeRefresh);
+
 function gen2Home(){
  window.scrollTo({top:0,left:0,behavior:"instant"});
  updateFavoriteNavStar();cleanup();current='home';nav('home');
@@ -684,9 +728,9 @@ function gen2Home(){
  ${items.length?`<div class="gen2-grid">${items.map(gen2Card).join('')}</div>`:'<div class="gen2-empty">Aucun indicateur sélectionné. Utilise « Modifier » pour en ajouter.</div>'}</section>
  <section class="gen2-section"><div class="gen2-section-heading"><h3>Accès rapides</h3></div>
  <div class="gen2-shortcuts">${gen2Shortcuts().map(id=>{const d=defs.find(x=>x[0]===id);return d?`<button onclick="openTool('${id}')"><span>${nxModuleIcon(d[0],d[1])}</span><small>${esc(d[2])}</small></button>`:''}).join('')}</div></section>
- <section class="gen2-section gen26-upcoming"><div class="gen2-section-heading"><h3>Mes prochains voyages</h3><button onclick="openTool('travel')">Tous mes voyages ↗</button></div>${gen26UpcomingTrip()}</section>
+ ${nxLargeHome()}
 </div>`;
- nxHomeInit();
+ nxHomeInit();nxLargeClockStart();
  requestAnimationFrame(()=>{const h=document.querySelector('body>header');if(h)document.body.style.setProperty('--gen264-header-height',Math.ceil(h.getBoundingClientRect().height+12)+'px')});
  requestAnimationFrame(()=>window.scrollTo({top:0,left:0,behavior:"instant"}));
 }
