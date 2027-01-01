@@ -2509,3 +2509,16 @@ html[data-theme="dark"] #live-fx .live-icon:has(.nx-art3d){filter:none}
 
 .nx291-cards .nx-over-action{min-height:32px;padding:4px 8px;font-size:13px;border-radius:10px;display:flex;align-items:center;justify-content:center}
 .nx291-cards button span{min-width:0}
+.gen2-widget.nx-time-tool{gap:7px}
+.nx-clock-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0;font-variant-numeric:tabular-nums}
+.nx-clock-panel [hidden]{display:none!important}
+.nx-clock-actions,.nx-minute-field{display:flex;align-items:center;gap:6px;min-width:0}
+.nx-clock-actions button{flex:1;cursor:pointer}
+.nx-clock-stop{min-height:44px;background:#ffe4e6;color:#ae1931;border:0;border-radius:12px;font-weight:650}
+.nx-clock-panel.nx-compact{gap:6px}
+.nx-compact .nx-clock-actions button{min-width:0;min-height:38px;padding:4px;font-size:13px}
+.nx-compact .nx-clock-actions .nx-clock-stop{flex:0 0 38px;font-size:17px}
+.nx-clock-read,.nx-minute-field{min-height:30px;justify-content:center;text-align:center;line-height:30px}
+.nx-clock-read{font-size:clamp(18px,5vw,23px);font-weight:750;letter-spacing:-.4px}
+.nx-minute-field{font-size:14px}
+.nx-minute-field .field{font:inherit;font-size:16px;text-align:center;width:60%;height:30px;min-height:30px;padding:2px 6px;border-radius:9px}

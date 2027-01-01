@@ -56,7 +56,7 @@ function navChoices(){const raw=get('bottomNav',defaultNav);const v=Array.isArra
 function updateFavoriteNavStar(){const hasFavorites=Array.isArray(favorites)&&favorites.length>0;document.querySelectorAll('#nav-favs .nexo-fav-star, .tabs .nexo-fav-star').forEach(star=>star.classList.toggle('has-favorites',hasFavorites))}
 function renderBottomNav(){const target=document.getElementById('custom-nav-slots');if(!target)return;const id=navChoices()[0],d=defs.find(x=>x[0]===id);target.innerHTML=d?`<button type="button" data-shortcut="${id}" onclick="openTool('${id}')"><span class="nav-icon">${nxModuleIcon(d[0],d[1])}</span>${esc(d[2].length>12?d[2].slice(0,10):d[2])}</button>`:'';nav(current)}
 function saveBottomNav(){const a=$('#navChoice1')?.value;if(!a)return toast('Choisis un raccourci');put('bottomNav',[a,navChoices()[1]]);renderBottomNav();closeSettings();toast('Raccourci mis à jour')}
-function nav(which){['home','favs','settings'].forEach(x=>$('#nav-'+x)?.classList.toggle('active',x===which));const shortcut=$('#custom-nav-slots > button');if(shortcut)shortcut.classList.toggle('active',!!which&&which===shortcut.dataset.shortcut)}function cleanup(){nxWheelCleanup?.();if(current==='sport'&&typeof nsInterval!=='undefined'){clearInterval(nsInterval);nsInterval=null;}if(current==='vault')vaultPause();if(current==='password-manager')pmLock();if(current==='worldclock'||current==='home')nxClockStop();if(current==='chrono'&&chronoRunning){chronoElapsed+=Date.now()-chronoStart;chronoRunning=false}if(current==='timer'&&timerRunning){timerRemaining=Math.max(0,timerEnd-Date.now());timerRunning=false}if(clock)clearInterval(clock);clock=null;if(qrLoop)clearInterval(qrLoop);qrLoop=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}const groups=[{id:'organize',title:'Organisation',icon:'☑',desc:'Tâches, notes et courses',tools:['todo','notes','shopping','loyalty'],tone:'mint'},{id:'garage-group',title:'Mon garage',icon:'🚗',desc:'Véhicules et entretien',tools:['garage-auto','garage-moto','parking'],tone:'orange'},{id:'health',title:'Santé',icon:'♡',desc:'Nutrition et bien-être',tools:['nutrition','recipes','healthcard','lifetimes','mindset'],tone:'lime'},{id:'leisure',title:'Loisirs',icon:'<svg viewBox="0 0 32 32" width="29" height="29" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="m20 12-4 10-4-10 8 0z"/></svg>',desc:'Voyages, moto et sport',tools:['travel','moto','sport'],tone:'cyan'},{id:'math',title:'Calculs & Maths',icon:'🔢',desc:'Calculatrice, pourcentages, conversions',tools:['calc','fx'],tone:'indigo'},{id:'work',title:'Bureautique & Data',icon:'📊',desc:'Excel, Power BI et couleurs',tools:['excel','dax','colors','qrcode'],tone:'teal'},{id:'finance',title:'Finances',icon:'€',desc:'Suivi des dépenses',tools:['expenses','savings','goals'],tone:'rose'},{id:'security',title:'Sécurité',icon:'🔒',desc:'Mots de passe',tools:['password','vault','password-manager'],tone:'purple'},{id:'time',title:'Outils',icon:'🛠️',desc:'Temps, mesures et conversions',tools:['chrono','timer','convert','worldclock','scanner-pdf'],tone:'yellow'}];
+function nav(which){['home','favs','settings'].forEach(x=>$('#nav-'+x)?.classList.toggle('active',x===which));const shortcut=$('#custom-nav-slots > button');if(shortcut)shortcut.classList.toggle('active',!!which&&which===shortcut.dataset.shortcut)}function cleanup(){nxWheelCleanup?.();if(current==='sport'&&typeof nsInterval!=='undefined'){clearInterval(nsInterval);nsInterval=null;}if(current==='vault')vaultPause();if(current==='password-manager')pmLock();if(current==='worldclock'||current==='home')nxClockStop();if(qrLoop)clearInterval(qrLoop);qrLoop=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}const groups=[{id:'organize',title:'Organisation',icon:'☑',desc:'Tâches, notes et courses',tools:['todo','notes','shopping','loyalty'],tone:'mint'},{id:'garage-group',title:'Mon garage',icon:'🚗',desc:'Véhicules et entretien',tools:['garage-auto','garage-moto','parking'],tone:'orange'},{id:'health',title:'Santé',icon:'♡',desc:'Nutrition et bien-être',tools:['nutrition','recipes','healthcard','lifetimes','mindset'],tone:'lime'},{id:'leisure',title:'Loisirs',icon:'<svg viewBox="0 0 32 32" width="29" height="29" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="m20 12-4 10-4-10 8 0z"/></svg>',desc:'Voyages, moto et sport',tools:['travel','moto','sport'],tone:'cyan'},{id:'math',title:'Calculs & Maths',icon:'🔢',desc:'Calculatrice, pourcentages, conversions',tools:['calc','fx'],tone:'indigo'},{id:'work',title:'Bureautique & Data',icon:'📊',desc:'Excel, Power BI et couleurs',tools:['excel','dax','colors','qrcode'],tone:'teal'},{id:'finance',title:'Finances',icon:'€',desc:'Suivi des dépenses',tools:['expenses','savings','goals'],tone:'rose'},{id:'security',title:'Sécurité',icon:'🔒',desc:'Mots de passe',tools:['password','vault','password-manager'],tone:'purple'},{id:'time',title:'Outils',icon:'🛠️',desc:'Temps, mesures et conversions',tools:['chrono','timer','convert','worldclock','scanner-pdf'],tone:'yellow'}];
 // L'ordre des catégories est indépendant des données de chaque module.
 function customModuleGroups(){const v=get('customModuleGroups',[]);return Array.isArray(v)?v.filter(g=>g&&typeof g.id==='string'&&typeof g.title==='string'):[]}
 function allModuleGroups(){const icons=get('moduleCategoryIcons',{});return [...groups,...customModuleGroups()].map(g=>({...g,icon:Object.prototype.hasOwnProperty.call(icons,g.id)?icons[g.id]:g.id==='garage-group'&&['vector','emoji'].includes(nxIconMode('garage'))?nxModuleIcon('garage',g.icon):g.icon}))}
@@ -381,7 +381,7 @@ const gen2Widgets=[
 ];
 // Keep the six existing summary indicators and expose every real module as a selectable tile.
 const gen2LegacyDefault=['savings','expenses','nutrition','travel','garage','todo'];
-for(const d of defs){if(!['calc','convert','qrcode'].includes(d[0])&&!gen2Widgets.some(w=>w[0]===d[0]))gen2Widgets.push([d[0],d[2],d[1],d[0]]);}
+for(const d of defs){if(!['calc','convert','qrcode','excel','dax','colors'].includes(d[0])&&!gen2Widgets.some(w=>w[0]===d[0]))gen2Widgets.push([d[0],d[2],d[1],d[0]]);}
 
 function gen2Config(){
  const raw=get('gen2Widgets',null);
@@ -423,6 +423,7 @@ function nxOverviewTile([id,title,icon]){
  const action=id==='notes'?'+ Créer une note':id==='scanner-pdf'?'+ Scanner':'';
  const header=`<button class="nx-over-open" onclick="nxOverviewOpen('${id}')">${top}</button>`;
  if(action)return `<article class="gen2-widget nx-over">${header}<button class="nx-over-action" onclick="nxOverviewCreate('${id}')">${action}</button></article>`;
+ if(id==='chrono'||id==='timer')return `<article class="gen2-widget nx-over nx-time-tool">${header}${nxClockControls(id==='timer',true)}</article>`;
  if(id==='mindset')return `<article class="gen2-widget nx-over">${header}<div id="nx-today-mood"></div></article>`;
  if(id==='lifetimes')return `<article class="gen2-widget nx-over nx-time-widget">${header}<div id="nx-today-time"></div></article>`;
  const body=`<span class="nx-over-count" id="nx-count-${id}">…</span>`;
@@ -482,6 +483,7 @@ function nxOverviewRefresh(){
  clearTimeout(nxOverviewTimer);
  if(current!=='home'||!$('.gen2-shell'))return;
  nxMoreRefresh();
+ nxClockPaint();
  const time=$('#nx-today-time');
  if(time)time.innerHTML=nxTodayBreakdown();
  nxOverviewMood();
@@ -497,8 +499,7 @@ function nxWeekSport(now=new Date()){
  const day=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
  const from=day(start),to=day(now);
  const sessions=nxRead('sportSessions').filter(s=>s.date>=from&&s.date<=to);
- const minutes=Math.round(sessions.reduce((sum,s)=>sum+Math.max(0,Number(s.minutes)||0),0));
- return [sessions.length,minutes];
+ return sessions.length;
 }
 function nxOverviewDuration(minutes){
  return minutes<60?minutes+' min':Math.floor(minutes/60)+' h '+String(minutes%60).padStart(2,'0');
@@ -510,6 +511,7 @@ function nxMoreContent(id){
  const count=(n,label)=>`<span class="nx-over-count"><strong>${n}</strong> ${label}</span>`;
  const action=(fn,label,cls='')=>`<button type="button" class="nx-over-action ${cls}" onclick="${fn}">${label}</button>`;
  const progress=(value,total,info)=>`<span class="nx291-sub">${info}</span><progress aria-label="${info}" max="${total||1}" value="${value}"></progress>`;
+ if(id==='goals')return '…';
  if(id==='recipes')return '<span id="nx-recipe-total" class="nx-over-count">…</span>'+action('nxNewHomeRecipe()','+ Ajouter');
  if(id==='shopping'){
   const items=get('shopping',[]),n=items.length,done=items.filter(x=>x.done).length,left=n-done;
@@ -527,25 +529,35 @@ function nxMoreContent(id){
  if(id==='healthcard')return action('nxHomeEmergency()','Fiche d’urgence','nx291-emergency');
  if(id==='moto'){
   const v=get('visited_countries',{})||{},n=Object.keys(v).length-(v.IL&&v.PS?1:0);
-  const pct=Math.min(100,n/195*100).toLocaleString('fr-FR',{maximumFractionDigits:1});
+  const pct=Math.min(100,n/195*100).toLocaleString('fr-FR',{maximumFractionDigits:0});
   return count(n,'pays visité'+(n>1?'s':''))+progress(Math.min(n,195),195,pct+' % du monde');
  }
  if(id==='sport'){
-  const [n,min]=nxWeekSport();
-  return count(n,'séance'+(n>1?'s':''))+'<span class="nx291-sub">'+nxOverviewDuration(min)+' cette semaine</span>'+action('nxHomeWorkout()',get('sportSessions_active',null)?'Reprendre':'Démarrer');
+  const n=nxWeekSport();
+  return count(n,'séance'+(n>1?'s':''))+'<span class="nx291-sub">Cette semaine</span>';
  }
 }
 function nxMoreTile([id,title,icon]){
  const top=`<span class="gen2-widget-top"><span class="gen2-widget-icon">${nxModuleIcon(id,icon)}</span><span class="gen2-widget-label">${esc(title)}</span></span>`;
  const body=`<span class="nx291-body" data-over="${id}">${nxMoreContent(id)}</span>`;
- if(id==='shopping'&&get('shopping',[]).length||id==='moto')return `<button class="gen2-widget nx-over nx-over-open" onclick="openTool('${id}')">${top}${body}</button>`;
+ if(id==='shopping'&&get('shopping',[]).length||['moto','goals','sport'].includes(id))return `<button class="gen2-widget nx-over nx-over-open" onclick="openTool('${id}')">${top}${body}</button>`;
  return `<article class="gen2-widget nx-over"><button class="nx-over-open" onclick="openTool('${id}')">${top}</button>${body}</article>`;
 }
 async function nxNewHomeRecipe(){
  openTool('recipes');
  try{await recipeEnsureReady();if(current==='recipes')recipeForm()}catch{toast('Recettes indisponibles')}
 }
-function nxHomeWorkout(){openTool('sport');nsOpen(nsGet('active',null)?'active':'start')}
+function nxGoalsProgress(){
+ const goals=goalRead().filter(g=>Number(g.target)>0);
+ if(!goals.length)return '<span class="nx291-sub">Aucun objectif</span>';
+ let total=0,saved=0,done=0;
+ for(const g of goals){
+  const target=Number(g.target),balance=Math.max(0,goalBalance(g));
+  total+=target;saved+=Math.min(balance,target);if(balance>=target)done++;
+ }
+ const pct=done===goals.length?100:Math.min(99,Math.round(100*saved/total));
+ return '<strong class="gen2-widget-value">'+pct+' %</strong><progress aria-label="Avancement global" max="100" value="'+pct+'"></progress><span class="nx291-sub">'+done+' / '+goals.length+' objectif'+(goals.length>1?'s atteints':' atteint')+'</span>';
+}
 function nxHomeLoyalty(index){
  const x=nxRead('nexoLoyalty').filter(c=>c.star)[index];
  openTool('loyalty');if(x)nxCardShow(x.id);
@@ -560,6 +572,7 @@ function nxHomeEmergency(){
 }
 let nxParkingTick;
 function nxMoreRefresh(){
+ const goals=$('[data-over="goals"]');if(goals)goals.innerHTML=nxGoalsProgress();
  const total=$('#nx-recipe-total');
  if(total)recipeStartup.then(()=>{
   const n=recipeCache.length;
@@ -580,8 +593,8 @@ function nxMoreRefresh(){
 }
 function gen2Card(id){
  const spec=gen2Widgets.find(w=>w[0]===id);if(!spec)return '';
- if(['recipes','shopping','loyalty','parking','healthcard','moto','sport'].includes(id))return nxMoreTile(spec);
- if(['scanner-pdf','notes','lifetimes','mindset','vault','password-manager'].includes(id))return nxOverviewTile(spec);
+ if(['recipes','shopping','loyalty','parking','healthcard','moto','sport','goals'].includes(id))return nxMoreTile(spec);
+ if(['chrono','timer','scanner-pdf','notes','lifetimes','mindset','vault','password-manager'].includes(id))return nxOverviewTile(spec);
  if(id==='fx'||id==='worldclock')return nxHomeTile(spec);
  const isIndicator=gen2LegacyDefault.includes(id)||id==='garage-auto'||id==='garage-moto';
  if(!isIndicator){return `<article class="gen2-widget gen2-tool-tile"><button type="button" class="gen2-tool-tile-button" onclick="openTool('${spec[3]}')" aria-label="Ouvrir ${esc(spec[1])}"><span class="gen2-tool-tile-icon">${nxModuleIcon(spec[0],spec[2])}</span><strong>${esc(spec[1])}</strong><span class="gen2-tool-tile-arrow">↗</span></button></article>`;}
@@ -840,10 +853,78 @@ function deleteNote(id){
 }
 function percentMarkup(){return `<div class="pct-block"><h3>Quel pourcentage représente X de Y ?</h3><div class="two"><div><label>X</label><input class="field" id="pctX1" type="number" inputmode="decimal" placeholder="25" oninput="updatePct()"></div><div><label>Y</label><input class="field" id="pctY1" type="number" inputmode="decimal" placeholder="200" oninput="updatePct()"></div></div><div class="pct-answer" id="pctResult1"></div></div><div class="pct-block"><h3>Combien vaut X % de Y ?</h3><div class="two"><div><label>X (%)</label><input class="field" id="pctX2" type="number" inputmode="decimal" placeholder="20" oninput="updatePct()"></div><div><label>Y</label><input class="field" id="pctY2" type="number" inputmode="decimal" placeholder="150" oninput="updatePct()"></div></div><div class="pct-answer" id="pctResult2"></div></div><div class="pct-block"><h3>Quelle évolution en % de X à Y ?</h3><div class="two"><div><label>Valeur initiale X</label><input class="field" id="pctX3" type="number" inputmode="decimal" placeholder="80" oninput="updatePct()"></div><div><label>Valeur finale Y</label><input class="field" id="pctY3" type="number" inputmode="decimal" placeholder="100" oninput="updatePct()"></div></div><div class="pct-answer" id="pctResult3"></div></div>`}
 function updatePct(){const ready=(x,y)=>$(x).value.trim()!==''&&$(y).value.trim()!=='';const a=Number($('#pctX1').value),b=Number($('#pctY1').value),c=Number($('#pctX2').value),d=Number($('#pctY2').value),e=Number($('#pctX3').value),f=Number($('#pctY3').value);$('#pctResult1').textContent=!ready('#pctX1','#pctY1')?'25 représente 12,5 % de 200':b===0?'Division par zéro impossible':`${fmt(a)} représente ${fmt(a/b*100)} % de ${fmt(b)}`;$('#pctResult2').textContent=!ready('#pctX2','#pctY2')?'20 % de 150 = 30':`${fmt(c)} % de ${fmt(d)} = ${fmt(c*d/100)}`;let diff=e===0?'Évolution en % non définie si X = 0':`${fmt((f-e)/Math.abs(e)*100)} % (${f>=e?'hausse':'baisse'} de ${fmt(Math.abs(f-e))})`;$('#pctResult3').textContent=!ready('#pctX3','#pctY3')?'25 % (hausse de 20)':diff;for(let i=1;i<=3;i++){$('#pctResult'+i).classList.toggle('pct-example',!ready('#pctX'+i,'#pctY'+i));}}
-function msfmt(ms){let t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':')}function chrono(){chronoRunning=false;chronoElapsed=0;content(`<div class="card"><h2>Chronomètre</h2><div class="big" id="chrono">00:00:00</div><div class="row"><button class="btn primary grow" id="chronoBtn" onclick="toggleChrono()">Démarrer</button><button class="btn" onclick="resetChrono()">Réinitialiser</button></div></div>`);clock=setInterval(tick,200)}
-function timer(){timerRunning=false;timerRemaining=0;content(`<div class="card"><h2>Minuteur</h2><div class="two"><div><label>Minutes</label><input class="field" id="mins" type="number" min="0" value="5" inputmode="numeric"></div><div><label>Secondes</label><input class="field" id="secs" type="number" min="0" max="59" value="0" inputmode="numeric"></div></div><div class="big" id="countdown">00:05:00</div><div class="row"><button class="btn primary grow" id="timerBtn" onclick="toggleTimer()">Démarrer</button><button class="btn" onclick="resetTimer()">Réinitialiser</button></div><p class="muted">Laisse l'application ouverte pour recevoir l'alerte de fin.</p></div>`);$('#mins').oninput=$('#secs').oninput=()=>{if(!timerRunning)$('#countdown').textContent=msfmt((num($('#mins').value)*60+num($('#secs').value))*1000)};clock=setInterval(tick,200)}
-function tick(){if(current==='chrono'&&chronoRunning){$('#chrono').textContent=msfmt(chronoElapsed+Date.now()-chronoStart)}if(current==='timer'&&timerRunning){timerRemaining=Math.max(0,timerEnd-Date.now());$('#countdown').textContent=msfmt(timerRemaining);if(!timerRemaining){timerRunning=false;$('#timerBtn').textContent='Démarrer';toast('Minuteur terminé !');if(navigator.vibrate)navigator.vibrate([200,100,200]);alert('⏰ Minuteur terminé !')}}}
-function toggleChrono(){if(chronoRunning){chronoElapsed+=Date.now()-chronoStart;chronoRunning=false}else{chronoStart=Date.now();chronoRunning=true}$('#chronoBtn').textContent=chronoRunning?'Pause':'Démarrer'}function resetChrono(){chronoRunning=false;chronoElapsed=0;$('#chrono').textContent='00:00:00';$('#chronoBtn').textContent='Démarrer'}function toggleTimer(){if(timerRunning){timerRemaining=Math.max(0,timerEnd-Date.now());timerRunning=false}else{if(!timerRemaining)timerRemaining=(num($('#mins').value)*60+num($('#secs').value))*1000;if(timerRemaining<=0)return toast('Choisis une durée');timerEnd=Date.now()+timerRemaining;timerRunning=true}$('#timerBtn').textContent=timerRunning?'Pause':'Reprendre'}function resetTimer(){timerRunning=false;timerRemaining=0;$('#timerBtn').textContent='Démarrer';$('#countdown').textContent=msfmt((num($('#mins').value)*60+num($('#secs').value))*1000)}
+function msfmt(ms){let t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':')}let nxTimerSeconds=300;
+function nxClockActions(isTimer,compact){
+ const prefix=isTimer?'timer':'chrono',name=isTimer?'Timer':'Chrono';
+ return `<div class="nx-clock-actions"><button type="button" class="nx-over-action" id="${prefix}Btn" onclick="toggle${name}()">Démarrer</button><button type="button" class="nx-clock-stop" aria-label="Arrêter et réinitialiser" id="${prefix}Stop" onclick="reset${name}()">${compact?'■':'Réinitialiser'}</button></div>`;
+}
+function nxClockControls(isTimer,compact){
+ const display=`<span class="${compact?'nx-clock-read':'big'}" id="${isTimer?'countdown':'chrono'}">00:00:00</span>`;
+ const minutes=`<input type="number" aria-label="Minutes" class="field" id="mins" inputmode="numeric" min="0" step="1" value="${nxTimerSeconds%60===0?nxTimerSeconds/60:compact?Number((nxTimerSeconds/60).toFixed(2)):Math.floor(nxTimerSeconds/60)}" oninput="nxDurationInput()">`;
+ const fields=!isTimer?'':compact?`<label class="nx-minute-field">${minutes} min</label>`:`<div class="two"><div><label for="mins">Minutes</label>${minutes}</div><div><label for="secs">Secondes</label><input class="field" id="secs" type="number" min="0" max="59" inputmode="numeric" value="${nxTimerSeconds%60}" oninput="nxDurationInput()"></div></div>`;
+ return `<div class="nx-clock-panel ${compact?'nx-compact':''}">${fields}${display}${nxClockActions(isTimer,compact)}</div>`;
+}
+function chrono(){
+ content('<div class="card"><h2>Chronomètre</h2>'+nxClockControls(false,false)+'</div>');nxClockPaint();
+}
+function timer(){
+ content('<div class="card"><h2>Minuteur</h2>'+nxClockControls(true,false)+'<p class="muted">Laisse l’application ouverte pour recevoir l’alerte de fin.</p></div>');nxClockPaint();
+}
+function nxDurationInput(){
+ if(timerRunning)return;
+ const m=Number($('#mins').value),s=Number($('#secs')?.value||0);
+ nxTimerSeconds=Number.isInteger(m)&&m>=0&&Number.isInteger(s)&&s>=0&&s<60&&Number.isSafeInteger((60*m+s)*1000)?60*m+s:0;
+ timerRemaining=0;nxClockPaint();
+}
+function nxClockPaint(){
+ const now=Date.now(),elapsed=chronoElapsed+(chronoRunning?now-chronoStart:0);
+ if(timerRunning)timerRemaining=Math.max(0,timerEnd-now);
+ const finished=timerRunning&&timerRemaining===0;
+ if(finished)timerRunning=false;
+ const compact=current==='home';
+ function show(id,text){const node=$('#'+id);if(node&&node.textContent!==text)node.textContent=text}
+ if($('#chrono')){
+  show('chrono',msfmt(elapsed));
+  show('chronoBtn',chronoRunning?'Pause':chronoElapsed?'Reprendre':'Démarrer');
+  $('#chronoStop').hidden=compact&&!chronoRunning&&!chronoElapsed;
+ }
+ if($('#countdown')){
+  const active=timerRunning||timerRemaining>0;
+  const field=$('.nx-minute-field');
+  if(field)field.hidden=active;
+  $('#countdown').hidden=compact&&!active;
+  $('#timerStop').hidden=compact&&!active;
+  for(const id of ['#mins','#secs'])if($(id))$(id).disabled=timerRunning;
+  show('countdown',msfmt(active?Math.ceil(timerRemaining/1000)*1000:nxTimerSeconds*1000));
+  show('timerBtn',timerRunning?'Pause':timerRemaining?'Reprendre':'Démarrer');
+ }
+ if(chronoRunning||timerRunning){if(clock===null)clock=setInterval(nxClockPaint,250)}
+ else if(clock!==null){clearInterval(clock);clock=null}
+ if(finished){
+  toast('Minuteur terminé !');
+  navigator.vibrate?.([200,100,200]);
+  alert('⏰ Minuteur terminé !');
+ }
+}
+function toggleChrono(){
+ if(chronoRunning)chronoElapsed+=Date.now()-chronoStart;else chronoStart=Date.now();
+ chronoRunning=!chronoRunning;nxClockPaint();
+}
+function resetChrono(){chronoRunning=false;chronoElapsed=0;nxClockPaint()}
+function toggleTimer(){
+ if(timerRunning){
+  timerRemaining=Math.max(0,timerEnd-Date.now());timerRunning=false;
+ }else{
+  if(!timerRemaining){
+   if(current==='home'&&nxTimerSeconds%60===0)nxDurationInput();
+   if(!nxTimerSeconds)return toast('Choisis une durée valide');
+   timerRemaining=nxTimerSeconds*1000;
+  }
+  timerEnd=Date.now()+timerRemaining;timerRunning=true;
+ }
+ nxClockPaint();
+}
+function resetTimer(){timerRemaining=0;timerRunning=false;timerEnd=0;nxClockPaint()}
 function password(){content(`<div class="card stack"><label>Longueur : <strong id="pwlen">20</strong> caractères</label><input id="len" type="range" min="8" max="64" value="20" oninput="$('#pwlen').textContent=this.value;generatePassword()"><label><input id="symbols" type="checkbox" checked onchange="generatePassword()"> Inclure des symboles</label><label><input id="digits" type="checkbox" checked onchange="generatePassword()"> Inclure des chiffres</label><button class="btn primary" onclick="generatePassword()">Générer</button><textarea class="field" id="pwout" readonly style="min-height:90px"></textarea><label>Force estimée : <strong id="strengthLabel"></strong></label><div class="strength-track"><div class="strength-fill" id="strengthFill"></div></div><p class="exp-muted" id="strengthInfo"></p><button class="btn" onclick="copyText($('#pwout').value)">Copier le mot de passe</button><p class="muted">Génération locale cryptographiquement aléatoire. La jauge est une estimation, pas une garantie de sécurité.</p></div>`);generatePassword()}
 function generatePassword(){let chars='abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ'+($('#digits').checked?'23456789':'')+($('#symbols').checked?'!@#$%&*?_-+=':'');let arr=new Uint32Array(Number($('#len').value)),max=Math.floor(4294967296/chars.length)*chars.length,s='';while(s.length<arr.length){crypto.getRandomValues(arr);for(let x of arr){if(x<max)s+=chars[x%chars.length];if(s.length===arr.length)break}}$('#pwout').value=s;updatePasswordStrength(s,chars.length)}
 function updatePasswordStrength(s,alphabet){const bits=s.length*Math.log2(alphabet),tier=bits<50?0:bits<75?1:bits<110?2:3;const labels=['Faible','Moyenne','Forte','Très forte'],colors=['#e74c3c','#f59e0b','#3b82f6','#16a34a'];$('#strengthLabel').textContent=labels[tier];$('#strengthLabel').style.color=colors[tier];$('#strengthFill').style.width=[25,50,75,100][tier]+'%';$('#strengthFill').style.background=colors[tier];$('#strengthInfo').textContent=`Environ ${Math.round(bits)} bits d’entropie théorique pour un mot de passe généré aléatoirement.`}
