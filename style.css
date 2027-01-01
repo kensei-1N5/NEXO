@@ -2489,3 +2489,14 @@ html[data-theme="dark"] #live-fx .live-icon:has(.nx-art3d){filter:none}
 .nx291-park{font-size:15px}
 .nx291-cards{display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}
 .nx291-cards button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nx-today-time{min-width:0;grid-template-columns:minmax(0,1fr);gap:3px}
+#nx-today-time .nx-over-day{display:flex;align-items:center;justify-content:space-between}
+.nx-time-next{border:0;border-radius:10px;padding:3px 7px;background:var(--nx-chip);color:var(--nx-link);font-size:11px;font-weight:650;min-height:24px}
+.nx-time-pages{display:flex;min-width:0;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+.nx-time-pages::-webkit-scrollbar{display:none}
+.nx-time-page{flex:0 0 100%;min-width:0;display:grid;align-content:start;gap:4px;scroll-snap-align:start}
+.nx-time-row span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nx-mood-buttons button{display:grid;place-items:center}
+.nx-mood-buttons svg{max-width:100%;height:auto}
+.nx291-cards .nx-over-action{min-height:32px;padding:4px 8px;font-size:13px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.nx291-cards button span{min-width:0}
