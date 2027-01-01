@@ -1,5 +1,5 @@
 /* NEXO service worker — réseau d'abord (timeout 4 s), cache en secours hors-ligne */
-const CACHE='nexo-v2.8.299-orbit';
+const CACHE='nexo-v2.8.300-orbit';
 const ASSETS=['./modules-3d.webp','./categories.webp','./','./index.html','./style.css','./qrcode.js','./app.js','./backup.js','./share.js','./sport.js','./carte-gps.js','./pays-visites.js','./extras.js','./objectifs.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));
@@ -14,6 +14,10 @@ self.addEventListener('fetch',e=>{
   if(req.method!=='GET'||new URL(req.url).origin!==self.location.origin)return;
   e.respondWith((async()=>{
     const cache=await caches.open(CACHE);
+    if(/\/(categories|modules-3d)\.webp$/.test(new URL(req.url).pathname)){
+      const hit=await cache.match(req,{ignoreSearch:true});
+      if(hit)return hit;
+    }
     try{
       const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),4000);
       const res=await fetch(req,{signal:ctrl.signal});
