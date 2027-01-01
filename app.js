@@ -92,11 +92,18 @@ const NX_VECTOR_PATHS={"calculator": "<rect x=\"4\" y=\"2\" width=\"16\" height=
 const NX_ICON_PROPOSALS={"sport": ["dumbbell", "💪", "⚡"], "mindset": ["brain", "🌿", "🧠"], "lifetimes": ["clock", "⏱️", "⌚"], "healthcard": ["heart-pulse", "❤️", "🩺"], "nutrition": ["apple", "🥗", "🍎"], "expenses": ["euro", "💸", "💳"], "income": ["wallet", "💰", "💵"], "budget": ["chart-pie", "📊", "💶"], "savings": ["piggy-bank", "🐷", "🏦"], "goals": ["target", "🎯", "💰"], "todo": ["list-checks", "✅", "📋"], "shopping": ["shopping-cart", "🛒", "🛍️"], "recipes": ["cooking-pot", "🍳", "👨‍🍳"], "loyalty": ["credit-card", "💳", "🎟️"], "notes": ["notebook-pen", "📝", "📒"], "vault": ["vault", "🔐", "🗄️"], "password-manager": ["key-round", "🔑", "🗝️"], "scanner-pdf": ["scan-text", "📄", "📑"], "travel": ["plane", "✈️", "🧳"], "moto": ["globe", "🌍", "🗺️"], "garage": ["warehouse", "🚘", "🔧"], "garage-auto": ["car-front", "🚗", "🚙"], "garage-moto": ["bike", "🏍️", "🛞"], "parking": ["map-pin", "📍", "🅿️"], "calc": ["calculator", "🔢", "🧮"], "convert": ["arrow-left-right", "🔄", "📐"], "fx": ["coins", "💱", "💲"], "excel": ["sheet", "📗", "📊"], "dax": ["chart-column", "📊", "📈"], "password": ["shield-check", "🔒", "🔑"], "qrcode": ["qr-code", "📲", "🔳"], "colors": ["palette", "🎨", "🌈"], "chrono": ["timer", "⏱️", "🏁"], "timer": ["hourglass", "⏳", "⏲️"], "worldclock": ["globe", "🌐", "🕰️"], "sonometer": ["audio-lines", "🎙️", "🔊"], "level": ["ruler", "📏", "📐"], "compass": ["compass", "🧭", "🗺️"]};
 function nxVectorIcon(name){return NX_VECTOR_PATHS[name]?`<svg class="nx-vector-icon" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NX_VECTOR_PATHS[name]}</svg>`:''}
 // Ordre des cases de modules-3d.webp (6 colonnes, 7 lignes).
-const nxModuleArt=["todo","notes","shopping","loyalty","nutrition","recipes","healthcard","lifetimes","mindset","expenses","savings","goals","income","budget","garage","garage-auto","garage-moto","parking","travel","moto","sport","password","vault","password-manager","calc","fx","excel","dax","colors","qrcode","chrono","timer","sonometer","level","convert","worldclock","compass","scanner-pdf"];
-function nxModule3D(id){
- const i=nxModuleArt.indexOf(id);
- if(i<0)return '';
- return '<span class="nx-art3d" aria-hidden="true" style="background-position:'+((i%6)*20)+'% '+(Math.floor(i/6)*100/6)+'%"></span>';
+const nxModuleArt=["todo","notes","shopping","loyalty","nutrition","recipes","healthcard","lifetimes","mindset","expenses","savings","goals","income","budget","garage","garage-auto","garage-moto","parking","travel","moto","sport","password","vault","password-manager","calc","fx","excel","dax","colors","qrcode","chrono","timer","sonometer","level","convert","worldclock","compass","scanner-pdf","bank"];
+function nxArtKey(key,fallback){
+ return nxModuleArt.includes(key)||/^cat[0-8]$/.test(String(key))&&typeof key==='string'?key:fallback;
+}
+function nxChosenArt(id){return nxArtKey(get('nxModuleArtChoices',{})[id],id)}
+function nxModule3D(id){return nxRenderArt(nxChosenArt(id))}
+function nxRenderArt(key,category=false){
+ const index=nxModuleArt.indexOf(key),cat=index<0;
+ if(cat&&!/^cat[0-8]$/.test(key))return '';
+ const i=cat?Number(key.slice(3)):index,cols=cat?3:6,rows=cat?3:7;
+ const image=cat?'categories.webp':'modules-3d.webp';
+ return '<span class="'+(category?'nx-cat-art':'nx-art3d')+'" aria-hidden="true" style="background-image:url(./'+image+');background-size:'+cols*100+'% '+rows*100+'%;background-position:'+i%cols*100/(cols-1)+'% '+Math.floor(i/cols)*100/(rows-1)+'%"></span>';
 }
 function nxIconStyle(){return get('nxIconStyle','3d')}
 function nxIconMode(id){const mode=nxIconStyle();return mode==='mixed'?(get('nxModuleIconModes',{})[id]||'original'):mode}
@@ -202,12 +209,12 @@ function nxCategoryStyle(g){
  const mode=['3d','vector','emoji'].includes(saved?.mode)?saved.mode:index<0?'emoji':'3d';
  const prior=get('moduleCategoryIcons',{})[g.id]||(index<0?g.icon:'');
  const emoji=typeof prior==='string'&&prior&&!prior.includes('<')?prior:index<0?'📁':nxCategoryArt[index][2];
- return {mode,art,emoji}
+ return {mode,art,emoji,picture:nxArtKey(saved?.picture,'cat'+art)}
 }
 function nxCategoryPicture(g,style=nxCategoryStyle(g)){
  const {mode,art,emoji}=style;
  if(mode==='emoji')return esc(emoji);
- if(mode==='3d')return `<span aria-hidden="true" class="nx-cat-art" style="background-position:${art%3*50}% ${Math.floor(art/3)*50}%"></span>`;
+ if(mode==='3d')return nxRenderArt(nxArtKey(style.picture,'cat'+art),true);
  const a=nxCategoryArt[art];
  return `<svg class="nx-cat-line" style="--cd:${a[3]};--cl:${a[4]}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${a[5]}</svg>`;
 }
