@@ -352,7 +352,7 @@ window.nxSearchGo=function(i){
 const NX_SETTING_ICONS=['📋','✅','📝','📌','📅','🗓️','📁','🗂️','📒','📚','🔖','⏰','💰','💳','💵','💶','🪙','🏦','📈','📉','📊','🧾','💸','💎','✈️','🧳','🌍','🗺️','🧭','🏝️','🏕️','⛺','🎯','🎟️','🎮','🎨','🚗','🏎️','🏍️','🛵','🚲','⛽','🛞','🔧','⚙️','🛠️','🚦','🛣️','❤️','💊','🩺','🩹','💉','💪','🏋️','🏃','🚴','🏊','🥗','💧','🏠','🛒','🛍️','🍽️','🍳','🥘','🧹','🧺','🪴','🔑','📦','🛏️','💻','📱','⌚','⌨️','🖥️','📷','🔋','🔌','💡','🔐','🛜','📡','🧮','🔢','📐','📏','⚖️','🌡️','⏱️','⏳','🔍','📍','🧲','☀️','🌙','⭐','🌈','☁️','🌧️','❄️','🔥','🌊','🌳','🌸','🧠','🧬','🧪','🔬','🔭','🧫','🧰','🪛','🔩','🪚','🧱','🪜','🏗️','🏭','🛳️','🚢','🚆','🚇','🚊','🚕','🚙','🚚','🚛','🚜','🚁','🚀','🛩️','🛫','🛬','🛟','⚓','🗼','🏛️','🏰','🏟️','🗽','🕍','⛩️','🕌','🛕','🕋','🏢','🏬','🏫','🏥','🏨','🏡','🗝️','🪪','🪫','📞','☎️','📺','📻','🎙️','🎧','🎤','🔊','🔔','🔕','📢','📣','📤','📥','📨','✉️','📧','📬','📮','📎','🖇️','✂️','🖊️','✏️','🖋️','📖','📃','📄','📑','📰','🗞️','🧷','🧵','🪡','🧶','🏷️','🧯','🧴','🧽','🪣','🪥','🧼','🧻','🪒','🪞','🛁','🚿','🧊','🫖','☕','🫗','🥛','🍵','🥣','🥄','🍴','🥢','🥝','🍎','🍋','🥑','🥕','🥦','🍞','🧀','🥚','🥩','🐟','🍚','🍕','🍰','🎂','🏆','🥇','🏅','⚽','🏀','🏈','🎾','🏓','🏸','⛳','🎳','🥊','🥋','🛹','🛷','⛸️','🎿','🏂','🎣','🧘','🎹','🎸','🎻','🥁','🎷','🎺','🎬','🎞️','🎥','🎲','🧩','♟️','🃏','🎰','🎫','🎁','🎀','🎈','🎉','🎊','🕯️','🪄','🔮','⚡','💥','💫','✨','🌟','🪐','🌎','🌏','🌋','🏔️','⛰️','🏜️','🏖️','🏞️','🌅','🌄','🌆','🌃','🌌','🌠','🌪️','🌫️','☂️','🌂','🌻','🌷','🌹','🌵','🌴','🍁','🍂','🍄','🪨','🪵','🪸','🐚','🦋','🐝','🐞','🦉','🦅','🐢','🐬','🐠','🦈','🐾','🐈','🐕','🐎','🐉','🐲','🦖','♻️','🚮','🚰','🛂','🛃','🛄','🛅','🚻','🚾','🅿️','🛑','⛔','⚠️','❗','❓','ℹ️','🆘','🆕','🆓','🆗','🔄','🔁','🔂','▶️','⏸️','⏹️','⏩','⏪','🔀','🔃','⬆️','⬇️','↗️','↘️','↔️','↕️','➕','➖','✖️','➗','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪','🟤','🟧','🟩','🟦','🟪','🔲','🔳','◼️','◻️','🔺','🔻','🔸','🔹','♦️','♣️','♠️','♥️'];
 let nxSettingsPage='home',nxSettingsTab='modules',nxSettingsSort='sizeDesc',nxSettingsSearch='',nxSettingsExpanded=new Set(),nxSettingsModal=null;
 for(const p of Object.values(NX_ICON_PROPOSALS))for(const emoji of p.slice(1))if(!NX_SETTING_ICONS.includes(emoji))NX_SETTING_ICONS.push(emoji);
-const NX_VERSION='2.8.290';
+const NX_VERSION='2.8.291';
 const nxAccentColors=[['Bleu','#3B82F6'],['Violet','#8B5CF6'],['Vert','#10B981'],['Orange','#F97316'],['Rouge','#EF4444'],['Rose','#EC4899']];
 function nxAccent(){return get('nxAccent','#3B82F6')}
 // Couleur de marque, fond de bouton, reflet du X et ombre du croisement.
@@ -463,7 +463,7 @@ const NX_STORAGE_RULES=[
  [/^(nexoRecipes|nexoClassicRecipes)/i,'recipes'],[/^nexoLoyalty/i,'loyalty'],[/^nexoHealth/i,'healthcard'],
  [/^nxQr/i,'qrcode'],[/^tasks$/i,'todo'],[/^notes$/i,'notes'],[/^shopping$/i,'shopping'],[/^nutrition/i,'nutrition'],
  [/^sportSessions/i,'sport'],[/^nexoParking/i,'parking'],[/^nexoFx/i,'fx'],[/^nxWorld/i,'worldclock'],
- [/^nxSound/i,'sonometer'],[/^travel_v10$/i,'travel'],[/^nxLife/i,'lifetimes']
+ [/^travel_v10$/i,'travel'],[/^nxLife/i,'lifetimes']
 ];
 const NX_STORAGE_PLAIN_KEYS={'nexo_lifetime_v1':'lifetimes','nexoMindsetDailyStatus_v1':'mindset'};
 function nxApproxSize(v,depth=0){if(v==null)return 0;if(typeof v==='string')return v.length;if(typeof v==='number'||typeof v==='boolean')return 8;if(v instanceof Blob)return v.size;if(v instanceof ArrayBuffer||ArrayBuffer.isView(v))return v.byteLength;if(depth>6)return 0;if(Array.isArray(v))return v.reduce((t,x)=>t+nxApproxSize(x,depth+1),0);if(typeof v==='object')return Object.keys(v).reduce((t,k)=>t+k.length+nxApproxSize(v[k],depth+1),0);return 0}
