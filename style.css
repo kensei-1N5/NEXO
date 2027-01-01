@@ -2646,3 +2646,13 @@ html[data-nx-accent]:not([data-nx-accent="0"]) .mw-unit[aria-pressed=true]{
  flex-wrap:wrap;column-gap:4px;width:100%;padding:0;text-align:center
 }
 #nx-count-password-manager strong{margin:0}
+
+/* Roue des modules : centrage géométrique et optique des sprites. */
+.mw .mw-unit{padding:0;box-sizing:border-box;align-items:center;justify-items:center}
+.mw .mw-unit .nx-cat-art{display:block;width:91%;height:auto;aspect-ratio:1;margin:0;align-self:center;justify-self:center;transform:translate(var(--nx-art-x,0%),var(--nx-art-y,0%))}
+.mw .mw-unit .nx-cat-art[style*="background-size:300% 300%"][style*="background-position:0% 0%"]{--nx-art-x:-3%;--nx-art-y:-3%}
+.mw .mw-unit .nx-cat-art[style*="background-size:300% 300%"][style*="background-position:50% 0%"]{--nx-art-y:-4%}
+.mw .mw-unit .nx-cat-art[style*="background-size:300% 300%"][style*="background-position:0% 50%"]{--nx-art-x:-3%}
+.mw .mw-unit .nx-cat-art[style*="background-size:300% 300%"][style*="background-position:0% 100%"]{--nx-art-x:-5%;--nx-art-y:4%}
+.mw .mw-unit .nx-cat-art[style*="background-size:300% 300%"][style*="background-position:50% 100%"]{--nx-art-y:4%}
+.mw .mw-unit .nx-cat-art[style*="background-size:300% 300%"][style*="background-position:100% 100%"]{--nx-art-x:5%;--nx-art-y:4%}
