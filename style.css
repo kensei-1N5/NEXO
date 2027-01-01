@@ -2656,3 +2656,8 @@ html[data-nx-accent]:not([data-nx-accent="0"]) .mw-unit[aria-pressed=true]{
 .mw .mw-unit .nx-cat-art[style*="background-size:300% 300%"][style*="background-position:0% 100%"]{--nx-art-x:-5%;--nx-art-y:4%}
 .mw .mw-unit .nx-cat-art[style*="background-size:300% 300%"][style*="background-position:50% 100%"]{--nx-art-y:4%}
 .mw .mw-unit .nx-cat-art[style*="background-size:300% 300%"][style*="background-position:100% 100%"]{--nx-art-x:5%;--nx-art-y:4%}
+
+/* Home daily detail uses the same life panel styles as Mon temps. */
+#nx-large-body.life-dash .life-panel{width:100%;margin:0}
+html[data-theme="light"] .header-top .mw-favs,html[data-theme="light"] .mw .mw-star[aria-pressed=true]{color:#f4c430}
+html[data-theme="light"] .header-top .mw-favs[aria-pressed=true]{background:var(--nx-chip);color:#f4c430}
