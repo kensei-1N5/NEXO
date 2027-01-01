@@ -2430,3 +2430,12 @@ html[data-theme=light] .nx-cat-line{color:var(--cl)}
 #nx-cat-style button[aria-pressed=true]{background:var(--nx-chip);border:2px solid var(--nx-link);color:var(--nx-link)}
 .mw .mw-unit{grid-template-columns:100%;grid-template-rows:100%}
 #nx-categories-list .nx-category-row .nx-module-symbol .nx-cat-art{width:32px}
+
+/* Illustrations 3D des modules */
+.nx-icon-style-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nx-art3d{display:inline-block;vertical-align:middle;width:1.32em;height:1.32em;flex:none;background:url('./modules-3d.webp') no-repeat;background-size:600% 700%;pointer-events:none}
+.mw .mw-open .nx-art3d{width:36px;height:36px}
+.mw .mw-list[data-layout=grid] .mw-open .nx-art3d{width:26px;height:26px}
+.nx-icon-preview-grid .nx-art3d,#nx-module-icon-preview .nx-art3d{width:40px;height:40px}
+.nav-icon .nx-art3d{width:28px;height:28px}
+html[data-theme="dark"] #live-fx .live-icon:has(.nx-art3d){filter:none}
