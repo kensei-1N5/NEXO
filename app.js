@@ -177,6 +177,34 @@ function moveModuleCategory(id,direction){const ordered=orderedGroups(),i=ordere
 let collapsedGroups=get('collapsedGroups',[]);
 function home(fav=false){return gen2Modules(fav)}
 let gen2ModuleFavoritesOnly=false;
+const nxCategoryArt=[
+ ['organize','Calendrier','✅','#64edab','#087750','<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15l3 3 5-5"/>'],
+ ['health','Cœur','❤️','#ff897a','#c83143','<path d="M12 21 3 12C-2 5 7 0 12 6c5-6 14-1 9 6Z M3 12h5l2-4 4 8 2-4h5"/>'],
+ ['finance','Portefeuille','💰','#56e2d4','#007972','<rect x="2" y="6" width="20" height="15" rx="3"/><path d="M3 7Q2 4 5 4l12-2v4m5 5h-5a2.5 2.5 0 0 0 0 5h5m-4-2.5h.3"/>'],
+ ['leisure','Île tropicale','🏝️','#66d8ff','#0069b8','<path d="M2 21q10-6 20 0M10 18q0-6 4-11M4 10Q6 3 14 7Q19 3 22 10Q17 7 14 7Q8 7 4 10ZM14 7Q8 5 10 2q4 1 4 5Zm0 0q7 1 5 7Z"/>'],
+ ['garage-group','Voiture','🚗','#ffaf55','#b35004','<path d="m4 10 2-5h12l2 5M3 18v2m18-2v2M6 14h2m8 0h2"/><rect x="2" y="10" width="20" height="8" rx="2"/>'],
+ ['time','Clé plate','🛠️','#ffda67','#966500','<path d="M14 4q2-2 5-1l-4 4 3 3 4-4q1 8-7 8l-7 7a3 3 0 0 1-4-4l8-8q0-3 2-5Z"/>'],
+ ['math','Calculatrice','🔢','#bf9cff','#7540bb','<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M4 9h16M8 13h.1m3.9 0h.1m3.9 0h.1M8 17h.1m3.9 0h.1m3.9 0h.1"/>'],
+ ['work','Écran','💻','#7aaeff','#265dbb','<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-4 0h8M7 13v-2m5 2V9m5 4V6"/>'],
+ ['security','Bouclier','🔐','#a4bbff','#4058be','<path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6"/>']
+];
+function nxCategoryStyle(g){
+ const index=nxCategoryArt.findIndex(a=>a[0]===g.id);
+ const saved=get('nxCategoryStyles',{})[g.id];
+ const art=Number.isInteger(saved?.art)&&nxCategoryArt[saved.art]?saved.art:Math.max(index,0);
+ const mode=['3d','vector','emoji'].includes(saved?.mode)?saved.mode:index<0?'emoji':'3d';
+ const prior=get('moduleCategoryIcons',{})[g.id]||(index<0?g.icon:'');
+ const emoji=typeof prior==='string'&&prior&&!prior.includes('<')?prior:index<0?'📁':nxCategoryArt[index][2];
+ return {mode,art,emoji}
+}
+function nxCategoryPicture(g,style=nxCategoryStyle(g)){
+ const {mode,art,emoji}=style;
+ if(mode==='emoji')return esc(emoji);
+ if(mode==='3d')return `<span aria-hidden="true" class="nx-cat-art" style="background-position:${art%3*50}% ${Math.floor(art/3)*50}%"></span>`;
+ const a=nxCategoryArt[art];
+ return `<svg class="nx-cat-line" style="--cd:${a[3]};--cl:${a[4]}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${a[5]}</svg>`;
+}
+
 let nxWheelCleanup=null;
 function gen2Modules(fav=false){
  cleanup();current='home';nav('favs');setHead('Modules');window.scrollTo(0,0);
@@ -202,7 +230,7 @@ function gen2Modules(fav=false){
  const colors=['#5cdcb3','#ffa85d','#ff7585','#50d3ef','#78adff','#b18afa','#ff83b7','#c7a2ff','#ffce50'];
  const buttons=categories.map((g,i)=>{
   const b=document.createElement('button');b.className='mw-unit';b.setAttribute('aria-label',g.title);
-  b.style.setProperty('--tone',colors[i%colors.length]);b.innerHTML=g.icon||'📁';
+  b.style.setProperty('--tone',colors[i%colors.length]);b.innerHTML=nxCategoryPicture(g);
   b.onclick=()=>{if(!drag&&performance.now()>=suppress)go(Number(b.dataset.target))};
   wheel.appendChild(b);return b;
  });
@@ -222,7 +250,6 @@ function gen2Modules(fav=false){
    const on=favorites.includes(d[0]);
    return `<div class="mw-row"><button class="mw-open" data-tool="${esc(d[0])}"><span aria-hidden="true">${nxModuleIcon(d[0],d[1])}</span>${esc(d[2])}</button><button class="mw-star" data-fav="${esc(d[0])}" aria-label="Favori · ${esc(d[2])}" aria-pressed="${on}">${star}</button></div>`;
   }).join('')||`<p>${q?'Aucun outil trouvé.':only?'Touche l’étoile d’un module pour l’ajouter ici.':'Aucun module actif.'}</p>`;
-  if(!filtered&&!items.length)list.innerHTML='<button class="mw-add-tools" data-add-tools>＋ Ajouter des modules</button>';
   list.scrollTop=scroll;
   if(reset&&!drag)root.scrollTop=0;
  }
@@ -310,7 +337,6 @@ function gen2Modules(fav=false){
  search.onkeydown=e=>{if(e.key==='Enter')search.blur()};
  list.onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.addTools!==undefined){stop();remember();nxAddToCategory(categories[selected].id,true);return}
   if(b.dataset.tool){remember();openTool(b.dataset.tool);return}
   const id=b.dataset.fav;
   favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];
