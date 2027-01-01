@@ -701,8 +701,15 @@ function nxLargeBody(id){
   const goals=goalRead().filter(g=>Number(g.target)>0);
   return goals.length?'<div style="display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px">'+goals.map(g=>{const target=Number(g.target),balance=goalBalance(g),pct=Math.max(0,Math.min(100,100*balance/target));return '<div style="flex:0 0 100%;min-width:0;scroll-snap-align:start" class="stack"><strong>'+esc(g.name)+' · '+Math.floor(pct)+' %</strong><progress style="width:100%" max="100" value="'+pct+'"></progress><span>'+money(balance)+' / '+money(target)+'</span></div>'}).join('')+'</div>'+(goals.length>1?'<small class="muted">Glisse pour voir les autres objectifs</small>':''):empty('Aucun objectif financier.');
  }
- if(id==='lifetimes')return typeof nxTodayBreakdown==='function'?'<div class="nx-large-time">'+nxTodayBreakdown().replace('onclick="nxFlipTime(this)"','onclick="nxLargeFlip(this)"')+'</div>':empty('Chargement du bilan…');
- if(id==='worldclock')return nxWorldOrder().map(zone=>{const [name,,flag,country]=nxWorldCities.find(c=>c[1]===zone);return '<div class="item"><span class="grow">'+flag+' '+esc(name)+'<small class="muted" style="display:block">'+esc(country)+'</small></span><strong data-large-zone="'+esc(zone)+'"></strong></div>'}).join('')||empty('Aucune ville configurée.');
+ if(id==='lifetimes'){
+  const now=new Date(),r=nxLifeData()[nxMindsetIso(now)];
+  if(!r)return '<button class="nx-over-action" onclick="nxOverviewOpen(\'lifetimes\')">+ Renseigner la journée</button>';
+  const m=nxLifeRecord(r),pause=r.type==='work'?Number(r.pause||0):0;
+  const rows=[['Sommeil',m.sleep,'#8b70ff'],['Trajets',m.commute,'#318de7'],['Travail',m.work,'#ff893f'],['Pause',pause,'#a7b9c9'],['Sport',m.chores,'#f34fa4'],['Temps personnel',Math.max(0,1440-m.sleep-m.commute-m.work-pause-m.chores),'#10c9c1']];
+  const duration=n=>Math.floor(n/60)+' h '+String(Math.round(n%60)).padStart(2,'0');
+  return '<div class="life-muted">'+now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</div><div style="margin:15px 0 7px"><div class="life-timeline">'+rows.slice().sort((a,b)=>a[1]-b[1]).filter(x=>x[1]>0).map(x=>'<span style="background:'+x[2]+';flex:'+x[1]+'"></span>').join('')+'</div></div><div class="life-hours"><span>00 h</span><span>06 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div>'+rows.map(x=>'<div class="life-line"><span><i class="life-dot" style="background:'+x[2]+'"></i>'+x[0]+'</span><b>'+duration(x[1])+'</b></div>').join('');
+ }
+ if(id==='worldclock')return nxWorldOrder().map(zone=>{const [name,,flag,country]=nxWorldCities.find(c=>c[1]===zone);return '<div class="item"><span class="grow">'+flag+' '+esc(name)+'<small class="muted" style="display:block">'+esc(country)+' · <span data-large-offset="'+esc(zone)+'"></span></small></span><strong data-large-zone="'+esc(zone)+'"></strong></div>'}).join('')||empty('Aucune ville configurée.');
  return '';
 }
 function nxLargeFlip(b){const t=b.parentElement.querySelector('.nx-time-pages');if(t&&t.clientWidth)t.scrollTo({left:((Math.round(t.scrollLeft/t.clientWidth)+1)%t.children.length)*t.clientWidth,behavior:'smooth'})}
@@ -710,7 +717,7 @@ function nxLargeCheck(input){const id=nxLargeChoice(),key=id==='todo'?'tasks':'s
 let nxLargeClockTimer;
 function nxLargeClockStart(){
  clearInterval(nxLargeClockTimer);
- const tick=()=>{const host=$('#nx-large-body');if(!host||nxLargeChoice()!=='worldclock'){clearInterval(nxLargeClockTimer);return}host.querySelectorAll('[data-large-zone]').forEach(el=>el.textContent=new Intl.DateTimeFormat('fr-FR',{timeZone:el.dataset.largeZone,hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date()))};
+ const tick=()=>{const host=$('#nx-large-body');if(!host||nxLargeChoice()!=='worldclock'){clearInterval(nxLargeClockTimer);return}host.querySelectorAll('[data-large-offset]').forEach(el=>{const now=new Date(),diff=nxWorldOffset(el.dataset.largeOffset,now)-nxWorldOffset(get('nxWorldRef','Europe/Paris'),now),abs=Math.abs(diff);el.textContent=(diff>0?'+':diff<0?'−':'')+Math.floor(abs/60)+' h'+(abs%60?' '+String(abs%60).padStart(2,'0'):'')});host.querySelectorAll('[data-large-zone]').forEach(el=>el.textContent=new Intl.DateTimeFormat('fr-FR',{timeZone:el.dataset.largeZone,hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date()))};
  if(nxLargeChoice()==='worldclock'&&$('#nx-large-body')){tick();nxLargeClockTimer=setInterval(tick,1000)}
 }
 function nxLargeRefresh(){const host=$('#nx-large-body');if(host&&['goals','lifetimes'].includes(nxLargeChoice()))host.innerHTML=nxLargeBody(nxLargeChoice());nxLargeClockStart()}
