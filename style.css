@@ -2633,3 +2633,16 @@ html[data-nx-accent]:not([data-nx-accent="0"]) .mw-unit[aria-pressed=true]{
 }
 
 .gen2-eye[data-visible="false"] .nx-eye-slash{display:none}
+
+/* Accueil : limiter la hauteur de Recettes et centrer le compteur sous le titre. */
+.gen2-widget.nx-over:has([data-over="recipes"]){gap:5px}
+.nx291-body[data-over="recipes"]{gap:4px}
+#nx-recipe-total{line-height:1.1}
+.nx291-body[data-over="recipes"] .nx-over-action{
+ min-height:34px;padding:3px 8px;font-size:13px;border-radius:10px
+}
+#nx-count-password-manager{
+ flex:1;display:flex;align-items:baseline;justify-content:center;align-content:center;
+ flex-wrap:wrap;column-gap:4px;width:100%;padding:0;text-align:center
+}
+#nx-count-password-manager strong{margin:0}
