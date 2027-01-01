@@ -6,7 +6,7 @@ function nxFirstLaunch237(){
  try{
   if(Object.keys(localStorage).some(k=>k.startsWith('tb_')||k.startsWith('nexo')))return;
   const defaults={
-   gen2Widgets:gen2Default,gen2GarageIcon:'🚗',
+   gen2Widgets:gen2Default,
    gen2Shortcuts:gen2DefaultShortcuts,
    bottomNav:['todo','expenses'],
    gen2SavingsVisible:false,gen2ExpensesVisible:false,theme:'dark',
@@ -122,6 +122,10 @@ function nxPiggyBank(){
  </svg>`;
 }
 function nxModuleIcon(id,original){
+ if(id==='garage'&&nxIconMode(id)==='original'&&!get('nxModuleIcons',{}).garage){
+  const legacy=get('gen2GarageIcon','');
+  return legacy&&legacy!=='🚗'?esc(legacy):nxModule3D(id);
+ }
  const icon=nxModuleIconValue(id,original);
  return id==='savings' && ['🐷','🐖','◈'].includes(icon)?nxPiggyBank():icon;
 }
@@ -209,7 +213,8 @@ function nxCategoryStyle(g){
  const mode=['3d','vector','emoji'].includes(saved?.mode)?saved.mode:index<0?'emoji':'3d';
  const prior=get('moduleCategoryIcons',{})[g.id]||(index<0?g.icon:'');
  const emoji=typeof prior==='string'&&prior&&!prior.includes('<')?prior:index<0?'📁':nxCategoryArt[index][2];
- return {mode,art,emoji,picture:nxArtKey(saved?.picture,'cat'+art)}
+ const fallback=g.id==='garage-group'&&!saved?'garage':'cat'+art;
+ return {mode,art,emoji,picture:nxArtKey(saved?.picture,fallback)}
 }
 function nxCategoryPicture(g,style=nxCategoryStyle(g)){
  const {mode,art,emoji}=style;
@@ -613,7 +618,7 @@ function gen2Card(id){
    const state=garageStatus(plan,v).state;
    if(state==='late')due++;else if(state==='soon')soon++;
   }
-  return `<article class="gen2-widget gen2-garage gen2644-garage"><button type="button" class="gen2644-garage-button" onclick="openTool('${spec[3]}')" aria-label="Ouvrir ${esc(spec[1])} : ${due} entretiens à faire, ${soon} à prévoir"><span class="gen2644-garage-title"><span class="gen2-widget-icon">${id==='garage'&&nxIconMode(id)==='original'?(esc(get('gen2GarageIcon',''))||allModuleGroups().find(g=>g.id==='garage-group')?.icon||spec[2]):nxModuleIcon(id,spec[2])}</span><strong>${esc(spec[1])}</strong><span class="gen2644-garage-arrow">↗</span></span><span class="gen2644-garage-counts"><span><b class="gen2644-due">${due}</b> à faire</span><span><b class="gen2644-soon">${soon}</b> à prévoir</span></span></button></article>`;
+  return `<article class="gen2-widget gen2-garage gen2644-garage"><button type="button" class="gen2644-garage-button" onclick="openTool('${spec[3]}')" aria-label="Ouvrir ${esc(spec[1])} : ${due} entretiens à faire, ${soon} à prévoir"><span class="gen2644-garage-title"><span class="gen2-widget-icon">${nxModuleIcon(id,spec[2])}</span><strong>${esc(spec[1])}</strong><span class="gen2644-garage-arrow">↗</span></span><span class="gen2644-garage-counts"><span><b class="gen2644-due">${due}</b> à faire</span><span><b class="gen2644-soon">${soon}</b> à prévoir</span></span></button></article>`;
  }
  const d=gen2Data(id),hidden=(id==='savings'&&!gen2VisibleSavings())||(id==='expenses'&&!gen2VisibleExpenses());
  return `<article class="gen2-widget gen2-${id}">
@@ -1944,7 +1949,15 @@ function travelImportPrompt(){let el=document.createElement('input');el.type='fi
 async function travelDelete(id){if(!confirm('Supprimer définitivement ce voyage et toutes ses étapes ?'))return;await nxTravelStartup;await nxTravelQueue;await travelSave(travelStore().filter(t=>t.id!==id));await nxTravelQueue;travelId=null;await travelList()}
 
 const themeMedia=window.matchMedia('(prefers-color-scheme: dark)');
-function applyTheme(){const setting=get('theme','dark');document.documentElement.dataset.theme=setting==='system'?(themeMedia.matches?'dark':'light'):setting;document.querySelector('meta[name="theme-color"]').content=document.documentElement.dataset.theme==='dark'?'#0b111c':'#f3f6fb'}
+function nxSyncThemeColor(){
+ const root=document.documentElement;
+ const dark=root.dataset.theme==='dark';
+ const hue=root.style.getPropertyValue('--nx-hue');
+ const bg=hue?'hsl('+hue+(dark?' 45% 8%)':' 50% 94%)'):(dark?'#0b111c':'#f3f6fb');
+ root.style.setProperty('--nx-canvas',bg);
+ document.querySelector('meta[name="theme-color"]').content=bg;
+}
+function applyTheme(){const setting=get('theme','dark');document.documentElement.dataset.theme=setting==='system'?(themeMedia.matches?'dark':'light'):setting;nxSyncThemeColor()}
 function nexoOpenGoogle(){
  if(document.getElementById('nexo-google-view'))return;
  const overlay=document.createElement('div');
