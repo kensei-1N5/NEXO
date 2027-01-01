@@ -381,7 +381,7 @@ const gen2Widgets=[
 ];
 // Keep the six existing summary indicators and expose every real module as a selectable tile.
 const gen2LegacyDefault=['savings','expenses','nutrition','travel','garage','todo'];
-for(const d of defs){if(!gen2Widgets.some(w=>w[0]===d[0]))gen2Widgets.push([d[0],d[2],d[1],d[0]]);}
+for(const d of defs){if(!['calc','convert'].includes(d[0])&&!gen2Widgets.some(w=>w[0]===d[0]))gen2Widgets.push([d[0],d[2],d[1],d[0]]);}
 
 function gen2Config(){
  const raw=get('gen2Widgets',null);
@@ -418,8 +418,69 @@ function gen2Data(id){
  }catch(e){return {value:'—',sub:'Données indisponibles'}}
  return {value:'—',sub:''}
 }
+function nxOverviewTile([id,title,icon]){
+ const top=`<span class="gen2-widget-top"><span class="gen2-widget-icon">${nxModuleIcon(id,icon)}</span><span class="gen2-widget-label">${esc(title)}</span></span>`;
+ const action=id==='notes'?'+ Créer une note':id==='scanner-pdf'?'+ Scanner':'';
+ const header=`<button class="nx-over-open" onclick="nxOverviewOpen('${id}')">${top}</button>`;
+ if(action)return `<article class="gen2-widget nx-over">${header}<button class="nx-over-action" onclick="nxOverviewCreate('${id}')">${action}</button></article>`;
+ if(id==='mindset')return `<article class="gen2-widget nx-over">${header}<div id="nx-today-mood"></div></article>`;
+ const body=id==='lifetimes'?'<span id="nx-today-time"></span>':`<span class="nx-over-count" id="nx-count-${id}">…</span>`;
+ return `<button class="gen2-widget nx-over nx-over-open" onclick="nxOverviewOpen('${id}')">${top}${body}</button>`;
+}
+function nxOverviewOpen(id){
+ const now=new Date();
+ if(id==='lifetimes'){nxLifeDate=nxMindsetIso(now);window.nxLifeMonth=now.getMonth()+1}
+ if(id==='mindset'){nxMindsetSelected=nxMindsetIso(now);nxMindsetYear=now.getFullYear()}
+ openTool(id);
+}
+function nxOverviewCreate(id){
+ openTool(id);
+ if(id==='scanner-pdf')$('#nxpdf-camera')?.click();
+ if(id==='notes')$('#noteTitle')?.focus({preventScroll:true});
+}
+async function nxOverviewCount(node,open,store,label){
+ if(!node)return;
+ let db;
+ try{
+  db=await open();
+  const n=await new Promise((resolve,reject)=>{
+   const tx=db.transaction(store,'readonly'),req=tx.objectStore(store).count();
+   tx.onabort=()=>reject(tx.error);
+   req.onerror=()=>reject(req.error);
+   req.onsuccess=()=>resolve(req.result);
+  });
+  node.innerHTML=`<strong>${n}</strong> ${label}${n>1?'s':''}`;
+ }catch{node.textContent='Nombre indisponible'}
+ finally{db?.close()}
+}
+function nxOverviewMood(value){
+ const host=$('#nx-today-mood');if(!host)return;
+ const key=nxMindsetIso(new Date()),data=nxMindsetRead();
+ if(value){
+  data[key]=value;nxMindsetSave(data);
+  if(nxMindsetRead()[key]!==value)return;
+  toast('Humeur enregistrée');
+ }
+ const status=data[key];
+ host.innerHTML=`<span aria-live="polite">${status?'Aujourd’hui · '+nxMindsetStatusName(status):'Humeur du jour'}</span><div class="nx-mood-buttons">${[['good','😊'],['medium','😐'],['bad','😞']].map(([v,face])=>`<button type="button" aria-pressed="${v===status}" aria-label="${nxMindsetStatusName(v)}" onclick="nxOverviewMood('${v}')">${face}</button>`).join('')}</div>`;
+}
+let nxOverviewTimer;
+function nxOverviewRefresh(){
+ clearTimeout(nxOverviewTimer);
+ if(current!=='home'||!$('.gen2-shell'))return;
+ const time=$('#nx-today-time');
+ if(time)time.innerHTML=nxTodayBreakdown();
+ nxOverviewMood();
+ if(time||$('#nx-today-mood')){
+  const now=new Date(),next=new Date(now);next.setHours(24,0,0,0);
+  nxOverviewTimer=setTimeout(nxOverviewRefresh,next-now+100);
+ }
+ nxOverviewCount($('#nx-count-vault'),vaultDb,'files','document');
+ nxOverviewCount($('#nx-count-password-manager'),pmDb,'entries','identifiant');
+}
 function gen2Card(id){
  const spec=gen2Widgets.find(w=>w[0]===id);if(!spec)return '';
+ if(['scanner-pdf','notes','lifetimes','mindset','vault','password-manager'].includes(id))return nxOverviewTile(spec);
  if(id==='fx'||id==='worldclock')return nxHomeTile(spec);
  const isIndicator=gen2LegacyDefault.includes(id)||id==='garage-auto'||id==='garage-moto';
  if(!isIndicator){return `<article class="gen2-widget gen2-tool-tile"><button type="button" class="gen2-tool-tile-button" onclick="openTool('${spec[3]}')" aria-label="Ouvrir ${esc(spec[1])}"><span class="gen2-tool-tile-icon">${nxModuleIcon(spec[0],spec[2])}</span><strong>${esc(spec[1])}</strong><span class="gen2-tool-tile-arrow">↗</span></button></article>`;}
@@ -2554,6 +2615,8 @@ function nxHomeClock(city){
  nxWorldInterval=setInterval(()=>{if(city.isConnected)tick();else nxClockStop()},1000)
 }
 function nxHomeInit(resume=false){
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',nxOverviewRefresh,{once:true});
+ else nxOverviewRefresh();
  const fx=$('#live-fx'),city=$('#live-worldclock');
  if(fx&&(resume||!fx.dataset.ready)){fx.dataset.ready='1';nxHomeQuote()}
  if(city&&(resume||!city.dataset.ready)){city.dataset.ready='1';nxHomeClock(city)}

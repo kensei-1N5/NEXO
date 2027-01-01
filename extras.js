@@ -5,6 +5,13 @@ const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${Str
 const dateOf=s=>new Date(s+'T12:00:00');
 const sum=(arr,k)=>arr.reduce((n,x)=>n+(x[k]||0),0);
 function parts(r){let m=nxLifeRecord(r);return [{k:'sleep',v:m.sleep},{k:'commute',v:m.commute},{k:'work',v:m.work},{k:'pause',v:r.type==='work'?Number(r.pause||0):0},{k:'chores',v:m.chores},{k:'personal',v:Math.max(0,1440-m.sleep-m.commute-m.work-(r.type==='work'?Number(r.pause||0):0)-m.chores)}]}
+window.nxTodayBreakdown=function(){
+ const record=nxLifeData()[iso(new Date())];
+ if(!record)return '<span class="nx-over-day">Aujourd’hui</span><span class="nx-over-action">+ Renseigner</span>';
+ const names={work:'Travail',sleep:'Sommeil',commute:'Trajets',chores:'Sport',pause:'Pause',personal:'Temps perso'};
+ const items=parts(record).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+ return `<span class="nx-over-day">Aujourd’hui</span><span class="nx-time-bar" aria-hidden="true">${items.map(x=>`<i style="flex:${x.v};background:${COLORS[x.k]}"></i>`).join('')}</span>${items.map(x=>`<span class="nx-time-row"><i style="background:${COLORS[x.k]}"></i>${names[x.k]}<b>${fmt(x.v)}</b></span>`).join('')}`;
+};
 function timeline(r,descending=false){let p=parts(r);if(descending)p=p.slice().sort((a,b)=>b.v-a.v);else p=p.slice().sort((a,b)=>a.v-b.v);let total=sum(p,'v');return `<div class="life-timeline">${p.filter(x=>x.v>0).map(x=>`<span title="${x.k}: ${fmt(x.v)}" style="background:${COLORS[x.k]};flex:${x.v}"></span>`).join('')}${total<1440?`<span style="background:${COLORS.unset};flex:${1440-total}"></span>`:''}</div>`}
 function typeColor(r){return COLORS[r?.type||'unset']}
 function nxLifeSummaryRange(mode){
@@ -345,7 +352,7 @@ window.nxSearchGo=function(i){
 const NX_SETTING_ICONS=['📋','✅','📝','📌','📅','🗓️','📁','🗂️','📒','📚','🔖','⏰','💰','💳','💵','💶','🪙','🏦','📈','📉','📊','🧾','💸','💎','✈️','🧳','🌍','🗺️','🧭','🏝️','🏕️','⛺','🎯','🎟️','🎮','🎨','🚗','🏎️','🏍️','🛵','🚲','⛽','🛞','🔧','⚙️','🛠️','🚦','🛣️','❤️','💊','🩺','🩹','💉','💪','🏋️','🏃','🚴','🏊','🥗','💧','🏠','🛒','🛍️','🍽️','🍳','🥘','🧹','🧺','🪴','🔑','📦','🛏️','💻','📱','⌚','⌨️','🖥️','📷','🔋','🔌','💡','🔐','🛜','📡','🧮','🔢','📐','📏','⚖️','🌡️','⏱️','⏳','🔍','📍','🧲','☀️','🌙','⭐','🌈','☁️','🌧️','❄️','🔥','🌊','🌳','🌸','🧠','🧬','🧪','🔬','🔭','🧫','🧰','🪛','🔩','🪚','🧱','🪜','🏗️','🏭','🛳️','🚢','🚆','🚇','🚊','🚕','🚙','🚚','🚛','🚜','🚁','🚀','🛩️','🛫','🛬','🛟','⚓','🗼','🏛️','🏰','🏟️','🗽','🕍','⛩️','🕌','🛕','🕋','🏢','🏬','🏫','🏥','🏨','🏡','🗝️','🪪','🪫','📞','☎️','📺','📻','🎙️','🎧','🎤','🔊','🔔','🔕','📢','📣','📤','📥','📨','✉️','📧','📬','📮','📎','🖇️','✂️','🖊️','✏️','🖋️','📖','📃','📄','📑','📰','🗞️','🧷','🧵','🪡','🧶','🏷️','🧯','🧴','🧽','🪣','🪥','🧼','🧻','🪒','🪞','🛁','🚿','🧊','🫖','☕','🫗','🥛','🍵','🥣','🥄','🍴','🥢','🥝','🍎','🍋','🥑','🥕','🥦','🍞','🧀','🥚','🥩','🐟','🍚','🍕','🍰','🎂','🏆','🥇','🏅','⚽','🏀','🏈','🎾','🏓','🏸','⛳','🎳','🥊','🥋','🛹','🛷','⛸️','🎿','🏂','🎣','🧘','🎹','🎸','🎻','🥁','🎷','🎺','🎬','🎞️','🎥','🎲','🧩','♟️','🃏','🎰','🎫','🎁','🎀','🎈','🎉','🎊','🕯️','🪄','🔮','⚡','💥','💫','✨','🌟','🪐','🌎','🌏','🌋','🏔️','⛰️','🏜️','🏖️','🏞️','🌅','🌄','🌆','🌃','🌌','🌠','🌪️','🌫️','☂️','🌂','🌻','🌷','🌹','🌵','🌴','🍁','🍂','🍄','🪨','🪵','🪸','🐚','🦋','🐝','🐞','🦉','🦅','🐢','🐬','🐠','🦈','🐾','🐈','🐕','🐎','🐉','🐲','🦖','♻️','🚮','🚰','🛂','🛃','🛄','🛅','🚻','🚾','🅿️','🛑','⛔','⚠️','❗','❓','ℹ️','🆘','🆕','🆓','🆗','🔄','🔁','🔂','▶️','⏸️','⏹️','⏩','⏪','🔀','🔃','⬆️','⬇️','↗️','↘️','↔️','↕️','➕','➖','✖️','➗','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪','🟤','🟧','🟩','🟦','🟪','🔲','🔳','◼️','◻️','🔺','🔻','🔸','🔹','♦️','♣️','♠️','♥️'];
 let nxSettingsPage='home',nxSettingsTab='modules',nxSettingsSort='sizeDesc',nxSettingsSearch='',nxSettingsExpanded=new Set(),nxSettingsModal=null;
 for(const p of Object.values(NX_ICON_PROPOSALS))for(const emoji of p.slice(1))if(!NX_SETTING_ICONS.includes(emoji))NX_SETTING_ICONS.push(emoji);
-const NX_VERSION='2.8.289';
+const NX_VERSION='2.8.290';
 const nxAccentColors=[['Bleu','#3B82F6'],['Violet','#8B5CF6'],['Vert','#10B981'],['Orange','#F97316'],['Rouge','#EF4444'],['Rose','#EC4899']];
 function nxAccent(){return get('nxAccent','#3B82F6')}
 // Couleur de marque, fond de bouton, reflet du X et ombre du croisement.
