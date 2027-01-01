@@ -643,13 +643,13 @@ html[data-theme="dark"] .gen243-fold[open]>summary{border-color:#354960}
 .gen2644-due{color:#f17878}.gen2644-soon{color:#e7b653}
 
 /* GEN 2.6.47 — Mon garage: same tile geometry as other overview widgets */
-.gen2-grid>.gen2644-garage{padding:14px;min-height:134px;height:100%;position:relative;overflow:hidden;display:block}
-.gen2644-garage .gen2644-garage-button{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:12px;width:100%;height:100%;min-width:0;padding:0;margin:0;background:transparent;border:0;color:inherit;text-align:left;font:inherit}
+.gen2-grid>.gen2644-garage{position:relative;display:grid;grid-template-rows:1fr}
+.gen2644-garage .gen2644-garage-button{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px;width:100%;min-width:0;padding:0;margin:0;background:transparent;border:0;color:inherit;text-align:left;font:inherit}
 .gen2644-garage .gen2644-garage-title{display:flex;align-items:center;flex-wrap:nowrap;gap:7px;min-width:0;width:100%;font-size:12px;line-height:1.2}
 .gen2644-garage .gen2644-garage-title strong{display:block;min-width:0;white-space:nowrap;font-size:12px;font-weight:700}
 .gen2644-garage .gen2644-garage-title .gen2-widget-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;font-size:21px;line-height:1}
 .gen2644-garage .gen2644-garage-arrow{position:absolute;right:0;bottom:0;margin:0;color:#8ca3c2;font-size:16px;line-height:1;opacity:1}
-.gen2644-garage .gen2644-garage-counts{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;padding-bottom:17px;font-size:11px;line-height:1.25}
+.gen2644-garage .gen2644-garage-counts{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:0 16px 0 0;font-size:11px;line-height:1.25}
 .gen2644-garage .gen2644-garage-counts>span{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
 .gen2644-garage .gen2644-garage-counts b{font-size:19px;line-height:1.15;font-weight:800}
 @media(max-width:360px){.gen2-grid>.gen2644-garage{padding:11px}.gen2644-garage .gen2644-garage-title strong{font-size:11px}.gen2644-garage .gen2644-garage-counts{font-size:10px}}
@@ -679,9 +679,6 @@ html[data-theme="dark"] .gen243-fold[open]>summary{border-color:#354960}
 .garage-form #gvBoughtDisplay{width:100%;box-sizing:border-box;text-align:left!important;line-height:48px!important}
 .garage-form #gvBought{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;z-index:2!important}
 
-/* GEN 2.6.51 — alignement vertical de Mon garage avec Prochain voyage */
-.gen2-grid>.gen2644-garage .gen2644-garage-button{box-sizing:border-box;padding-top:12px}
-.gen2-grid>.gen2644-garage .gen2644-garage-arrow{bottom:0}
 
 .nexo-step-photos{display:flex;gap:8px;overflow-x:auto;padding:6px 0;max-width:100%}
 .nexo-step-photo{flex:0 0 78px;width:78px;height:78px;padding:0;border:1px solid var(--border,#526078);border-radius:12px;overflow:hidden;background:transparent}
@@ -2524,10 +2521,10 @@ html[data-theme="dark"] #live-fx .live-icon:has(.nx-art3d){filter:none}
 .nx-minute-field .field{font:inherit;font-size:16px;text-align:center;width:60%;height:30px;min-height:30px;padding:2px 6px;border-radius:9px}
 /* Vue d’ensemble : même cadre pour les pictogrammes de chaque bloc. */
 .gen2-grid .gen2-widget :is(.gen2-widget-icon,.gen2-tool-tile-icon,.live-icon){
- display:inline-grid;place-items:center;flex:0 0 28px;width:28px;height:28px;min-height:28px;font-size:23px;line-height:1;
+ display:inline-grid;place-items:center;flex:0 0 32px;width:32px;height:32px;min-height:32px;font-size:26px;line-height:1;
 }
 .gen2-grid .gen2-widget :is(.gen2-widget-icon,.gen2-tool-tile-icon,.live-icon) :is(.nx-art3d,svg,img){
- width:28px;height:28px;max-width:28px;max-height:28px;object-fit:contain;transform:none;
+ width:32px;height:32px;max-width:32px;max-height:32px;object-fit:contain;transform:none;
 }
 .nx-goal-body{display:contents}
 .nx-goal-widget .nx-goal-pages{align-self:center;gap:0;max-width:100%}
@@ -2604,3 +2601,13 @@ html[data-nx-accent]:not([data-nx-accent="0"]) .mw-unit[aria-pressed=true]{
  background:linear-gradient(145deg,var(--nx-accent),var(--nx-action));border-color:var(--nx-shine);
  box-shadow:0 0 18px color-mix(in srgb,var(--nx-accent) 42%,transparent)
 }
+
+.nexo-item .nx-health-primary{
+ display:inline-flex;align-items:center;gap:7px;min-height:44px;margin:3px 0 8px;
+ padding:6px 10px;border:1px solid var(--nx-edge);border-radius:12px;
+ background:transparent;color:var(--nx-link);font:inherit;font-size:14px;font-weight:600;
+ text-align:left;cursor:pointer
+}
+.nx-health-primary span{font-size:21px;line-height:1}
+.nexo-item .nx-health-primary[aria-pressed=true]{background:var(--nx-chip);border-color:var(--nx-link)}
+.nx-health-primary[aria-pressed=true] span{color:var(--nx-gold)}
