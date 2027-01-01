@@ -2468,10 +2468,10 @@ html[data-theme="dark"] #live-fx .live-icon:has(.nx-art3d){filter:none}
 .nx-over-action{display:grid;place-items:center;min-height:44px;background:var(--nx-chip);color:var(--nx-link);font-size:14px;font-weight:650;border-radius:12px;border:0;text-align:center;padding:4px 6px;box-sizing:border-box}
 .nx-over-count{font-size:14px;padding-bottom:4px;overflow-wrap:anywhere}
 .nx-over-count strong{font-size:26px;margin-right:3px}
-#nx-today-mood,.nx-over-day{font-size:12px;font-weight:550}
+#nx-today-mood{font-size:12px;font-weight:550;display:flex;flex-direction:column;justify-content:center;flex:1;min-width:0}
 .nx-mood-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:8px}
 .nx-mood-buttons button{padding:0;background:var(--nx-field);min-height:44px;border-radius:12px;font-size:22px;border:2px solid transparent}
-.nx-mood-buttons button[aria-pressed=true]{border-color:var(--nx-link);background:var(--nx-chip)}
+.nx-mood-buttons button[aria-pressed=true]{background:var(--mood)}
 #nx-today-time{display:grid;gap:5px;width:100%}
 .nx-time-bar{display:flex;overflow:hidden;height:8px;border-radius:6px;margin:2px 0 4px}
 .nx-time-row{display:flex;align-items:center;font-size:12px;gap:5px}
@@ -2490,13 +2490,22 @@ html[data-theme="dark"] #live-fx .live-icon:has(.nx-art3d){filter:none}
 .nx291-cards{display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}
 .nx291-cards button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #nx-today-time{min-width:0;grid-template-columns:minmax(0,1fr);gap:3px}
-#nx-today-time .nx-over-day{display:flex;align-items:center;justify-content:space-between}
-.nx-time-next{border:0;border-radius:10px;padding:3px 7px;background:var(--nx-chip);color:var(--nx-link);font-size:11px;font-weight:650;min-height:24px}
+.gen2-widget.nx-time-widget{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;align-items:center;gap:8px 4px}
+.nx-time-widget>.nx-over-open{grid-area:1/1/2/3}
+.nx-time-widget:has(.nx-time-next)>.nx-over-open{grid-column:1}
+.nx-time-widget #nx-today-time{display:contents}
+.nx-time-widget .nx-time-next{grid-area:1/2}
+.nx-time-widget .nx-time-bar,.nx-time-widget .nx-time-pages,.nx-time-widget .nx-over-action{grid-column:1/-1}
+.nx-time-widget:has(.nx-time-bar){grid-template-rows:auto auto 1fr}
+.nx-time-widget .nx-time-pages{align-self:start}
+.nx-time-widget .nx-time-bar{margin:0}
+.nx-time-widget .gen2-widget-label{font-size:clamp(11px,3vw,13px)}
+.nx-time-next{border:0;border-radius:10px;padding:3px 5px;background:var(--nx-chip);color:var(--nx-link);font-size:11px;font-weight:650;min-height:24px}
 .nx-time-pages{display:flex;min-width:0;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
 .nx-time-pages::-webkit-scrollbar{display:none}
 .nx-time-page{flex:0 0 100%;min-width:0;display:grid;align-content:start;gap:4px;scroll-snap-align:start}
 .nx-time-row span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nx-mood-buttons button{display:grid;place-items:center}
-.nx-mood-buttons svg{max-width:100%;height:auto}
+.nx-mood-buttons button{display:grid;place-items:center;border-color:var(--mood);line-height:1}
+
 .nx291-cards .nx-over-action{min-height:32px;padding:4px 8px;font-size:13px;border-radius:10px;display:flex;align-items:center;justify-content:center}
 .nx291-cards button span{min-width:0}

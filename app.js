@@ -424,7 +424,7 @@ function nxOverviewTile([id,title,icon]){
  const header=`<button class="nx-over-open" onclick="nxOverviewOpen('${id}')">${top}</button>`;
  if(action)return `<article class="gen2-widget nx-over">${header}<button class="nx-over-action" onclick="nxOverviewCreate('${id}')">${action}</button></article>`;
  if(id==='mindset')return `<article class="gen2-widget nx-over">${header}<div id="nx-today-mood"></div></article>`;
- if(id==='lifetimes')return `<article class="gen2-widget nx-over">${header}<div id="nx-today-time"></div></article>`;
+ if(id==='lifetimes')return `<article class="gen2-widget nx-over nx-time-widget">${header}<div id="nx-today-time"></div></article>`;
  const body=`<span class="nx-over-count" id="nx-count-${id}">…</span>`;
  return `<button class="gen2-widget nx-over nx-over-open" onclick="nxOverviewOpen('${id}')">${top}${body}</button>`;
 }
@@ -466,13 +466,6 @@ function nxFlipTime(button){
  const next=(Math.round(track.scrollLeft/track.clientWidth)+1)%track.children.length;
  track.scrollTo({left:track.clientWidth*next,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
 }
-function nxMoodFace(status){
- const [fill,mouth]={good:['#50dd93','M9 18Q16 27 23 18'],medium:['#ffda50','M10 20H22'],bad:['#ff7077','M9 23Q16 14 23 23']}[status];
- return `<svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true" fill="#162233">
- <circle cx="16" cy="16" r="15" fill="${fill}"/><path d="M5 11Q12 0 24 6Q10 4 5 15" fill="white" opacity=".32"/>
- <ellipse cx="11" cy="12" rx="1.7" ry="2.3"/><ellipse cx="21" cy="12" rx="1.7" ry="2.3"/>
- <path d="${mouth}" stroke="#162233" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`;
-}
 function nxOverviewMood(value){
  const host=$('#nx-today-mood');if(!host)return;
  const key=nxMindsetIso(new Date()),data=nxMindsetRead();
@@ -482,7 +475,7 @@ function nxOverviewMood(value){
   toast('Humeur enregistrée');
  }
  const status=data[key];
- host.innerHTML=`<span aria-live="polite">${status?'Aujourd’hui · '+nxMindsetStatusName(status):'Humeur du jour'}</span><div class="nx-mood-buttons">${['good','medium','bad'].map(v=>`<button type="button" aria-pressed="${v===status}" aria-label="${nxMindsetStatusName(v)}" onclick="nxOverviewMood('${v}')">${nxMoodFace(v)}</button>`).join('')}</div>`;
+ host.innerHTML=`<span aria-live="polite">${status?'Aujourd’hui · '+nxMindsetStatusName(status):'Humeur du jour'}</span><div class="nx-mood-buttons">${['good','medium','bad'].map(v=>`<button type="button" aria-pressed="${v===status}" aria-label="${nxMindsetStatusName(v)}" style="--mood:${nxMindsetColor(v)}" onclick="nxOverviewMood('${v}')">${nxMindsetEmoji(v)}</button>`).join('')}</div>`;
 }
 let nxOverviewTimer;
 function nxOverviewRefresh(){
