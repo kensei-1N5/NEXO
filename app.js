@@ -463,7 +463,7 @@ function nxTrackTime(track){
  label.textContent=(page+1)+' / '+count;
 }
 function nxFlipTime(button){
- const track=button.closest('#nx-today-time').querySelector('.nx-time-pages');
+ const track=button.closest('#nx-today-time, [data-over="goals"]').querySelector('.nx-time-pages');
  const next=(Math.round(track.scrollLeft/track.clientWidth)+1)%track.children.length;
  track.scrollTo({left:track.clientWidth*next,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
 }
@@ -511,7 +511,6 @@ function nxMoreContent(id){
  const count=(n,label)=>`<span class="nx-over-count"><strong>${n}</strong> ${label}</span>`;
  const action=(fn,label,cls='')=>`<button type="button" class="nx-over-action ${cls}" onclick="${fn}">${label}</button>`;
  const progress=(value,total,info)=>`<span class="nx291-sub">${info}</span><progress aria-label="${info}" max="${total||1}" value="${value}"></progress>`;
- if(id==='goals')return '…';
  if(id==='recipes')return '<span id="nx-recipe-total" class="nx-over-count">…</span>'+action('nxNewHomeRecipe()','+ Ajouter');
  if(id==='shopping'){
   const items=get('shopping',[]),n=items.length,done=items.filter(x=>x.done).length,left=n-done;
@@ -539,8 +538,9 @@ function nxMoreContent(id){
 }
 function nxMoreTile([id,title,icon]){
  const top=`<span class="gen2-widget-top"><span class="gen2-widget-icon">${nxModuleIcon(id,icon)}</span><span class="gen2-widget-label">${esc(title)}</span></span>`;
+ if(id==='goals')return `<article class="gen2-widget nx-over nx-time-widget nx-goal-widget"><button class="nx-over-open" onclick="openTool('goals')">${top}</button><div class="nx-goal-body" data-over="goals"></div></article>`;
  const body=`<span class="nx291-body" data-over="${id}">${nxMoreContent(id)}</span>`;
- if(id==='shopping'&&get('shopping',[]).length||['moto','goals','sport'].includes(id))return `<button class="gen2-widget nx-over nx-over-open" onclick="openTool('${id}')">${top}${body}</button>`;
+ if(id==='shopping'&&get('shopping',[]).length||['moto','sport'].includes(id))return `<button class="gen2-widget nx-over nx-over-open" onclick="openTool('${id}')">${top}${body}</button>`;
  return `<article class="gen2-widget nx-over"><button class="nx-over-open" onclick="openTool('${id}')">${top}</button>${body}</article>`;
 }
 async function nxNewHomeRecipe(){
@@ -549,14 +549,20 @@ async function nxNewHomeRecipe(){
 }
 function nxGoalsProgress(){
  const goals=goalRead().filter(g=>Number(g.target)>0);
- if(!goals.length)return '<span class="nx291-sub">Aucun objectif</span>';
- let total=0,saved=0,done=0;
- for(const g of goals){
-  const target=Number(g.target),balance=Math.max(0,goalBalance(g));
-  total+=target;saved+=Math.min(balance,target);if(balance>=target)done++;
- }
- const pct=done===goals.length?100:Math.min(99,Math.round(100*saved/total));
- return '<strong class="gen2-widget-value">'+pct+' %</strong><progress aria-label="Avancement global" max="100" value="'+pct+'"></progress><span class="nx291-sub">'+done+' / '+goals.length+' objectif'+(goals.length>1?'s atteints':' atteint')+'</span>';
+ if(!goals.length)return '<button type="button" class="nx-over-action" onclick="openTool(\'goals\');goalEditor()">+ Nouvel objectif</button>';
+ const amount=n=>n.toLocaleString('fr-FR',{maximumFractionDigits:2});
+ const pages=goals.map((g,i)=>{
+  const target=Number(g.target),balance=goalBalance(g);
+  const ratio=Math.max(0,Math.min(100,100*balance/target));
+  const pct=balance>=target?100:Math.min(99,Math.round(ratio));
+  return `<button class="nx-goal-page" type="button" data-goal="${esc(g.id)}" onclick="openTool('goals');goalDetail(this.dataset.goal)">
+   <span class="nx-goal-line"><span>${esc(g.name)}</span><strong>${pct} %</strong></span>
+   <span class="nx-goal-bar" aria-hidden="true"><i style="width:${ratio}%"></i></span>
+   <span class="nx-goal-amount">${amount(balance)} / ${amount(target)} €</span>
+  </button>`;
+ }).join('');
+ const pager=goals.length>1?`<button class="nx-time-next" type="button" aria-label="Objectif suivant" onclick="nxFlipTime(this)">1 / ${goals.length}</button>`:'';
+ return `${pager}<span class="nx-time-pages nx-goal-pages" onscroll="nxTrackTime(this)">${pages}</span>`;
 }
 function nxHomeLoyalty(index){
  const x=nxRead('nexoLoyalty').filter(c=>c.star)[index];
@@ -572,7 +578,10 @@ function nxHomeEmergency(){
 }
 let nxParkingTick;
 function nxMoreRefresh(){
- const goals=$('[data-over="goals"]');if(goals)goals.innerHTML=nxGoalsProgress();
+ const goals=$('[data-over="goals"]');if(goals){
+  const html=nxGoalsProgress();
+  if(goals.nxMarkup!==html){goals.innerHTML=html;goals.nxMarkup=html}
+ }
  const total=$('#nx-recipe-total');
  if(total)recipeStartup.then(()=>{
   const n=recipeCache.length;

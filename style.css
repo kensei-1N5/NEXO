@@ -2522,3 +2522,19 @@ html[data-theme="dark"] #live-fx .live-icon:has(.nx-art3d){filter:none}
 .nx-clock-read{font-size:clamp(18px,5vw,23px);font-weight:750;letter-spacing:-.4px}
 .nx-minute-field{font-size:14px}
 .nx-minute-field .field{font:inherit;font-size:16px;text-align:center;width:60%;height:30px;min-height:30px;padding:2px 6px;border-radius:9px}
+/* Vue d’ensemble : même cadre pour les pictogrammes de chaque bloc. */
+.gen2-grid .gen2-widget :is(.gen2-widget-icon,.gen2-tool-tile-icon,.live-icon){
+ display:inline-grid;place-items:center;flex:0 0 28px;width:28px;height:28px;min-height:28px;font-size:23px;line-height:1;
+}
+.gen2-grid .gen2-widget :is(.gen2-widget-icon,.gen2-tool-tile-icon,.live-icon) :is(.nx-art3d,svg,img){
+ width:28px;height:28px;max-width:28px;max-height:28px;object-fit:contain;transform:none;
+}
+.nx-goal-body{display:contents}
+.nx-goal-widget .nx-goal-pages{align-self:center;gap:0;max-width:100%}
+.nx-goal-page{flex:0 0 100%;min-width:0;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;display:grid;align-content:center;gap:7px;grid-template-columns:minmax(0,1fr);background:none;border:none;padding:0;text-align:left;color:inherit;font:inherit}
+.nx-goal-line{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:13px;font-weight:600}
+.nx-goal-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.nx-goal-line strong{white-space:nowrap;color:var(--nx-link);font-size:15px}
+.nx-goal-bar{display:block;border-radius:8px;overflow:hidden;background:var(--nx-chip);height:7px}
+.nx-goal-bar i{display:block;height:100%;border-radius:8px;background:var(--nx-link)}
+.nx-goal-amount{font-size:13px;line-height:1.3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
