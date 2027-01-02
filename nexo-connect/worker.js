@@ -63,6 +63,49 @@ async function unpackShare(db,s){
  if(!results.length||results.length!==meta.count)throw Error('Incomplete trip');
  return JSON.parse(results.map(x=>x.part).join(''));
 }
+// Public, expiring snapshots. This endpoint only stores opaque ciphertext.
+async function publicLink(req,db,path){
+ const create=path==='/links';
+ if(req.method!==(create?'POST':'GET'))return error('method',405);
+ const now=Date.now(),ip=req.headers.get('CF-Connecting-IP')||'unknown';
+ await db.batch([
+  db.prepare('CREATE TABLE IF NOT EXISTS nx_link_parts (id TEXT NOT NULL,seq INTEGER NOT NULL,expires INTEGER NOT NULL,size INTEGER NOT NULL,part TEXT NOT NULL,PRIMARY KEY(id,seq))'),
+  db.prepare('CREATE INDEX IF NOT EXISTS nx_link_expiry ON nx_link_parts(expires)'),
+  db.prepare('DELETE FROM nx_link_parts WHERE expires<=?').bind(now)
+ ]);
+ if(!await rate(db,(create?'link-write:':'link-read:')+ip,create?12:120,600000))return error('rate_limit',429);
+ if(!create){
+  const id=await hash(path.slice(7));
+  const {results}=await db.prepare('SELECT part FROM nx_link_parts WHERE id=? AND expires>? ORDER BY seq').bind(id,now).all();
+  if(!results.length)return error('expired',404);
+  return new Response(results.map(r=>r.part).join(''),{headers:{...headers,'Content-Type':'text/plain','X-Content-Type-Options':'nosniff'}});
+ }
+ const limit=6666704;
+ if(!req.headers.get('Content-Type')?.startsWith('text/plain'))return error('format',400);
+ if(Number(req.headers.get('Content-Length'))>limit)return error('size',413);
+ const reader=req.body?.getReader();
+ if(!reader)return error('format',400);
+ const chunks=[];let size=0;
+ while(true){
+  const {done,value}=await reader.read();if(done)break;
+  size+=value.length;
+  if(size>limit){await reader.cancel();return error('size',413)}
+  chunks.push(value);
+ }
+ const text=await new Blob(chunks).text();
+ if(text.length<80||/[^A-Za-z0-9_-]/.test(text))return error('format',400);
+ const code=random().slice(0,32),id=await hash(code),expires=now+30*86400000;
+ const writes=[];
+ for(let pos=0;pos<text.length;pos+=1000000){
+  const part=text.slice(pos,pos+1000000);
+  writes.push(pos===0?
+   db.prepare('INSERT INTO nx_link_parts SELECT ?,0,?,?,? WHERE (SELECT COALESCE(SUM(size),0) FROM nx_link_parts)+?<=100000000').bind(id,expires,size,part,size):
+   db.prepare('INSERT INTO nx_link_parts SELECT ?,?,?,0,? WHERE EXISTS(SELECT 1 FROM nx_link_parts WHERE id=? AND seq=0)').bind(id,writes.length,expires,part,id));
+ }
+ const [first]=await db.batch(writes);
+ if(first.meta.changes!==1)return error('capacity',507);
+ return json({code,expires});
+}
 async function route(req,env){
  const path=new URL(req.url).pathname,db=env.NEXO_DB;
  if(path==='/'&&req.method==='GET'){
@@ -71,6 +114,9 @@ async function route(req,env){
  }
  if(req.headers.get('Origin')!==ORIGIN)return error('origin',403);
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
+ if(path==='/links'||/^\/links\/[a-f0-9]{32}$/.test(path)){
+  await init(db);return publicLink(req,db,path);
+ }
  if(!['/register','/login','/me','/logout','/profile','/admin/users','/admin/action','/friends','/friends/action','/friends/search','/shares','/shares/action'].includes(path))return error('not_found',404);
  if(req.method!==(['/me','/admin/users','/friends','/friends/search','/shares'].includes(path)?'GET':'POST'))return error('method',405);
  await init(db);

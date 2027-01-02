@@ -30,7 +30,9 @@ const nxShareImportBtn=()=>`<button type="button" class="btn nx-share-import-ent
 function nxShareImportPrompt(){const d=nxShareDialog('Importer un partage',`<div class="nx-share-import-body"><div class="nx-share-import-symbol">${nxShareImportIcon}</div><p>Colle le lien NEXO que tu as reçu.</p><textarea class="field" id="nx-share-input" aria-label="Lien NEXO" placeholder="https://nexo…" rows="3" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><button type="button" class="btn" onclick="nxSharePaste()">${nxSharePasteIcon} Coller le lien</button><button type="button" class="btn primary" id="nx-share-import-submit" onclick="nxShareImportSubmit()">${nxShareImportIcon} Importer</button><p id="nx-share-import-status" role="status" aria-live="polite"></p><label class="btn nx-share-file-choice">Importer un fichier<input type="file" accept=".json,.zip,application/json,application/zip" hidden onchange="nxShareReadFile(this.files[0]);this.value=''"></label><small>Recettes · Voyages · Courses · Véhicules · Notes · Fidélité · To-do</small></div>`);d.classList.add('nx-share-import-dialog');}
 async function nxSharePaste(){const input=document.getElementById('nx-share-input');if(!input)return;try{const value=await navigator.clipboard.readText();input.value=value.trim();document.getElementById('nx-share-import-status').textContent=value?'Lien collé.':'Le presse-papiers est vide.'}catch{document.getElementById('nx-share-import-status').textContent='iOS bloque l’accès au presse-papiers. Colle le lien manuellement dans le champ si nécessaire.'}}
 async function nxShareImportSubmit(){const input=document.getElementById('nx-share-input'),btn=document.getElementById('nx-share-import-submit'),status=document.getElementById('nx-share-import-status');if(!input||!btn)return;const value=input.value.trim();if(!value){status.textContent='Colle un lien avant de continuer.';return}btn.disabled=true;status.textContent='Récupération du partage…';try{await nxShareReadLink(value)}finally{if(btn.isConnected){btn.disabled=false;status.textContent='Vérifie le lien ou réessaie.'}}}
-async function nxShareReadLink(value){try{const url=new URL(value.trim());const cloud=url.origin===NX_SHARE_WORKER?url.pathname.match(/^\/s\/([a-f0-9]{24})$/)?.[1]:url.hash.match(/^#cloud=([a-f0-9]{24})$/)?.[1];if(cloud){const r=await fetch(NX_SHARE_WORKER+'/api/share/'+cloud,{cache:'no-store'});if(!r.ok)throw Error('Partage indisponible ou expiré');nxSharePreview(nxShareValidate(await r.json()));return;}const s=new URL(value.trim()).hash;let o;if(s.startsWith('#nexo-share='))o=nxShareDecode(s.slice(12));else if(s.startsWith('#s=')){if(s.length>1000000)throw Error('Lien trop long');const b=atob(s.slice(3).replace(/-/g,'+').replace(/_/g,'/'));const reader=new Blob([Uint8Array.from(b,c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();const chunks=[];let total=0;try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>8*1024*1024)throw Error('Contenu trop volumineux');chunks.push(value)}}finally{await reader.cancel().catch(()=>{})}o=JSON.parse(await new Blob(chunks).text())}else throw Error('Lien invalide');nxSharePreview(nxShareValidate(o))}catch(e){alert('Impossible de lire ce lien : '+e.message)}}
+async function nxShareReadLink(value){try{const url=new URL(value.trim());const guest=url.hash.match(/^#n=([a-f0-9]{32})\.([A-Za-z0-9_-]{22})$/);
+ if(guest){const content=await nxReadPublicLink(guest[1],guest[2]);nxSharePreview(content);return}
+ const cloud=url.origin===NX_SHARE_WORKER?url.pathname.match(/^\/s\/([a-f0-9]{24})$/)?.[1]:url.hash.match(/^#cloud=([a-f0-9]{24})$/)?.[1];if(cloud){const r=await fetch(NX_SHARE_WORKER+'/api/share/'+cloud,{cache:'no-store'});if(!r.ok)throw Error('Partage indisponible ou expiré');nxSharePreview(nxShareValidate(await r.json()));return;}const s=new URL(value.trim()).hash;let o;if(s.startsWith('#nexo-share='))o=nxShareDecode(s.slice(12));else if(s.startsWith('#s=')){if(s.length>1000000)throw Error('Lien trop long');const b=atob(s.slice(3).replace(/-/g,'+').replace(/_/g,'/'));const reader=new Blob([Uint8Array.from(b,c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();const chunks=[];let total=0;try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>8*1024*1024)throw Error('Contenu trop volumineux');chunks.push(value)}}finally{await reader.cancel().catch(()=>{})}o=JSON.parse(await new Blob(chunks).text())}else throw Error('Lien invalide');nxSharePreview(nxShareValidate(o))}catch(e){alert('Impossible de lire ce lien : '+e.message)}}
 // Importateur universel local : les fichiers ZIP sont acceptés lorsqu'ils contiennent un seul JSON NEXO.
 const NX_IMPORT_MAX=300*1024*1024;
 async function nxImportUnzip(f){
@@ -84,11 +86,11 @@ function nxSharePreview(o){
   if(local)return nxTripReview(local,o.data);
  }
  const d=o.data;const line=(a)=>`<ul>${a.map(x=>`<li>${esc(String(x))}</li>`).join('')}</ul>`;let html='';if(o.type==='recipe')html=`<h3>${esc(d.title)}</h3>${d.photo?`<img class="nx-recipe-hero" src="${d.photo}">`:''}<p>${esc([d.country,d.servings+' personnes',(d.prepMinutes+d.cookMinutes)+' min'].filter(Boolean).join(' · '))}</p><h3>Ingrédients</h3>${line(d.ingredients.map(i=>[i.qty||'',i.unit,i.name].filter(Boolean).join(' ')))}<h3>Préparation</h3>${line(d.steps)}`;else if(o.type==='shopping')html=`<div class="nx-shopping-import-summary"><h3>Liste de courses</h3><p>${d.items.length} article${d.items.length===1?'':'s'} à importer</p></div><fieldset class="nx-shopping-import-mode"><legend>Mode d’importation</legend><label class="nx-share-check"><input name="nx-shopping-mode" type="radio" value="merge" checked>Fusionner avec ma liste</label><label class="nx-share-check"><input name="nx-shopping-mode" id="nx-share-replace" type="radio" value="replace">Remplacer ma liste</label></fieldset>`;else if(o.type!=='travel')html=nxShareExtraPreview(o);else html=`<h3>${esc(d.name)}</h3><p>${esc(d.destination)} · ${esc(d.start)} – ${esc(d.end)}</p>${[['Planning',d.steps.map(x=>[x.day+1,x.time,x.title,x.place,x.notes].join(' · '))],['Réservations',d.bookings.map(x=>[x.title,x.date,x.reference].join(' · '))],['Checklist',d.checklist.map(x=>x.title)],['Budget',d.budget.map(x=>x.category+' : '+x.planned+' €')],['Contacts',d.contacts.map(x=>[x.name,x.phone,x.email].join(' · '))],['Documents',d.documents.map(x=>x.name)]].filter(x=>x[1].length).map(x=>`<h3>${x[0]}</h3>${line(x[1])}`).join('')}`;nxShareDialog('Un partage NEXO',html+`<button class="btn primary" onclick="nxShareCommit()">Importer dans NEXO</button><button class="nx-accent-action btn" onclick="nxShareDownload()">Enregistrer le fichier</button><small>Sur iPhone, Safari et NEXO installé peuvent avoir des stockages distincts. Importe le lien ou le fichier depuis ton application si nécessaire.</small>`)}
-function nxShareDuplicate(type){const labels={recipe:'Cette recette est déjà présente dans ton carnet.',travel:'Ce voyage est déjà présent dans NEXO.',vehicle:'Ce véhicule est déjà présent dans ton garage.',note:'Cette note est déjà présente.',loyalty:'Cette carte de fidélité est déjà présente.',todo:'Toutes les tâches de ce partage sont déjà présentes.',shopping:'Tous les articles de ce partage sont déjà présents.'};nxShareCurrent=null;if(/^#(?:cloud=|s=|nexo-share=)/.test(location.hash)){try{history.replaceState(null,'',location.pathname+location.search)}catch{}}nxShareDialog('Déjà présent',`<div class="nx-share-duplicate"><div class="nx-share-duplicate-icon" aria-hidden="true">!</div><p>${esc(labels[type]||'Ce contenu est déjà présent.')}</p><small>Aucune donnée n’a été modifiée.</small><button type="button" class="btn primary" onclick="this.closest('dialog').close()">Quitter</button></div>`);}
+function nxShareDuplicate(type){const labels={recipe:'Cette recette est déjà présente dans ton carnet.',travel:'Ce voyage est déjà présent dans NEXO.',vehicle:'Ce véhicule est déjà présent dans ton garage.',note:'Cette note est déjà présente.',loyalty:'Cette carte de fidélité est déjà présente.',todo:'Toutes les tâches de ce partage sont déjà présentes.',shopping:'Tous les articles de ce partage sont déjà présents.'};nxShareCurrent=null;if(/^#(?:n=|cloud=|s=|nexo-share=)/.test(location.hash)){try{history.replaceState(null,'',location.pathname+location.search)}catch{}}nxShareDialog('Déjà présent',`<div class="nx-share-duplicate"><div class="nx-share-duplicate-icon" aria-hidden="true">!</div><p>${esc(labels[type]||'Ce contenu est déjà présent.')}</p><small>Aucune donnée n’a été modifiée.</small><button type="button" class="btn primary" onclick="this.closest('dialog').close()">Quitter</button></div>`);}
 const nxShareItemKey=x=>String(x.text||'').trim().toLocaleLowerCase('fr');
 function nxShareAllItemsPresent(a,b){const keys=new Set(a.map(nxShareItemKey));return b.length>0&&b.every(x=>keys.has(nxShareItemKey(x)));}
 async function nxShareCommit(){try{const o=nxShareValidate(nxShareCurrent),d=o.data;if(o.type==='recipe'){await recipeEnsureReady();const a=recipeList();if(!recipeImportPlan(a,[d]).fresh.length)return nxShareDuplicate('recipe');await recipeStore([d,...a]);document.getElementById('nx-share-dialog')?.close();openTool('recipes');recipeView(d.id)}else if(o.type==='shopping'){const replace=!!document.getElementById('nx-share-replace')?.checked;if(!replace&&nxShareAllItemsPresent(get('shopping',[]),d.items))return nxShareDuplicate('shopping');if(replace&&!confirm('Les articles de ta liste actuelle seront supprimés et remplacés par la liste importée. Continuer ?'))return;const a=replace?[]:get('shopping',[]),keys=new Set(a.map(x=>x.text.trim().toLocaleLowerCase('fr')));for(const x of d.items){const k=x.text.trim().toLocaleLowerCase('fr');if(!keys.has(k)){a.push({...x,id:travelNewId()});keys.add(k)}}put('shopping',a);document.getElementById('nx-share-dialog')?.close();openTool('shopping')}else if(o.type!=='travel'){await nxShareExtraCommit(o);return}else{await nxTravelStartup;await nxTravelQueue;const a=travelStore();const local=a.find(x=>String(x.id)===d.id);if(local)return nxTripReview(local,d);const next=[...a,d];await nxTravelWrite(next);nxTravelCache=next;document.getElementById('nx-share-dialog')?.close();openTool('travel');travelOpen(d.id)}toast('Importation réussie')}catch(e){alert('Import impossible : '+e.message)}}
-function nxShareFromLocation(){if(location.hash.startsWith('#nexo-share=')||location.hash.startsWith('#s=')||location.hash.startsWith('#cloud='))nxShareReadLink(location.href)}
+function nxShareFromLocation(){if(location.hash.startsWith('#n=')||location.hash.startsWith('#nexo-share=')||location.hash.startsWith('#s=')||location.hash.startsWith('#cloud='))nxShareReadLink(location.href)}
 window.addEventListener('load',nxShareFromLocation);window.addEventListener('hashchange',nxShareFromLocation);
 function nxRecipeFilterIcon(c){const paths={all:'<path d="M4 4h16v16H4zM8 4v16"/>',favorites:'<path d="m12 20-8-8a5 5 0 0 1 8-6 5 5 0 0 1 8 6z"/>',Entrée:'<path d="M3 12h18a9 9 0 0 1-18 0ZM8 9l2-5m3 5 3-6"/>',Plat:'<path d="M4 9h16v11H4zM2 9h20M8 5h8"/>',Dessert:'<path d="m3 12 16-8 2 16H3zM3 16h18"/>',Cocktail:'<path d="M3 4h18l-9 10zM12 14v7m-5 0h10"/>',Boisson:'<path d="M4 5h13v9a6 6 0 0 1-13 0zM17 7h3a3 3 0 0 1 0 6h-3"/>',Autre:'<path d="M4 4h16v16H4zM8 9h8m-8 5h8"/>'};return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[c]||paths.Autre}</svg>`}
 
@@ -102,7 +104,49 @@ function nxShareOptions(o){
  nxShareLinkOptions(o);
 }
 function nxShareLinkOptions(o){nxShareCurrent=o;nxSharePreparedLink='';nxShareDialog('Partager avec NEXO',`<p>Le lien court transmet les éléments sélectionnés, photos comprises, à Cloudflare pendant 30 jours. Toute personne possédant le lien peut les consulter.</p><button class="nx-accent-action btn primary" onclick="nxShareCloudCreate()">${nxShareIcon} Créer le lien court</button><button class="btn" onclick="nxShareOptionsLocal(nxShareCurrent)">Lien local sans photos</button><button class="btn" onclick="nxShareSendFile()">Partager le fichier complet</button>`)}
-async function nxShareCloudCreate(){const o=nxShareCurrent;let key=sessionStorage.getItem('nxShareKey');if(!key){key=prompt('Code privé de publication Cloudflare (jamais transmis au destinataire)');if(!key)return}const btn=document.querySelector('#nx-share-dialog [data-method="link"], #nx-share-dialog [onclick="nxShareCloudCreate()"]')||document.querySelector('#nx-share-dialog .primary');if(btn)btn.disabled=true;try{const app=new URL('index.html',location.href);app.search='';app.hash='';const r=await fetch(NX_SHARE_WORKER+'/api/share',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({app:app.href,content:o})});const result=await r.json();if(!r.ok){if(r.status===403)sessionStorage.removeItem('nxShareKey');throw Error(result.error||'Service indisponible')}sessionStorage.setItem('nxShareKey',key);if(nxShareCurrent!==o)return;nxSharePreparedLink=result.url;nxShareDialog('Lien prêt à partager',`<div class="nx-share-ready-content"><div class="nx-share-ready-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></div><p class="nx-share-ready-intro">Ton lien a été créé avec succès.</p><div class="nx-share-ready-url"><span>Lien de partage</span><p>${esc(result.url)}</p></div><button class="btn primary" onclick="nxShareSendLink()">${nxShareIcon} Envoyer le lien</button><button class="btn" onclick="nxShareCopyLink()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg> Copier le lien</button><small>Valable 30 jours · Toute personne ayant le lien peut consulter le contenu.</small></div>`).classList.add('nx-share-ready')}catch(e){alert(e.message+' — tu peux toujours partager le fichier complet.')}finally{if(btn)btn.disabled=false}}
+const NX_LINK_API='https://nexo-api.bwgy2wvtk9.workers.dev/links';
+function nxLinkEncode(bytes){
+ let text='';
+ for(let i=0;i<bytes.length;i+=8192)text+=String.fromCharCode(...bytes.subarray(i,i+8192));
+ return btoa(text).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function nxLinkBytes(text){
+ const raw=atob(text.replace(/-/g,'+').replace(/_/g,'/'));
+ const bytes=new Uint8Array(raw.length);
+ for(let i=0;i<bytes.length;i++)bytes[i]=raw.charCodeAt(i);
+ return bytes;
+}
+async function nxCreatePublicLink(o){
+ const bytes=new TextEncoder().encode(JSON.stringify(o));
+ if(bytes.length>5000000)throw Error('Le partage par lien est limité à 5 Mo.');
+ const secret=crypto.getRandomValues(new Uint8Array(16));
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const key=await crypto.subtle.importKey('raw',secret,'AES-GCM',false,['encrypt']);
+ const sealed=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes);
+ const packed=new Uint8Array(iv.length+sealed.byteLength);packed.set(iv);packed.set(new Uint8Array(sealed),iv.length);
+ const r=await fetch(NX_LINK_API,{method:'POST',headers:{'Content-Type':'text/plain'},body:nxLinkEncode(packed),credentials:'omit',cache:'no-store'});
+ if(!r.ok)throw Error(r.status===429?'Trop de liens créés. Réessaie dans quelques minutes.':'Création du lien indisponible.');
+ const {code}=await r.json();
+ if(!/^[a-f0-9]{32}$/.test(code))throw Error('Lien non valide.');
+ const app=new URL('./',location.href);
+ app.hash='n='+code+'.'+nxLinkEncode(secret);
+ return {url:app.href};
+}
+async function nxReadPublicLink(code,secret){
+ const r=await fetch(NX_LINK_API+'/'+code,{credentials:'omit',cache:'no-store'});
+ if(!r.ok)throw Error(r.status===404?'Lien indisponible ou expiré.':'Impossible de récupérer le partage.');
+ const packed=nxLinkBytes(await r.text());
+ const key=await crypto.subtle.importKey('raw',nxLinkBytes(secret),'AES-GCM',false,['decrypt']);
+ const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:packed.subarray(0,12)},key,packed.subarray(12));
+ return nxShareValidate(JSON.parse(new TextDecoder().decode(plain)));
+}
+async function nxShareCloudCreate(){
+ const o=nxShareCurrent;
+ const btn=document.querySelector('#nx-share-dialog [data-method="link"], #nx-share-dialog [onclick="nxShareCloudCreate()"]');
+ if(btn)btn.disabled=true;
+ try{
+ const result=await nxCreatePublicLink(o);
+ if(nxShareCurrent!==o)return;nxSharePreparedLink=result.url;nxShareDialog('Lien prêt à partager',`<div class="nx-share-ready-content"><div class="nx-share-ready-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></div><p class="nx-share-ready-intro">Ton lien a été créé avec succès.</p><div class="nx-share-ready-url"><span>Lien de partage</span><p>${esc(result.url)}</p></div><button class="btn primary" onclick="nxShareSendLink()">${nxShareIcon} Envoyer le lien</button><button class="btn" onclick="nxShareCopyLink()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg> Copier le lien</button><small>Valable 30 jours · Toute personne ayant le lien peut consulter le contenu.</small></div>`).classList.add('nx-share-ready')}catch(e){alert(e.message+' — tu peux toujours partager le fichier complet.')}finally{if(btn)btn.disabled=false}}
 
 /* 2.8.210 — partage étendu, données filtrées avant import */
 function nxShareExtraClean(type,d){
@@ -496,14 +540,9 @@ function nxSharedTripMenu(){
  if(!session)nxTripSources.set(envelope,JSON.stringify(t));
  nxShareCurrent=envelope;nxSharePreparedLink='';
  const d=nxShareDialog('Partager le voyage',`
-  <div class="nx-trip-audience" role="group" aria-label="Compte NEXO du destinataire">
-   <button type="button" class="btn" data-account="yes">Avec compte</button>
-   <button type="button" class="btn" data-account="no">Sans compte</button>
-  </div>
   <div class="nx-trip-methods"></div>
-  <small class="nx-trip-privacy">Voyage complet, y compris les réservations, le budget, les contacts, les photos et les documents. Toute personne ayant le lien ou le fichier peut les consulter.</small>`);
+  <small class="nx-trip-privacy">Le voyage complet est inclus. Toute personne ayant le lien ou le fichier peut consulter les documents et les photos.</small>`);
  const methods=d.querySelector('.nx-trip-methods');
- const tabs=d.querySelectorAll('[data-account]');
  const icons={
   collab:nxCollaboratorsIcon(),
   copy:'<rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/>',
@@ -524,24 +563,16 @@ function nxSharedTripMenu(){
   };
   methods.append(b);
  }
- function draw(account){
-  for(const tab of tabs)tab.setAttribute('aria-pressed',String((tab.dataset.account==='yes')===account));
-  methods.replaceChildren();
-  const offline=navigator.onLine===false?'Connexion Internet nécessaire':'';
-  const login=!token?'Connecte-toi à NEXO dans les paramètres':offline;
-  if(account){
-   const denied=session&&!nxCanEdit(session.role)?'Invitation réservée aux éditeurs et au créateur':'';
-   option('collab','Collaborer',session?'Ajouter un ami au voyage partagé':'Modifier le voyage ensemble',()=>{
-    if(!session)return nxConnectSendShare('collab');
-    d.close();return nxConnectMembers(session.id,null,true);
-   },login||denied);
-   option('copy','Envoyer une copie','Copie indépendante dans NEXO',()=>nxConnectSendShare('copy'),login);
-  }
-  option('link','Créer un lien court','Valable 30 jours',()=>nxShareCloudCreate(),offline);
-  option('file','Partager un fichier','Voyage complet au format JSON',()=>nxShareSendFile());
- }
- for(const tab of tabs)tab.onclick=()=>draw(tab.dataset.account==='yes');
- draw(!!token);
+ const offline=navigator.onLine===false?'Connexion Internet nécessaire':'';
+ const login=!token?'Compte nécessaire · Connecte-toi dans les paramètres':offline;
+ const denied=session&&!nxCanEdit(session.role)?'Invitation réservée aux éditeurs et au créateur':'';
+ option('collab','Collaborer','Compte nécessaire',()=>{
+  if(!session)return nxConnectSendShare('collab');
+  d.close();return nxConnectMembers(session.id,null,true);
+ },login||denied);
+ option('copy','Envoyer une copie','Compte nécessaire',()=>nxConnectSendShare('copy'),login);
+ option('link','Partager un lien','Valable 30 jours',()=>nxShareCloudCreate(),offline);
+ option('file','Partager un fichier','Voyage complet au format JSON',()=>nxShareSendFile());
 }
 function nxTripBar(){
  const people=nxCurrentTrip()?.offline?'':'<button type="button" class="nx-trip-members" aria-label="Collaborateurs" onclick="nxConnectMembers(nxCurrentTrip().id,null)">'+nxCollaboratorsIcon()+'</button>';
@@ -793,10 +824,6 @@ async function nxRenderTripShares(){
  #nx-trip-status:not([data-ready="true"]) svg{opacity:.65}
  #nx-trip-status[data-ready="true"] .nx-cloud-check{stroke:#149b61;stroke-width:2.4}
  html[data-theme="dark"] #nx-trip-status[data-ready="true"] .nx-cloud-check{stroke:#5ee6aa}
- .nx-trip-audience{display:flex;padding:4px;gap:4px;border-radius:16px;background:var(--nx-field,#8297b522)}
- .nx-trip-audience .btn{flex:1;min-width:0;padding:11px 5px;font-size:15px}
- .nx-trip-audience .btn[aria-pressed="false"]{background:transparent!important;color:inherit!important}
- .nx-trip-audience .btn[aria-pressed="true"]{background:var(--nx-action,#196cde)!important;color:white!important}
  .nx-trip-methods{display:grid;gap:9px}
  .nx-trip-methods .btn{display:flex;align-items:center;text-align:left;justify-content:flex-start;gap:14px;padding:13px 15px}
  .nx-trip-methods svg{flex:0 0 24px}
