@@ -16,18 +16,7 @@ function nxShareDecode(s){if(s.length>10000000)throw Error('Lien trop long');con
 function nxShareValidate(o){if(o?.format!=='nexo-share'||o.version!==1)throw Error('Format non reconnu');return nxShareEnvelope(o.type,o.data)}
 function nxShareDialog(title,html){document.getElementById('nx-share-dialog')?.remove();const d=document.createElement('dialog');d.id='nx-share-dialog';d.className='nx-share-dialog';d.innerHTML=`<div class="row"><h2 class="grow">${esc(title)}</h2><button class="btn" aria-label="Fermer" onclick="this.closest('dialog').close()">×</button></div>${html}`;document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal();return d}
 let nxShareCurrent=null,nxSharePreparedLink="";
-function nxShareStart(type){try{if(type==='recipe'){const r=recipeList().find(x=>String(x.id)===recipeCurrentId);if(!r)return;nxShareOptions(nxShareEnvelope(type,r))}else if(type==='shopping'){nxShareOptions(nxShareEnvelope(type,{items:get('shopping',[])}))}else{const t=travelFind();if(!t)return;nxShareDialog('Partager le voyage',`<p>Choisis les éléments à transmettre. Les notes peuvent contenir des informations privées.</p>${[['steps','Planning',true],['bookings','Réservations (références comprises)',false],['checklist','Checklist',true],['budget','Budget et dépenses',false],['contacts','Contacts',false],['documents','Documents',false],['photos','Photos',false]].map(([k,l,c])=>`<label class="nx-share-check"><input type="checkbox" value="${k}" ${c?'checked':''}>${l}</label>`).join('')}<button class="btn primary" onclick="nxShareTripConfirm()">Continuer</button>`)}}catch(e){alert(e.message)}}
-function nxShareTripConfirm(){const t=travelFind(),chosen=new Set([...document.querySelectorAll('#nx-share-dialog input:checked')].map(x=>x.value));if(!t)return;const session=nxCurrentTrip();if(session&&session.token!==nxTripToken())return toast('Session interrompue');const d=session?nxCurrentExportData(session):{...t};for(const k of ['steps','bookings','checklist','budget','contacts','documents'])if(!chosen.has(k))d[k]=[];if(!chosen.has('budget'))d.expenses=[];if(!chosen.has('steps'))d.dayPlaces={};if(!chosen.has('photos')){d.cover='';d.steps=d.steps.map(x=>({...x,photos:[]}))}const envelope=nxShareEnvelope('travel',d);
- if(session){
-  nxShareCurrent=envelope;nxSharePreparedLink='';
-  nxShareDialog('Partager une copie',`<p>Seules les rubriques cochées seront transmises. Toute personne ayant le lien ou le fichier pourra les consulter sans compte NEXO.</p>
-   <button class="btn primary" onclick="nxShareOptionsLocal(nxShareCurrent)">Lien sans compte, sans photos ni documents</button>
-   <button class="btn" onclick="nxShareSendFile()">Partager le fichier avec les pièces sélectionnées</button>
-   ${navigator.onLine!==false?'<button class="btn" onclick="nxShareCloudCreate()">Créer un lien court · 30 jours</button><button class="btn" onclick="nxConnectSendShare(&quot;copy&quot;)">Envoyer une copie à un ami NEXO</button>':''}`);
-  return;
- }
- nxTripSources.set(envelope,JSON.stringify(t));
- nxShareOptions(envelope)}
+function nxShareStart(type){try{if(type==='recipe'){const r=recipeList().find(x=>String(x.id)===recipeCurrentId);if(!r)return;nxShareOptions(nxShareEnvelope(type,r))}else if(type==='shopping'){nxShareOptions(nxShareEnvelope(type,{items:get('shopping',[])}))}else if(type==='travel')nxSharedTripMenu()}catch(e){alert(e.message)}}
 async function nxShareLink(o){const d=JSON.parse(JSON.stringify(o));if(d.type==='recipe'||d.type==='loyalty')d.data.photo='';if(d.type==='vehicle')d.data.vehicle.photo='';if(d.type==='travel'){d.data.cover='';d.data.documents=[];d.data.steps.forEach(x=>x.photos=[])}const u=new URL('index.html',location.href);const raw=nxShareEncode(d);let hash='nexo-share='+raw;try{const bytes=new TextEncoder().encode(JSON.stringify(d));const compressed=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let binary='';for(let i=0;i<compressed.length;i+=8192)binary+=String.fromCharCode(...compressed.subarray(i,i+8192));const short='s='+btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');if(short.length<hash.length)hash=short}catch{}u.hash=hash;return u.href}
 async function nxShareOptionsLocal(o){nxShareCurrent=o;const link=await nxShareLink(o),large=link.length>24000;if(nxShareCurrent!==o)return;nxSharePreparedLink=link;nxShareDialog('Partager avec NEXO',`<p>Le lien permet de consulter et importer une copie. Les photos et documents sont réservés au fichier complet. Toute personne ayant le lien peut lire son contenu.</p>${large?'<p>Contenu trop volumineux pour un lien fiable : utilise le fichier.</p>':`<button class="btn primary" onclick="nxShareSendLink()">${nxShareIcon} Envoyer le lien</button><button class="btn" onclick="nxShareCopyLink()">Copier le lien</button>`}<button class="btn" onclick="nxShareSendFile()">Partager le fichier complet</button><button class="btn" onclick="nxShareDownload()">Télécharger le fichier</button>`)}
 async function nxShareCopyLink(){const u=nxSharePreparedLink;try{await navigator.clipboard.writeText(u);toast('Lien copié')}catch{prompt('Copie ce lien',u)}}
@@ -104,9 +93,16 @@ window.addEventListener('load',nxShareFromLocation);window.addEventListener('has
 function nxRecipeFilterIcon(c){const paths={all:'<path d="M4 4h16v16H4zM8 4v16"/>',favorites:'<path d="m12 20-8-8a5 5 0 0 1 8-6 5 5 0 0 1 8 6z"/>',Entrée:'<path d="M3 12h18a9 9 0 0 1-18 0ZM8 9l2-5m3 5 3-6"/>',Plat:'<path d="M4 9h16v11H4zM2 9h20M8 5h8"/>',Dessert:'<path d="m3 12 16-8 2 16H3zM3 16h18"/>',Cocktail:'<path d="M3 4h18l-9 10zM12 14v7m-5 0h10"/>',Boisson:'<path d="M4 5h13v9a6 6 0 0 1-13 0zM17 7h3a3 3 0 0 1 0 6h-3"/>',Autre:'<path d="M4 4h16v16H4zM8 9h8m-8 5h8"/>'};return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[c]||paths.Autre}</svg>`}
 
 
-function nxShareOptions(o){if(['note','travel'].includes(o.type)&&localStorage.getItem('nexo.connect.session.v1')){nxShareCurrent=o;nxShareDialog(o.type==='travel'?'Partager le voyage':'Partager la note',`${o.type==='travel'?'<p>En collaboration, ton voyage reste dans Mes voyages. La version partagée remplace l’original et se télécharge pour la lecture hors ligne.</p><p>Contenu sélectionné • '+(new TextEncoder().encode(JSON.stringify(o.data)).length/1000000).toLocaleString('fr-FR',{maximumFractionDigits:2})+' Mo sur 5 Mo par envoi NEXO Connect, pièces jointes encodées comprises.</p>':''}<button class="btn" onclick="nxConnectSendShare('copy')">Envoyer une copie</button><button class="btn" onclick="nxConnectSendShare('collab')">Collaborer avec des amis</button><button class="btn" onclick="nxShareLinkOptions(nxShareCurrent)">Partager par lien</button>`);return}nxShareLinkOptions(o)}
+function nxShareOptions(o){
+ if(o.type==='travel')return nxSharedTripMenu();
+ if(o.type==='note'&&nxTripToken()){
+  nxShareCurrent=o;
+  nxShareDialog('Partager la note',`<button class="btn" onclick="nxConnectSendShare('copy')">Envoyer une copie</button><button class="btn" onclick="nxConnectSendShare('collab')">Collaborer avec des amis</button><button class="btn" onclick="nxShareLinkOptions(nxShareCurrent)">Partager par lien</button>`);return;
+ }
+ nxShareLinkOptions(o);
+}
 function nxShareLinkOptions(o){nxShareCurrent=o;nxSharePreparedLink='';nxShareDialog('Partager avec NEXO',`<p>Le lien court transmet les éléments sélectionnés, photos comprises, à Cloudflare pendant 30 jours. Toute personne possédant le lien peut les consulter.</p><button class="nx-accent-action btn primary" onclick="nxShareCloudCreate()">${nxShareIcon} Créer le lien court</button><button class="btn" onclick="nxShareOptionsLocal(nxShareCurrent)">Lien local sans photos</button><button class="btn" onclick="nxShareSendFile()">Partager le fichier complet</button>`)}
-async function nxShareCloudCreate(){const o=nxShareCurrent;let key=sessionStorage.getItem('nxShareKey');if(!key){key=prompt('Code privé de publication Cloudflare (jamais transmis au destinataire)');if(!key)return}const btn=document.querySelector('#nx-share-dialog [onclick="nxShareCloudCreate()"]')||document.querySelector('#nx-share-dialog .primary');if(btn)btn.disabled=true;try{const app=new URL('index.html',location.href);app.search='';app.hash='';const r=await fetch(NX_SHARE_WORKER+'/api/share',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({app:app.href,content:o})});const result=await r.json();if(!r.ok){if(r.status===403)sessionStorage.removeItem('nxShareKey');throw Error(result.error||'Service indisponible')}sessionStorage.setItem('nxShareKey',key);if(nxShareCurrent!==o)return;nxSharePreparedLink=result.url;nxShareDialog('Lien prêt à partager',`<div class="nx-share-ready-content"><div class="nx-share-ready-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></div><p class="nx-share-ready-intro">Ton lien a été créé avec succès.</p><div class="nx-share-ready-url"><span>Lien de partage</span><p>${esc(result.url)}</p></div><button class="btn primary" onclick="nxShareSendLink()">${nxShareIcon} Envoyer le lien</button><button class="btn" onclick="nxShareCopyLink()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg> Copier le lien</button><small>Valable 30 jours · Toute personne ayant le lien peut consulter le contenu.</small></div>`).classList.add('nx-share-ready')}catch(e){alert(e.message+' — le partage local et le fichier restent disponibles.')}finally{if(btn)btn.disabled=false}}
+async function nxShareCloudCreate(){const o=nxShareCurrent;let key=sessionStorage.getItem('nxShareKey');if(!key){key=prompt('Code privé de publication Cloudflare (jamais transmis au destinataire)');if(!key)return}const btn=document.querySelector('#nx-share-dialog [data-method="link"], #nx-share-dialog [onclick="nxShareCloudCreate()"]')||document.querySelector('#nx-share-dialog .primary');if(btn)btn.disabled=true;try{const app=new URL('index.html',location.href);app.search='';app.hash='';const r=await fetch(NX_SHARE_WORKER+'/api/share',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({app:app.href,content:o})});const result=await r.json();if(!r.ok){if(r.status===403)sessionStorage.removeItem('nxShareKey');throw Error(result.error||'Service indisponible')}sessionStorage.setItem('nxShareKey',key);if(nxShareCurrent!==o)return;nxSharePreparedLink=result.url;nxShareDialog('Lien prêt à partager',`<div class="nx-share-ready-content"><div class="nx-share-ready-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></div><p class="nx-share-ready-intro">Ton lien a été créé avec succès.</p><div class="nx-share-ready-url"><span>Lien de partage</span><p>${esc(result.url)}</p></div><button class="btn primary" onclick="nxShareSendLink()">${nxShareIcon} Envoyer le lien</button><button class="btn" onclick="nxShareCopyLink()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg> Copier le lien</button><small>Valable 30 jours · Toute personne ayant le lien peut consulter le contenu.</small></div>`).classList.add('nx-share-ready')}catch(e){alert(e.message+' — tu peux toujours partager le fichier complet.')}finally{if(btn)btn.disabled=false}}
 
 /* 2.8.210 — partage étendu, données filtrées avant import */
 function nxShareExtraClean(type,d){
@@ -320,7 +316,7 @@ const d=nxShareDialog('Note collaborative','');const people=document.createEleme
  showStatus();
  }catch(e){alert(e.message)}
 }
-async function nxConnectMembers(id,parent){try{const state=await nxConnectRequest('/shares/action',{action:'read',id,membersOnly:true});const d=document.createElement('dialog');d.className='nx-share-dialog';const heading=document.createElement('h2');heading.textContent='Participants';const close=document.createElement('button');close.className='btn';close.textContent='Retour';close.onclick=()=>d.close();d.append(heading);const draw=async()=>{const current=await nxConnectRequest('/shares/action',{action:'read',id,membersOnly:true});d.replaceChildren(heading);for(const p of current.participants){const row=document.createElement('div');row.className='row';const name=document.createElement('span');name.className='grow';name.textContent=p.username+(p.role==='owner'?' · Propriétaire':'');name.style.cssText='flex:1;min-width:0;overflow-wrap:anywhere';const dot=document.createElement('span');dot.style.cssText='display:inline-block;width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:'+(p.present?'#16a34a':'#9ca3af');dot.title=(p.present?'En ligne':'Hors ligne')+(current.kind==='trips'?' sur le voyage':' sur la note');dot.setAttribute('aria-label',dot.title);row.append(dot,name);if(current.role==='owner'&&p.role!=='owner'){const role=document.createElement('button');role.className='btn';role.textContent=p.role==='edit'?'Écriture':'Lecture';role.title='Modifier les droits';role.style.cssText='font-size:12px;padding:6px 9px;min-height:32px;flex-shrink:0';role.onclick=()=>change({action:'member',userId:p.id,role:p.role==='edit'?'read':'edit'});const remove=document.createElement('button');remove.className='btn';remove.textContent='×';remove.setAttribute('aria-label','Retirer '+p.username);remove.style.cssText='color:#dc2626;width:36px;min-height:36px;padding:0;flex-shrink:0';remove.onclick=()=>{if(confirm('Retirer ce participant ?'))change({action:'remove',userId:p.id})};row.append(role,remove)}else if(p.role!=='owner'){const label=document.createElement('small');label.textContent=p.role==='edit'?'Écriture':'Lecture';row.append(label)}d.append(row)}if(['owner','edit'].includes(current.role)){const add=document.createElement('button');add.className='btn';add.textContent='+ Ajouter un collaborateur';add.onclick=async()=>{try{const {friends}=await nxConnectRequest('/friends');const picker=document.createElement('dialog');picker.className='nx-share-dialog';const h=document.createElement('h2');h.textContent='Ajouter un collaborateur';const back=document.createElement('button');back.className='btn';back.textContent='Retour';back.onclick=()=>picker.close();picker.append(h);const available=friends.filter(f=>f.accepted&&!current.participants.some(p=>p.id===f.id));if(!available.length){const p=document.createElement('p');p.textContent='Aucun autre ami disponible.';picker.append(p)}else{
+async function nxConnectMembers(id,parent,invite=false){try{const state=await nxConnectRequest('/shares/action',{action:'read',id,membersOnly:true});const d=document.createElement('dialog');d.className='nx-share-dialog';const heading=document.createElement('h2');heading.textContent='Participants';const close=document.createElement('button');close.className='btn';close.textContent='Retour';close.onclick=()=>d.close();d.append(heading);const draw=async()=>{const current=await nxConnectRequest('/shares/action',{action:'read',id,membersOnly:true});d.replaceChildren(heading);for(const p of current.participants){const row=document.createElement('div');row.className='row';const name=document.createElement('span');name.className='grow';name.textContent=p.username+(p.role==='owner'?' · Propriétaire':'');name.style.cssText='flex:1;min-width:0;overflow-wrap:anywhere';const dot=document.createElement('span');dot.style.cssText='display:inline-block;width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:'+(p.present?'#16a34a':'#9ca3af');dot.title=(p.present?'En ligne':'Hors ligne')+(current.kind==='trips'?' sur le voyage':' sur la note');dot.setAttribute('aria-label',dot.title);row.append(dot,name);if(current.role==='owner'&&p.role!=='owner'){const role=document.createElement('button');role.className='btn';role.textContent=p.role==='edit'?'Écriture':'Lecture';role.title='Modifier les droits';role.style.cssText='font-size:12px;padding:6px 9px;min-height:32px;flex-shrink:0';role.onclick=()=>change({action:'member',userId:p.id,role:p.role==='edit'?'read':'edit'});const remove=document.createElement('button');remove.className='btn';remove.textContent='×';remove.setAttribute('aria-label','Retirer '+p.username);remove.style.cssText='color:#dc2626;width:36px;min-height:36px;padding:0;flex-shrink:0';remove.onclick=()=>{if(confirm('Retirer ce participant ?'))change({action:'remove',userId:p.id})};row.append(role,remove)}else if(p.role!=='owner'){const label=document.createElement('small');label.textContent=p.role==='edit'?'Écriture':'Lecture';row.append(label)}d.append(row)}if(['owner','edit'].includes(current.role)){const add=document.createElement('button');add.className='btn';add.dataset.invite='yes';add.textContent='+ Ajouter un collaborateur';add.onclick=async()=>{try{const {friends}=await nxConnectRequest('/friends');const picker=document.createElement('dialog');picker.className='nx-share-dialog';const h=document.createElement('h2');h.textContent='Ajouter un collaborateur';const back=document.createElement('button');back.className='btn';back.textContent='Retour';back.onclick=()=>picker.close();picker.append(h);const available=friends.filter(f=>f.accepted&&!current.participants.some(p=>p.id===f.id));if(!available.length){const p=document.createElement('p');p.textContent='Aucun autre ami disponible.';picker.append(p)}else{
   const search=document.createElement('input');
   search.type='search';
   search.placeholder='Rechercher un ami…';
@@ -371,7 +367,7 @@ async function nxConnectMembers(id,parent){try{const state=await nxConnectReques
   };
   d.append(remove);
  }
- d.append(close)};let busy=false;async function change(data){if(busy)return;busy=true;try{await nxConnectRequest('/shares/action',{...data,id});await draw()}catch(e){alert(e.message)}finally{busy=false}}await draw();document.body.append(d);const timer=setInterval(()=>{if(d.open&&!document.hidden&&!busy)draw().catch(()=>{})},10000);d.addEventListener('close',()=>{clearInterval(timer);d.remove()});d.showModal()}catch(e){alert(e.message)}}
+ d.append(close)};let busy=false;async function change(data){if(busy)return;busy=true;try{await nxConnectRequest('/shares/action',{...data,id});await draw()}catch(e){alert(e.message)}finally{busy=false}}await draw();document.body.append(d);const timer=setInterval(()=>{if(d.open&&!document.hidden&&!busy)draw().catch(()=>{})},10000);d.addEventListener('close',()=>{clearInterval(timer);d.remove()});d.showModal();if(invite)d.querySelector('[data-invite]')?.click()}catch(e){alert(e.message)}}
 
 let nxNotesRequest=0;
 async function nxConnectRenderNotes(host,q){const seq=++nxNotesRequest;host.querySelectorAll('.nx-shared-notes,.nx-personal-heading,.nx-copy-notes').forEach(x=>x.remove());const personal=document.createElement('h3');personal.className='nx-personal-heading';personal.textContent='Mes notes';host.prepend(personal);const token=localStorage.getItem('nexo.connect.session.v1');if(!token)return;const copies=document.createElement('section');copies.className='nx-copy-notes stack';const collab=document.createElement('section');collab.className='nx-shared-notes stack';const h=document.createElement('h3');h.textContent='Mes notes collaboratives';collab.append(h);host.append(copies,collab);try{const {shares,offline}=await nxNoteSummaries();if(seq!==nxNotesRequest||!collab.isConnected||token!==localStorage.getItem('nexo.connect.session.v1'))return;const notes=shares.filter(x=>x.kind==='notes'&&(!q||String(x.title||'').toLocaleLowerCase('fr').includes(q)));let count=0;for(const n of notes){if(n.mode==='copy'&&n.role==='owner')continue;const card=document.createElement('article');card.className='card';const row=document.createElement('div');row.className='row';const name=document.createElement('strong');name.className='grow';name.textContent=n.title||'Note sans titre';const open=document.createElement('button');open.className='btn';open.textContent=n.mode==='copy'?'Importer':'Ouvrir';open.onclick=()=>nxConnectOpenNote(n.id);row.append(name);if(n.mode==='copy'){const action=(accept)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',accept?'Accepter la note':'Refuser la note');b.style.cssText='width:44px;height:44px;flex:0 0 44px;border:0;background:transparent;color:'+(accept?'#16a34a':'#dc2626')+';font-size:27px;padding:0';b.textContent=accept?'✓':'×';b.onclick=async()=>{if(!accept&&!confirm('Refuser cette note ?'))return;for(const x of row.querySelectorAll('button'))x.disabled=true;try{if(accept){const state=await nxConnectRequest('/shares/action',{action:'read',id:n.id});const note=nxShareClean('note',state.payload);note.id='copy-'+n.id;const local=get('notes',[]);if(!local.some(x=>x.id===note.id)&&!put('notes',[note,...local]))throw Error('Enregistrement local impossible');}await nxConnectRequest('/shares/action',{action:'leave',id:n.id});window.dispatchEvent(new Event('nx-share-seen'));if(host.isConnected)drawNotes();}catch(e){alert(e.message);for(const x of row.querySelectorAll('button'))x.disabled=false}};return b};row.append(action(true),action(false))}else row.append(open);const info=document.createElement('p');info.className='small';info.textContent=(n.mode==='collab'?'👥 Collaborative':'Copie reçue')+' · '+new Date(n.updated).toLocaleDateString('fr-FR');card.append(row,info);if(n.mode==='collab'){const group=document.createElement('button');group.className='btn';group.type='button';group.setAttribute('aria-label','Collaborateurs');group.innerHTML=nxCollaboratorsIcon();group.style.cssText='display:grid;place-items:center;width:44px;height:44px;padding:0';group.onclick=()=>nxConnectMembers(n.id,null);row.insertBefore(group,open);const remove=document.createElement('button');remove.type='button';remove.className='btn danger';remove.textContent='×';remove.setAttribute('aria-label',n.role==='owner'?'Supprimer la note collaborative':'Quitter la collaboration');remove.onclick=async()=>{if(!confirm(n.role==='owner'?'Supprimer définitivement cette note pour tous les participants ?':'Quitter cette collaboration ?'))return;remove.disabled=true;try{await nxConnectRequest('/shares/action',{action:n.role==='owner'?'delete':'leave',id:n.id});await nxOfflinePrune(token,null,n.id);window.dispatchEvent(new Event('nx-share-seen'));if(host.isConnected)drawNotes()}catch(e){alert(e.message);remove.disabled=false}};row.append(remove);if(offline){remove.style.display='none';group.style.display='none'}if(n.stamp)info.textContent+=' · '+nxCloudLabel(n);collab.append(card);count++}else copies.append(card)}if(!count){const empty=document.createElement('p');empty.className='small';empty.textContent='Aucune note collaborative.';collab.append(empty)}if(copies.children.length){for(const x of Array.from(host.children))if(x.tagName==='P'&&x.textContent==='Pas encore de notes.')x.remove()}}catch(e){if(collab.isConnected&&seq===nxNotesRequest){const b=document.createElement('button');b.className='btn';b.textContent='Réessayer';b.onclick=()=>nxConnectRenderNotes(host,q);collab.append(b)}}}
@@ -409,8 +405,7 @@ async function nxMoveToCollaboration(o,body){
  if(nxTripMoving.has(id))throw Error('Partage déjà en cours.');
  if(!snapshot||!token||!nxTravelReady||!travelStore().some(t=>String(t.id)===id&&JSON.stringify(t)===snapshot))
   throw Error('Rouvre le voyage avant de le partager.');
- const excluded=nxTripDifferences(JSON.parse(snapshot),body.payload);
- if(excluded.length&&!confirm('Ces données ne seront pas transférées et seront supprimées avec l’original local.\n\n'+excluded.join('\n')+'\n\nContinuer ? Annule pour modifier la sélection ou exporter le voyage.'))return null;
+ if(nxTripDifferences(JSON.parse(snapshot),body.payload).length)throw Error('Le voyage a changé. Rouvre le partage pour envoyer la version complète.');
  nxTripMoving.add(id);
  try{
   const result=await nxConnectRequest('/shares/action',body);
@@ -487,20 +482,66 @@ async function nxSharedExportData(id,token){
  return nxTripPayload(state.payload);
 }
 function nxSharedTripMenu(){
- const session=nxCurrentTrip();
- if(!session||session.token!==nxTripToken())return;
- const d=nxShareDialog('Partager le voyage','<p>Une personne sans compte peut consulter ou importer une copie. Les modifications futures ne lui seront pas envoyées.</p>');
- const option=(label,fn,primary=false)=>{
-  const button=document.createElement('button');button.type='button';button.className=primary?'btn primary':'btn';
-  button.textContent=label;
-  button.onclick=()=>{
-   if(nxCurrentTrip()!==session||session.token!==nxTripToken()){d.close();return}
-   d.close();fn();
-  };d.append(button);
+ const t=travelFind(),session=nxCurrentTrip(),token=nxTripToken();
+ if(!t||session&&session.token!==token)return;
+ let envelope;
+ try{
+  envelope=nxShareEnvelope('travel',session?nxCurrentExportData(session):t);
+  const data=envelope.data;
+  if((t.cover&&!data.cover)||data.documents.length!==(t.documents||[]).length||
+     data.steps.some((step,i)=>step.photos.length!==(t.steps[i].photos||[]).length)){
+   throw Error('Une pièce jointe est illisible ou dans un format incompatible. Vérifie les photos et documents avant de partager.');
+  }
+ }catch(e){alert(e.message);return}
+ if(!session)nxTripSources.set(envelope,JSON.stringify(t));
+ nxShareCurrent=envelope;nxSharePreparedLink='';
+ const d=nxShareDialog('Partager le voyage',`
+  <div class="nx-trip-audience" role="group" aria-label="Compte NEXO du destinataire">
+   <button type="button" class="btn" data-account="yes">Avec compte</button>
+   <button type="button" class="btn" data-account="no">Sans compte</button>
+  </div>
+  <div class="nx-trip-methods"></div>
+  <small class="nx-trip-privacy">Voyage complet, y compris les réservations, le budget, les contacts, les photos et les documents. Toute personne ayant le lien ou le fichier peut les consulter.</small>`);
+ const methods=d.querySelector('.nx-trip-methods');
+ const tabs=d.querySelectorAll('[data-account]');
+ const icons={
+  collab:nxCollaboratorsIcon(),
+  copy:'<rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/>',
+  link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.6 1.6M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.6-1.6"/>',
+  file:'<path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 0v6h6M8 13h7M8 17h5"/>'
  };
- option('Partager une copie sans compte',()=>nxShareStart('travel'),true);
- if(!session.offline&&navigator.onLine!==false&&nxCanEdit(session.role))option('Gérer les collaborateurs',()=>nxConnectMembers(session.id,null));
- option('Exporter ce voyage (JSON)',()=>travelExport(travelId));
+ function option(key,label,hint,fn,blocked=''){
+  const b=document.createElement('button');b.type='button';b.className='btn';b.dataset.method=key;
+  const svg=key==='collab'?icons.collab:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[key]+'</svg>';
+  b.innerHTML=svg+'<span><strong>'+esc(label)+'</strong><small>'+esc(blocked||hint)+'</small></span>';
+  b.disabled=!!blocked;
+  b.onclick=async()=>{
+   if(blocked||b.disabled)return;
+   if(nxTripToken()!==token||nxCurrentTrip()!==session||travelId!==t.id){d.close();return}
+   nxShareCurrent=envelope;
+   b.disabled=true;
+   try{await fn()}catch(e){alert(e.message)}finally{b.disabled=!!blocked}
+  };
+  methods.append(b);
+ }
+ function draw(account){
+  for(const tab of tabs)tab.setAttribute('aria-pressed',String((tab.dataset.account==='yes')===account));
+  methods.replaceChildren();
+  const offline=navigator.onLine===false?'Connexion Internet nécessaire':'';
+  const login=!token?'Connecte-toi à NEXO dans les paramètres':offline;
+  if(account){
+   const denied=session&&!nxCanEdit(session.role)?'Invitation réservée aux éditeurs et au créateur':'';
+   option('collab','Collaborer',session?'Ajouter un ami au voyage partagé':'Modifier le voyage ensemble',()=>{
+    if(!session)return nxConnectSendShare('collab');
+    d.close();return nxConnectMembers(session.id,null,true);
+   },login||denied);
+   option('copy','Envoyer une copie','Copie indépendante dans NEXO',()=>nxConnectSendShare('copy'),login);
+  }
+  option('link','Créer un lien court','Valable 30 jours',()=>nxShareCloudCreate(),offline);
+  option('file','Partager un fichier','Voyage complet au format JSON',()=>nxShareSendFile());
+ }
+ for(const tab of tabs)tab.onclick=()=>draw(tab.dataset.account==='yes');
+ draw(!!token);
 }
 function nxTripBar(){
  const people=nxCurrentTrip()?.offline?'':'<button type="button" class="nx-trip-members" aria-label="Collaborateurs" onclick="nxConnectMembers(nxCurrentTrip().id,null)">'+nxCollaboratorsIcon()+'</button>';
@@ -752,6 +793,16 @@ async function nxRenderTripShares(){
  #nx-trip-status:not([data-ready="true"]) svg{opacity:.65}
  #nx-trip-status[data-ready="true"] .nx-cloud-check{stroke:#149b61;stroke-width:2.4}
  html[data-theme="dark"] #nx-trip-status[data-ready="true"] .nx-cloud-check{stroke:#5ee6aa}
+ .nx-trip-audience{display:flex;padding:4px;gap:4px;border-radius:16px;background:var(--nx-field,#8297b522)}
+ .nx-trip-audience .btn{flex:1;min-width:0;padding:11px 5px;font-size:15px}
+ .nx-trip-audience .btn[aria-pressed="false"]{background:transparent!important;color:inherit!important}
+ .nx-trip-audience .btn[aria-pressed="true"]{background:var(--nx-action,#196cde)!important;color:white!important}
+ .nx-trip-methods{display:grid;gap:9px}
+ .nx-trip-methods .btn{display:flex;align-items:center;text-align:left;justify-content:flex-start;gap:14px;padding:13px 15px}
+ .nx-trip-methods svg{flex:0 0 24px}
+ .nx-trip-methods small,.nx-trip-privacy{display:block;font-size:13px;font-weight:400;line-height:1.35}
+ .nx-trip-methods small{margin-top:3px}
+ .nx-trip-methods .btn:disabled{opacity:.65}
  #nx-trip-shares:empty{display:none}
  .travel-list-card .nx-shared-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
  .nx-shared-title span{min-width:0;overflow-wrap:anywhere}
