@@ -17,6 +17,7 @@ async function init(db){
  db.prepare('CREATE TABLE IF NOT EXISTS nx_users (id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, salt TEXT NOT NULL, digest TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL)'),
  db.prepare('CREATE TABLE IF NOT EXISTS nx_sessions (token TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires INTEGER NOT NULL)'),
  db.prepare('CREATE INDEX IF NOT EXISTS nx_sessions_user ON nx_sessions(user_id)'),
+ db.prepare('CREATE TABLE IF NOT EXISTS nx_friends (a TEXT NOT NULL,b TEXT NOT NULL,sender TEXT NOT NULL,accepted INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(a,b))'),
  db.prepare('CREATE TABLE IF NOT EXISTS nx_profiles (user_id TEXT PRIMARY KEY, display TEXT NOT NULL)'),
  db.prepare('CREATE TABLE IF NOT EXISTS nx_rate (id TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL)')
  ]);
@@ -36,12 +37,12 @@ async function route(req,env){
  const path=new URL(req.url).pathname,db=env.NEXO_DB;
  if(path==='/'&&req.method==='GET'){
  const r=await db.prepare('SELECT 1 AS ready').first();
- return json({app:'NEXO Connect',version:'0.3.0',database:r?.ready===1,registration:env.NEXO_REGISTRATION==='enabled'});
+ return json({app:'NEXO Connect',version:'0.4.0',database:r?.ready===1,registration:env.NEXO_REGISTRATION==='enabled'});
  }
  if(req.headers.get('Origin')!==ORIGIN)return error('origin',403);
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
- if(!['/register','/login','/me','/logout','/profile','/admin/users','/admin/action'].includes(path))return error('not_found',404);
- if(req.method!==(['/me','/admin/users'].includes(path)?'GET':'POST'))return error('method',405);
+ if(!['/register','/login','/me','/logout','/profile','/admin/users','/admin/action','/friends','/friends/action'].includes(path))return error('not_found',404);
+ if(req.method!==(['/me','/admin/users','/friends'].includes(path)?'GET':'POST'))return error('method',405);
  await init(db);
  if(path==='/register'||path==='/login'){
  if(path==='/register'&&env.NEXO_REGISTRATION!=='enabled')return error('registration_disabled',403);
@@ -71,9 +72,19 @@ async function route(req,env){
  const user=await db.prepare('SELECT u.id,u.username FROM nx_sessions s JOIN nx_users u ON u.id=s.user_id WHERE s.token=? AND s.expires>? AND u.active=1').bind(token,Date.now()).first();
  if(!user)return error('access',401);
  if(path==='/logout'){await db.prepare('DELETE FROM nx_sessions WHERE token=?').bind(token).run();return json({ok:true});}
- if(path==='/profile'||path==='/admin/action'){
+ if(path==='/profile'||path==='/admin/action'||path==='/friends/action'){
  if(!await rate(db,path+':'+user.id,30,600000))return error('rate_limit',429);
  const reader=req.body?.getReader();if(!reader)return error('format',400);let size=0,chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>4096){await reader.cancel();return error('size',413)}chunks.push(value)}let data;try{data=JSON.parse(await new Response(new Blob(chunks)).text())}catch{return error('format',400)}
+ if(path==='/friends/action'){
+ const action=data?.action;if(!['invite','accept','remove'].includes(action))return error('invalid_action',400);
+ const target=action==='invite'?await db.prepare('SELECT id FROM nx_users WHERE username=? AND active=1').bind(String(data.username||'').trim().toLowerCase()).first():await db.prepare('SELECT id FROM nx_users WHERE id=? AND active=1').bind(String(data.id||'')).first();
+ if(!target||target.id===user.id)return error('friend_unavailable',404);
+ const [a,b]=[user.id,target.id].sort();
+ if(action==='invite')await db.prepare('INSERT OR IGNORE INTO nx_friends(a,b,sender) VALUES (?,?,?)').bind(a,b,user.id).run();
+ if(action==='accept')await db.prepare('UPDATE nx_friends SET accepted=1 WHERE a=? AND b=? AND sender<>?').bind(a,b,user.id).run();
+ if(action==='remove')await db.prepare('DELETE FROM nx_friends WHERE a=? AND b=?').bind(a,b).run();
+ return json({ok:true});
+ }
  if(path==='/profile'){
  const display=typeof data?.username==='string'?data.username.trim():'',username=display.toLowerCase();
  if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username))return error('credentials_format',400);
@@ -82,10 +93,13 @@ async function route(req,env){
  }
  if(!env.NEXO_ADMIN_ID||user.id!==env.NEXO_ADMIN_ID)return error('forbidden',403);
  const id=data?.id,action=data?.action;if(typeof id!=='string'||id===user.id||!['block','unblock','delete'].includes(action))return error('invalid_action',400);
- if(action==='delete')await db.batch([db.prepare('DELETE FROM nx_sessions WHERE user_id=?').bind(id),db.prepare('DELETE FROM nx_profiles WHERE user_id=?').bind(id),db.prepare('DELETE FROM nx_users WHERE id=?').bind(id)]);
+ if(action==='delete')await db.batch([db.prepare('DELETE FROM nx_friends WHERE a=? OR b=?').bind(id,id),db.prepare('DELETE FROM nx_sessions WHERE user_id=?').bind(id),db.prepare('DELETE FROM nx_profiles WHERE user_id=?').bind(id),db.prepare('DELETE FROM nx_users WHERE id=?').bind(id)]);
  else if(action==='block')await db.batch([db.prepare('UPDATE nx_users SET active=0 WHERE id=?').bind(id),db.prepare('DELETE FROM nx_sessions WHERE user_id=?').bind(id)]);
  else await db.prepare('UPDATE nx_users SET active=1 WHERE id=?').bind(id).run();
  return json({ok:true});
+ }
+ if(path==='/friends'){
+ const q=await db.prepare('SELECT u.id,COALESCE(p.display,u.username) AS username,f.sender,f.accepted FROM nx_friends f JOIN nx_users u ON u.id=CASE WHEN f.a=? THEN f.b ELSE f.a END LEFT JOIN nx_profiles p ON p.user_id=u.id WHERE (f.a=? OR f.b=?) AND u.active=1 ORDER BY username').bind(user.id,user.id,user.id).all();return json({friends:q.results});
  }
  if(path==='/admin/users'){
  if(!env.NEXO_ADMIN_ID||user.id!==env.NEXO_ADMIN_ID)return error('forbidden',403);
