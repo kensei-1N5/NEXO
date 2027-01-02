@@ -17,6 +17,7 @@ async function init(db){
  db.prepare('CREATE TABLE IF NOT EXISTS nx_users (id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, salt TEXT NOT NULL, digest TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL)'),
  db.prepare('CREATE TABLE IF NOT EXISTS nx_sessions (token TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires INTEGER NOT NULL)'),
  db.prepare('CREATE INDEX IF NOT EXISTS nx_sessions_user ON nx_sessions(user_id)'),
+ db.prepare('CREATE TABLE IF NOT EXISTS nx_profiles (user_id TEXT PRIMARY KEY, display TEXT NOT NULL)'),
  db.prepare('CREATE TABLE IF NOT EXISTS nx_rate (id TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL)')
  ]);
 }
@@ -25,21 +26,22 @@ async function rate(db,key,limit,window){
  const row=await db.prepare('INSERT INTO nx_rate(id,count,expires) VALUES (?,1,?) ON CONFLICT(id) DO UPDATE SET count=count+1 RETURNING count').bind(id,now+window).first();
  return row.count<=limit;
 }
-async function session(db,user){
+async function profile(db,user,env){const p=await db.prepare('SELECT display FROM nx_profiles WHERE user_id=?').bind(user.id).first();return {id:user.id,username:p?.display||user.username,admin:!!env.NEXO_ADMIN_ID&&user.id===env.NEXO_ADMIN_ID};}
+async function session(db,user,env){
  const token=random(),now=Date.now();
  await db.prepare('INSERT INTO nx_sessions(token,user_id,expires) VALUES (?,?,?)').bind(await hash(token),user.id,now+30*86400000).run();
- return json({token,user:{id:user.id,username:user.username}});
+ return json({token,user:await profile(db,user,env)});
 }
 async function route(req,env){
  const path=new URL(req.url).pathname,db=env.NEXO_DB;
  if(path==='/'&&req.method==='GET'){
  const r=await db.prepare('SELECT 1 AS ready').first();
- return json({app:'NEXO Connect',version:'0.2.0',database:r?.ready===1,registration:env.NEXO_REGISTRATION==='enabled'});
+ return json({app:'NEXO Connect',version:'0.3.0',database:r?.ready===1,registration:env.NEXO_REGISTRATION==='enabled'});
  }
  if(req.headers.get('Origin')!==ORIGIN)return error('origin',403);
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
- if(!['/register','/login','/me','/logout'].includes(path))return error('not_found',404);
- if(req.method!==(path==='/me'?'GET':'POST'))return error('method',405);
+ if(!['/register','/login','/me','/logout','/profile','/admin/users','/admin/action'].includes(path))return error('not_found',404);
+ if(req.method!==(['/me','/admin/users'].includes(path)?'GET':'POST'))return error('method',405);
  await init(db);
  if(path==='/register'||path==='/login'){
  if(path==='/register'&&env.NEXO_REGISTRATION!=='enabled')return error('registration_disabled',403);
@@ -56,12 +58,12 @@ async function route(req,env){
  const id=crypto.randomUUID(),salt=random(),digest=await passwordHash(password,salt);
  const r=await db.prepare('INSERT OR IGNORE INTO nx_users(id,username,salt,digest,created) VALUES (?,?,?,?,?)').bind(id,username,salt,digest,Date.now()).run();
  if(r.meta.changes!==1)return error('username_unavailable',409);
- return session(db,{id,username});
+ await db.prepare('INSERT INTO nx_profiles(user_id,display) VALUES (?,?)').bind(id,data.username.trim()).run();return session(db,{id,username},env);
  }
  const user=await db.prepare('SELECT * FROM nx_users WHERE username=?').bind(username).first();
  const digest=await passwordHash(password,user?.salt||'dummy-salt');
  if(!user||!equal(digest,user.digest)||!user.active)return error('credentials',401);
- return session(db,user);
+ return session(db,user,env);
  }
  const auth=req.headers.get('Authorization')||'';
  if(!/^Bearer [a-f0-9]{64}$/.test(auth))return error('access',401);
@@ -69,6 +71,26 @@ async function route(req,env){
  const user=await db.prepare('SELECT u.id,u.username FROM nx_sessions s JOIN nx_users u ON u.id=s.user_id WHERE s.token=? AND s.expires>? AND u.active=1').bind(token,Date.now()).first();
  if(!user)return error('access',401);
  if(path==='/logout'){await db.prepare('DELETE FROM nx_sessions WHERE token=?').bind(token).run();return json({ok:true});}
- return json({user});
+ if(path==='/profile'||path==='/admin/action'){
+ if(!await rate(db,path+':'+user.id,30,600000))return error('rate_limit',429);
+ const reader=req.body?.getReader();if(!reader)return error('format',400);let size=0,chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>4096){await reader.cancel();return error('size',413)}chunks.push(value)}let data;try{data=JSON.parse(await new Response(new Blob(chunks)).text())}catch{return error('format',400)}
+ if(path==='/profile'){
+ const display=typeof data?.username==='string'?data.username.trim():'',username=display.toLowerCase();
+ if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username))return error('credentials_format',400);
+ try{await db.batch([db.prepare('UPDATE nx_users SET username=? WHERE id=?').bind(username,user.id),db.prepare('INSERT INTO nx_profiles(user_id,display) VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET display=excluded.display').bind(user.id,display)])}catch{return error('username_unavailable',409)}
+ return json({user:await profile(db,{id:user.id,username},env)});
+ }
+ if(!env.NEXO_ADMIN_ID||user.id!==env.NEXO_ADMIN_ID)return error('forbidden',403);
+ const id=data?.id,action=data?.action;if(typeof id!=='string'||id===user.id||!['block','unblock','delete'].includes(action))return error('invalid_action',400);
+ if(action==='delete')await db.batch([db.prepare('DELETE FROM nx_sessions WHERE user_id=?').bind(id),db.prepare('DELETE FROM nx_profiles WHERE user_id=?').bind(id),db.prepare('DELETE FROM nx_users WHERE id=?').bind(id)]);
+ else if(action==='block')await db.batch([db.prepare('UPDATE nx_users SET active=0 WHERE id=?').bind(id),db.prepare('DELETE FROM nx_sessions WHERE user_id=?').bind(id)]);
+ else await db.prepare('UPDATE nx_users SET active=1 WHERE id=?').bind(id).run();
+ return json({ok:true});
+ }
+ if(path==='/admin/users'){
+ if(!env.NEXO_ADMIN_ID||user.id!==env.NEXO_ADMIN_ID)return error('forbidden',403);
+ const q=await db.prepare('SELECT u.id,COALESCE(p.display,u.username) AS username,u.active,u.created FROM nx_users u LEFT JOIN nx_profiles p ON p.user_id=u.id ORDER BY u.created DESC LIMIT 500').all();return json({users:q.results});
+ }
+ return json({user:await profile(db,user,env)});
 }
 export default {async fetch(req,env){try{return await route(req,env);}catch{return error('server',503);}}};
