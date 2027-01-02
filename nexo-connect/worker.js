@@ -39,7 +39,7 @@ async function route(req,env){
  const path=new URL(req.url).pathname,db=env.NEXO_DB;
  if(path==='/'&&req.method==='GET'){
  const r=await db.prepare('SELECT 1 AS ready').first();
- return json({app:'NEXO Connect',version:'0.5.2',database:r?.ready===1,registration:env.NEXO_REGISTRATION==='enabled'});
+ return json({app:'NEXO Connect',version:'0.5.3',database:r?.ready===1,registration:env.NEXO_REGISTRATION==='enabled'});
  }
  if(req.headers.get('Origin')!==ORIGIN)return error('origin',403);
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -109,6 +109,7 @@ async function route(req,env){
  if(s.role!=='owner'||typeof d.userId!=='string'||d.userId===user.id)return error('forbidden',403);
  await db.prepare('DELETE FROM nx_members WHERE share_id=? AND user_id=?').bind(id,d.userId).run();return json({ok:true});
  }
+ if(action==='delete'){if(s.role!=='owner'||s.mode!=='collab')return error('forbidden',403);await db.batch([db.prepare('DELETE FROM nx_members WHERE share_id=?').bind(id),db.prepare('DELETE FROM nx_shared WHERE id=? AND owner=?').bind(id,user.id)]);return json({ok:true});}
  if(action==='leave'){if(s.role==='owner')return error('forbidden',403);await db.prepare('DELETE FROM nx_members WHERE share_id=? AND user_id=?').bind(id,user.id).run();return json({ok:true});}
  return error('invalid_action',400);
  }
