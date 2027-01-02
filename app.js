@@ -924,6 +924,7 @@ function drawNotes(){
   share.onclick=()=>nxShareExtra('note',n.id);edit.onclick=()=>editNote(n.id);remove.onclick=()=>deleteNote(n.id);
   bindNoteChecks(card,n);
  });
+ if(typeof nxConnectRenderNotes==='function')nxConnectRenderNotes(host,q);
 }
 function editNote(id){
  const n=get('notes',[]).find(x=>x.id===id);if(!n)return;
