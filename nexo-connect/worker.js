@@ -136,10 +136,10 @@ async function route(req,env){
  }
  const id=String(d.id||'');const s=await db.prepare('SELECT s.*,m.role FROM nx_shared s JOIN nx_members m ON m.share_id=s.id JOIN nx_users u ON u.id=s.owner WHERE s.id=? AND m.user_id=? AND u.active=1').bind(id,user.id).first();if(!s)return error('forbidden',403);
  if(action==='cover'&&s.kind==='trips')return json({cover:(await unpackShare(db,s)).cover||''});
- if(action==='snapshot'&&s.kind==='trips'&&s.mode==='collab')return json({id,kind:s.kind,mode:s.mode,rev:s.rev,payload:await unpackShare(db,s)});
+ if(action==='snapshot'&&['trips','notes'].includes(s.kind)&&s.mode==='collab')return json({id,kind:s.kind,mode:s.mode,role:s.role,rev:s.rev,payload:await unpackShare(db,s)});
  if(action==='read'||action==='presence'){
  if(s.mode==='collab')await db.prepare('UPDATE nx_members SET seen=? WHERE share_id=? AND user_id=?').bind(now,id,user.id).run();
- if(s.kind==='trips'&&d.rev===s.rev&&d.role===s.role)return json({rev:s.rev,role:s.role});
+ if(['trips','notes'].includes(s.kind)&&d.rev===s.rev&&d.role===s.role)return json({rev:s.rev,role:s.role});
  const p=await db.prepare('SELECT u.id,COALESCE(p.display,u.username) AS username,m.role,m.seen FROM nx_members m JOIN nx_users u ON u.id=m.user_id LEFT JOIN nx_profiles p ON p.user_id=u.id WHERE m.share_id=? AND u.active=1').bind(id).all();
  return json({id,kind:s.kind,mode:s.mode,payload:d.membersOnly?undefined:await unpackShare(db,s),rev:s.rev,editor:s.editor,updated:s.updated,role:s.role,participants:p.results.map(x=>({...x,present:s.mode==='collab'&&now-x.seen<45000}))});
  }
