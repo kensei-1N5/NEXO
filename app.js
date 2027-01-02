@@ -420,15 +420,16 @@ function gen262DaysUntil(date,today=expenseToday()){
  const parse=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v||''));return m?Date.UTC(+m[1],+m[2]-1,+m[3]):NaN};
  const a=parse(date),b=parse(today);return Number.isFinite(a)&&Number.isFinite(b)?Math.round((a-b)/86400000):0;
 }
+let nxHomeTripRun=0,nxHomeSharedTrips=[],nxHomeTripStatus='';
 function gen262NextTrip(){
- const today=expenseToday();return travelStore().filter(t=>t&&/^\d{4}-\d{2}-\d{2}$/.test(String(t.start||''))&&String(t.end||t.start)>=today).sort((a,b)=>String(a.start).localeCompare(String(b.start)))[0]||null;
+ const today=expenseToday();return travelStore().concat(nxHomeSharedTrips).filter(t=>t&&/^\d{4}-\d{2}-\d{2}$/.test(String(t.start||''))&&String(t.end||t.start)>=today).sort((a,b)=>String(a.start).localeCompare(String(b.start)))[0]||null;
 }
 function gen2Data(id){
  try{
  if(id==='savings'){const accounts=saveAccounts();return {value:accounts.length?money(saveAllBalance(expenseToday())):'Aucune donnée',sub:accounts.length+' support(s) enregistré(s)',empty:!accounts.length}}
  if(id==='expenses'){const month=expenseToday().slice(0,7);const rows=get('expenses',[]);const list=Array.isArray(rows)?rows:[];const sum=list.filter(x=>expenseDateISO(x.date).startsWith(month)).reduce((v,x)=>v+gen2SafeNumber(x.amount),0);return {value:money(sum),sub:'Total du mois en cours'}}
 
- if(id==='travel'){const future=gen262NextTrip();if(!future)return {value:'Aucun voyage',sub:'Créer un voyage'};const days=gen262DaysUntil(future.start);return {value:days>0?'J-'+days:days===0?'Départ aujourd’hui':'En cours',sub:future.name||future.destination||'Prochain séjour'}}
+ if(id==='travel'){const future=gen262NextTrip();if(!future&&nxHomeTripStatus)return {value:nxHomeTripStatus,sub:'Voyages collaboratifs'};if(!future)return {value:'Aucun voyage',sub:'Créer un voyage'};const days=gen262DaysUntil(future.start);return {value:days>0?'J-'+days:days===0?'Départ aujourd’hui':'En cours',sub:future.name||future.destination||'Prochain séjour'}}
  if(id==='garage'){
   const vehicles=garageVehicles();let due=0,soon=0;
   for(const vehicle of vehicles){for(const plan of garagePlansFor(vehicle.id)){
@@ -651,14 +652,15 @@ function gen2Card(id){
 }
 function gen26UpcomingTrip(){
  const upcoming=gen262NextTrip();
+ if(!upcoming&&nxHomeTripStatus)return `<div class="gen26-trip-empty">${esc(nxHomeTripStatus)}${nxHomeTripStatus==='Chargement…'?'':' <button type="button" onclick="nxRefreshHomeTrips()">Réessayer</button>'}</div>`;
  if(!upcoming)return `<div class="gen26-trip-empty">Aucun séjour à venir. <button type="button" onclick="openTool('travel')">Préparer un voyage →</button></div>`;
  const days=gen262DaysUntil(upcoming.start);
  const badge=days===0?'Départ aujourd’hui':days>0?'Départ dans '+days+' jour'+(days>1?'s':''):'Séjour en cours';
  const duration=travelDateDays(upcoming.start,upcoming.end||upcoming.start);
  const destinations=String(upcoming.destination||'').split(/[,·;]/).filter(x=>x.trim()).length;
- const reservations=Array.isArray(upcoming.bookings)?upcoming.bookings.length:0;
+ const reservations=Array.isArray(upcoming.bookings)?upcoming.bookings.length:upcoming.bookingCount||0;
  const cover=typeof upcoming.cover==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(upcoming.cover)?`<img src="${upcoming.cover}" class="gen262-trip-image" alt="Couverture du voyage">`:'<span class="gen262-trip-plane" aria-hidden="true">✈</span>';
- return `<button type="button" class="gen262-trip-card" onclick="gen26OpenTrip('${esc(upcoming.id)}')" aria-label="Ouvrir le voyage ${esc(upcoming.name||'à venir')}">
+ return `<button type="button" class="gen262-trip-card" data-trip-id="${esc(upcoming.id)}" onclick="gen26OpenTrip(this.dataset.tripId,${!!upcoming.shared})" aria-label="Ouvrir le voyage ${esc(upcoming.name||'à venir')}">
  <span class="gen262-trip-cover">${cover}</span>
  <span class="gen262-trip-title-row"><strong>${esc(upcoming.name||'Mon prochain voyage')}</strong><span class="gen262-trip-badge">${esc(badge)}</span></span>
  <span class="gen262-trip-dates">${esc(nexoDisplayDate(upcoming.start))} – ${esc(nexoDisplayDate(upcoming.end||upcoming.start))} · ${duration} jours</span>
@@ -666,7 +668,7 @@ function gen26UpcomingTrip(){
  <span class="gen262-trip-stats"><span><b>${duration}</b><small>Jours</small></span><span><b>${destinations}</b><small>Destinations</small></span><span><b>${reservations}</b><small>Réservations</small></span></span>
  </button>`;
 }
-async function gen26OpenTrip(id){openTool('travel');await nxTravelStartup;await nxTravelQueue;if(travelStore().some(t=>String(t.id)===String(id))){travelOpen(id);window.scrollTo(0,0)}}
+async function gen26OpenTrip(id,shared=false){openTool('travel');await nxTravelStartup;await nxTravelQueue;if(current!=='travel')return;if(shared)return nxOpenTrip(id);if(travelStore().some(t=>String(t.id)===String(id))){travelOpen(id);window.scrollTo(0,0)}}
 function gen2GreetingPhoto(){
  const photo=get('nxProfileImage','');
  if(typeof photo!=='string'||!/^data:image\/(?:jpeg|png|webp|gif);base64,/i.test(photo))return '';
@@ -684,7 +686,7 @@ function nxLargePick(){
  const d=document.createElement('dialog');d.className='nx-picker';
  d.innerHTML='<div class="pick-head"><h2>Choisir le bloc d’accueil</h2><button class="pick-close" aria-label="Fermer">×</button></div><div class="stack">'+nxLargeOptions.map(([id,title])=>'<button class="btn" data-large="'+id+'" aria-pressed="'+(id===nxLargeChoice())+'">'+(id===nxLargeChoice()?'✓ ':'')+esc(title)+'</button>').join('')+'</div>';
  document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.querySelector('.pick-close').onclick=()=>d.close();
- d.querySelectorAll('[data-large]').forEach(b=>b.onclick=()=>{put('nxLargeHome',b.dataset.large);d.close();const y=window.scrollY;$('#nx-large-home').outerHTML=nxLargeHome();window.scrollTo(0,y);nxLargeClockStart()});d.showModal();
+ d.querySelectorAll('[data-large]').forEach(b=>b.onclick=()=>{put('nxLargeHome',b.dataset.large);d.close();const y=window.scrollY;$('#nx-large-home').outerHTML=nxLargeHome();window.scrollTo(0,y);nxLargeClockStart();if(nxLargeChoice()==='travel')nxRefreshHomeTrips()});d.showModal();
 }
 function nxLargeBody(id){
  const empty=s=>'<p class="muted">'+s+'</p>';
@@ -737,7 +739,7 @@ function gen2Home(){
  <div class="gen2-shortcuts">${gen2Shortcuts().map(id=>{const d=defs.find(x=>x[0]===id);return d?`<button onclick="openTool('${id}')"><span>${nxModuleIcon(d[0],d[1])}</span><small>${esc(d[2])}</small></button>`:''}).join('')}</div></section>
  ${nxLargeHome()}
 </div>`;
- nxHomeInit();nxLargeClockStart();
+ nxHomeInit();nxLargeClockStart();if(document.readyState!=='loading')nxRefreshHomeTrips();
  requestAnimationFrame(()=>{const h=document.querySelector('body>header');if(h)document.body.style.setProperty('--gen264-header-height',Math.ceil(h.getBoundingClientRect().height+12)+'px')});
  requestAnimationFrame(()=>window.scrollTo({top:0,left:0,behavior:"instant"}));
 }
@@ -1540,15 +1542,51 @@ async function nxTravelInitialize(){
 const nxTravelStartup=nxTravelInitialize();
 // GEN 2.6.70 : actualiser l'accueil après hydratation asynchrone IndexedDB.
 // Ne pas naviguer de force si l'utilisateur a déjà quitté l'accueil.
-nxTravelStartup.then(()=>nxTravelQueue).then(()=>{
- if(document.querySelector('.gen2-shell') && current==='home'){
-  // Préserver les cartes actives et les requêtes de change en cours.
-  const trip=document.querySelector('.gen2-grid .gen2-travel');
-  if(trip)trip.outerHTML=gen2Card('travel');
-  const upcoming=document.querySelector('.gen26-upcoming');
-  if(upcoming){const card=upcoming.querySelector('.gen26-trip-card, .gen26-trip-empty');if(card)card.outerHTML=gen26UpcomingTrip()}
+nxTravelStartup.then(()=>nxTravelQueue).then(nxPaintHomeTrips).catch(e=>console.error('NEXO : rafraîchissement voyages',e));
+function nxPaintHomeTrips(){
+ if(current!=='home')return;
+ const tile=document.querySelector('.gen2-grid .gen2-travel');
+ if(tile)tile.outerHTML=gen2Card('travel');
+ const card=document.querySelector('.gen26-upcoming .gen262-trip-card, .gen26-upcoming .gen26-trip-empty');
+ if(card)card.outerHTML=gen26UpcomingTrip();
+}
+async function nxRefreshHomeTrips(){
+ const run=++nxHomeTripRun;
+ nxHomeSharedTrips=[];
+ nxHomeTripStatus='';
+ if(current!=='home'||!document.querySelector('.gen2-grid .gen2-travel, .gen26-upcoming'))return;
+ const token=nxTripToken();
+ if(!token){nxPaintHomeTrips();return}
+ const active=()=>current==='home'&&run===nxHomeTripRun&&token===nxTripToken();
+ nxHomeTripStatus='Chargement…';
+ nxPaintHomeTrips();
+ try{
+  const {shares}=await nxConnectRequest('/shares?view=trips');
+  if(!active())return;
+  nxHomeSharedTrips=shares.filter(x=>x.kind==='trips'&&x.mode==='collab'&&x.start&&x.end)
+   .map(x=>({id:x.id,shared:true,name:x.title||'Voyage',start:x.start,end:x.end,destination:x.destination||'',bookingCount:Number(x.bookingCount)||0,hasCover:x.hasCover}));
+  nxHomeTripStatus='';
+ }catch{
+  if(!active())return;
+  nxHomeTripStatus='Partages indisponibles';
  }
-}).catch(e=>console.error('NEXO : rafraîchissement voyages',e));
+ nxPaintHomeTrips();
+ await nxTravelStartup;await nxTravelQueue;
+ if(!active()||!document.querySelector('.gen26-upcoming'))return;
+ const trip=gen262NextTrip();
+ if(!trip?.shared||!trip.hasCover)return;
+ try{
+  const {cover}=await nxTripAction('cover',trip.id);
+  if(!active()||trip!==gen262NextTrip())return;
+  trip.cover=cover;
+  nxPaintHomeTrips();
+ }catch{} // Le résumé reste disponible sans photo.
+}
+document.addEventListener('DOMContentLoaded',nxRefreshHomeTrips);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)nxRefreshHomeTrips()});
+window.addEventListener('online',nxRefreshHomeTrips);
+window.addEventListener('nx-account-change',nxRefreshHomeTrips);
+window.addEventListener('storage',e=>{if(e.key==='nexo.connect.session.v1')nxRefreshHomeTrips()});
 const travelToday=()=>new Date().toISOString().slice(0,10);
 
 function sport(){nsEnter()}
