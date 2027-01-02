@@ -39,7 +39,7 @@ async function route(req,env){
  const path=new URL(req.url).pathname,db=env.NEXO_DB;
  if(path==='/'&&req.method==='GET'){
  const r=await db.prepare('SELECT 1 AS ready').first();
- return json({app:'NEXO Connect',version:'0.5.3',database:r?.ready===1,registration:env.NEXO_REGISTRATION==='enabled'});
+ return json({app:'NEXO Connect',version:'0.5.4',database:r?.ready===1,registration:env.NEXO_REGISTRATION==='enabled'});
  }
  if(req.headers.get('Origin')!==ORIGIN)return error('origin',403);
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -74,7 +74,7 @@ async function route(req,env){
  const user=await db.prepare('SELECT u.id,u.username FROM nx_sessions s JOIN nx_users u ON u.id=s.user_id WHERE s.token=? AND s.expires>? AND u.active=1').bind(token,Date.now()).first();
  if(!user)return error('access',401);
  if(path==='/shares'){
- const rows=await db.prepare('SELECT s.id,s.kind,s.mode,s.rev,s.updated,s.owner,m.role,CASE WHEN s.kind='notes' THEN json_extract(s.payload,'$.title') ELSE NULL END AS title FROM nx_shared s JOIN nx_members m ON m.share_id=s.id JOIN nx_users u ON u.id=s.owner WHERE m.user_id=? AND u.active=1 ORDER BY s.updated DESC LIMIT 200').bind(user.id).all();return json({shares:rows.results});
+ const rows=await db.prepare("SELECT s.id,s.kind,s.mode,s.rev,s.updated,s.owner,m.role,CASE WHEN s.kind='notes' THEN json_extract(s.payload,'$.title') ELSE NULL END AS title FROM nx_shared s JOIN nx_members m ON m.share_id=s.id JOIN nx_users u ON u.id=s.owner WHERE m.user_id=? AND u.active=1 ORDER BY s.updated DESC LIMIT 200").bind(user.id).all();return json({shares:rows.results});
  }
  if(path==='/shares/action'){
  if(!await rate(db,path+':'+user.id,300,600000))return error('rate_limit',429);
