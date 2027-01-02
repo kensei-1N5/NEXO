@@ -83,6 +83,10 @@ async function route(req,env){
  if(action==='create'){
  if(!['notes','shopping','todo','trips','recipes'].includes(d.kind)||!['copy','collab'].includes(d.mode)||!Array.isArray(d.members)||d.members.length<1||d.members.length>20||!d.payload||typeof d.payload!=='object')return error('format',400);
  const members=new Map();for(const m of d.members){if(!m||typeof m.id!=='string'||m.id===user.id||!['read','edit'].includes(m.role))return error('format',400);const [a,b]=[user.id,m.id].sort();const f=await db.prepare('SELECT 1 AS ok FROM nx_friends f JOIN nx_users u ON u.id=? WHERE f.a=? AND f.b=? AND f.accepted=1 AND u.active=1').bind(m.id,a,b).first();if(!f)return error('forbidden',403);members.set(m.id,m.role)}
+ if(d.kind==='trips'&&d.mode==='collab'&&typeof d.payload.id==='string'&&d.payload.id){
+  const existing=await db.prepare("SELECT id,rev FROM nx_shared WHERE owner=? AND kind='trips' AND mode='collab' AND json_extract(payload,'$.id')=? LIMIT 1").bind(user.id,d.payload.id).first();
+  if(existing)return json({id:existing.id,rev:existing.rev,existing:true});
+ }
  const id=crypto.randomUUID(),payload=JSON.stringify(d.payload);
  await db.batch([db.prepare('INSERT INTO nx_shared(id,owner,kind,mode,payload,updated,editor) VALUES (?,?,?,?,?,?,?)').bind(id,user.id,d.kind,d.mode,payload,now,user.id),db.prepare('INSERT INTO nx_members(share_id,user_id,role) VALUES (?,?,?)').bind(id,user.id,'owner'),...Array.from(members,([uid,role])=>db.prepare('INSERT INTO nx_members(share_id,user_id,role) VALUES (?,?,?)').bind(id,uid,d.mode==='copy'?'read':role))]);return json({id,rev:1});
  }
