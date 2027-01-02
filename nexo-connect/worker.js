@@ -39,7 +39,7 @@ async function route(req,env){
  const path=new URL(req.url).pathname,db=env.NEXO_DB;
  if(path==='/'&&req.method==='GET'){
  const r=await db.prepare('SELECT 1 AS ready').first();
- return json({app:'NEXO Connect',version:'0.5.4',database:r?.ready===1,registration:env.NEXO_REGISTRATION==='enabled'});
+ return json({app:'NEXO Connect',version:'0.5.5',database:r?.ready===1,registration:env.NEXO_REGISTRATION==='enabled'});
  }
  if(req.headers.get('Origin')!==ORIGIN)return error('origin',403);
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -98,11 +98,11 @@ async function route(req,env){
  const q=await db.prepare('UPDATE nx_shared SET payload=?,rev=rev+1,updated=?,editor=? WHERE id=? AND rev=? AND EXISTS(SELECT 1 FROM nx_members WHERE share_id=? AND user_id=? AND role IN (\'owner\',\'edit\'))').bind(JSON.stringify(d.payload),now,user.id,id,d.rev,id,user.id).run();if(q.meta.changes!==1)return error('conflict',409);return json({rev:d.rev+1});
  }
  if(action==='member'){
- if(s.mode!=='collab'||s.role!=='owner'||typeof d.userId!=='string'||d.userId===user.id||!['read','edit'].includes(d.role))return error('forbidden',403);
+ if(s.mode!=='collab'||!['owner','edit'].includes(s.role)||typeof d.userId!=='string'||d.userId===user.id||!['read','edit'].includes(d.role))return error('forbidden',403); const existing=await db.prepare('SELECT role FROM nx_members WHERE share_id=? AND user_id=?').bind(id,d.userId).first();if(existing?.role==='owner'||(s.role!=='owner'&&(existing||d.role!=='read')))return error('forbidden',403);if(s.role==='owner'&&existing){await db.prepare('UPDATE nx_members SET role=? WHERE share_id=? AND user_id=? AND role<>\'owner\'').bind(d.role,id,d.userId).run();return json({ok:true});}
  const [a,b]=[user.id,d.userId].sort();
  const f=await db.prepare('SELECT 1 AS ok FROM nx_friends f JOIN nx_users u ON u.id=? WHERE f.a=? AND f.b=? AND f.accepted=1 AND u.active=1').bind(d.userId,a,b).first();
  if(!f)return error('forbidden',403);
- await db.prepare('INSERT INTO nx_members(share_id,user_id,role) VALUES (?,?,?) ON CONFLICT(share_id,user_id) DO UPDATE SET role=excluded.role').bind(id,d.userId,d.role).run();return json({ok:true});
+ await db.prepare('INSERT INTO nx_members(share_id,user_id,role) VALUES (?,?,?) ON CONFLICT(share_id,user_id) DO NOTHING').bind(id,d.userId,d.role).run();return json({ok:true});
  }
  if(action==='away'){await db.prepare('UPDATE nx_members SET seen=0 WHERE share_id=? AND user_id=?').bind(id,user.id).run();return json({ok:true});}
  if(action==='remove'){
