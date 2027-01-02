@@ -1,5 +1,5 @@
 /* NEXO service worker — réseau d'abord (timeout 4 s), cache en secours hors-ligne */
-const CACHE='nexo-v2.8.304-connect18';
+const CACHE='nexo-v2.8.304-connect19';
 const ASSETS=['./modules-3d.webp','./categories.webp','./','./index.html','./style.css','./qrcode.js','./app.js','./backup.js','./share.js','./nexo-account.js','./sport.js','./carte-gps.js','./pays-visites.js','./extras.js','./objectifs.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));
