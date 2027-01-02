@@ -18,6 +18,8 @@ async function init(db){
  db.prepare('CREATE TABLE IF NOT EXISTS nx_sessions (token TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires INTEGER NOT NULL)'),
  db.prepare('CREATE INDEX IF NOT EXISTS nx_sessions_user ON nx_sessions(user_id)'),
  db.prepare('CREATE TABLE IF NOT EXISTS nx_friends (a TEXT NOT NULL,b TEXT NOT NULL,sender TEXT NOT NULL,accepted INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(a,b))'),
+ db.prepare('CREATE TABLE IF NOT EXISTS nx_shared (id TEXT PRIMARY KEY,owner TEXT NOT NULL,kind TEXT NOT NULL,mode TEXT NOT NULL,payload TEXT NOT NULL,rev INTEGER NOT NULL DEFAULT 1,updated INTEGER NOT NULL,editor TEXT NOT NULL)'),
+ db.prepare('CREATE TABLE IF NOT EXISTS nx_members (share_id TEXT NOT NULL,user_id TEXT NOT NULL,role TEXT NOT NULL,seen INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(share_id,user_id))'),
  db.prepare('CREATE TABLE IF NOT EXISTS nx_profiles (user_id TEXT PRIMARY KEY, display TEXT NOT NULL)'),
  db.prepare('CREATE TABLE IF NOT EXISTS nx_rate (id TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL)')
  ]);
@@ -37,12 +39,12 @@ async function route(req,env){
  const path=new URL(req.url).pathname,db=env.NEXO_DB;
  if(path==='/'&&req.method==='GET'){
  const r=await db.prepare('SELECT 1 AS ready').first();
- return json({app:'NEXO Connect',version:'0.4.1',database:r?.ready===1,registration:env.NEXO_REGISTRATION==='enabled'});
+ return json({app:'NEXO Connect',version:'0.5.0',database:r?.ready===1,registration:env.NEXO_REGISTRATION==='enabled'});
  }
  if(req.headers.get('Origin')!==ORIGIN)return error('origin',403);
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
- if(!['/register','/login','/me','/logout','/profile','/admin/users','/admin/action','/friends','/friends/action','/friends/search'].includes(path))return error('not_found',404);
- if(req.method!==(['/me','/admin/users','/friends','/friends/search'].includes(path)?'GET':'POST'))return error('method',405);
+ if(!['/register','/login','/me','/logout','/profile','/admin/users','/admin/action','/friends','/friends/action','/friends/search','/shares','/shares/action'].includes(path))return error('not_found',404);
+ if(req.method!==(['/me','/admin/users','/friends','/friends/search','/shares'].includes(path)?'GET':'POST'))return error('method',405);
  await init(db);
  if(path==='/register'||path==='/login'){
  if(path==='/register'&&env.NEXO_REGISTRATION!=='enabled')return error('registration_disabled',403);
@@ -71,6 +73,37 @@ async function route(req,env){
  const token=await hash(auth.slice(7));
  const user=await db.prepare('SELECT u.id,u.username FROM nx_sessions s JOIN nx_users u ON u.id=s.user_id WHERE s.token=? AND s.expires>? AND u.active=1').bind(token,Date.now()).first();
  if(!user)return error('access',401);
+ if(path==='/shares'){
+ const rows=await db.prepare('SELECT s.id,s.kind,s.mode,s.rev,s.updated,s.owner,m.role FROM nx_shared s JOIN nx_members m ON m.share_id=s.id JOIN nx_users u ON u.id=s.owner WHERE m.user_id=? AND u.active=1 ORDER BY s.updated DESC LIMIT 200').bind(user.id).all();return json({shares:rows.results});
+ }
+ if(path==='/shares/action'){
+ if(!await rate(db,path+':'+user.id,300,600000))return error('rate_limit',429);
+ const reader=req.body?.getReader();if(!reader)return error('format',400);let size=0,chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>262144){await reader.cancel();return error('size',413)}chunks.push(value)}let d;try{d=JSON.parse(await new Response(new Blob(chunks)).text())}catch{return error('format',400)}
+ const action=d?.action,now=Date.now();
+ if(action==='create'){
+ if(!['notes','shopping','todo','trips','recipes'].includes(d.kind)||!['copy','collab'].includes(d.mode)||!Array.isArray(d.members)||d.members.length<1||d.members.length>20||!d.payload||typeof d.payload!=='object')return error('format',400);
+ const members=new Map();for(const m of d.members){if(!m||typeof m.id!=='string'||m.id===user.id||!['read','edit'].includes(m.role))return error('format',400);const [a,b]=[user.id,m.id].sort();const f=await db.prepare('SELECT 1 AS ok FROM nx_friends f JOIN nx_users u ON u.id=? WHERE f.a=? AND f.b=? AND f.accepted=1 AND u.active=1').bind(m.id,a,b).first();if(!f)return error('forbidden',403);members.set(m.id,m.role)}
+ const id=crypto.randomUUID(),payload=JSON.stringify(d.payload);
+ await db.batch([db.prepare('INSERT INTO nx_shared(id,owner,kind,mode,payload,updated,editor) VALUES (?,?,?,?,?,?,?)').bind(id,user.id,d.kind,d.mode,payload,now,user.id),db.prepare('INSERT INTO nx_members(share_id,user_id,role) VALUES (?,?,?)').bind(id,user.id,'owner'),...Array.from(members,([uid,role])=>db.prepare('INSERT INTO nx_members(share_id,user_id,role) VALUES (?,?,?)').bind(id,uid,d.mode==='copy'?'read':role))]);return json({id,rev:1});
+ }
+ const id=String(d.id||'');const s=await db.prepare('SELECT s.*,m.role FROM nx_shared s JOIN nx_members m ON m.share_id=s.id JOIN nx_users u ON u.id=s.owner WHERE s.id=? AND m.user_id=? AND u.active=1').bind(id,user.id).first();if(!s)return error('forbidden',403);
+ if(action==='read'||action==='presence'){
+ if(s.mode==='collab')await db.prepare('UPDATE nx_members SET seen=? WHERE share_id=? AND user_id=?').bind(now,id,user.id).run();
+ const p=await db.prepare('SELECT u.id,COALESCE(p.display,u.username) AS username,m.role,m.seen FROM nx_members m JOIN nx_users u ON u.id=m.user_id LEFT JOIN nx_profiles p ON p.user_id=u.id WHERE m.share_id=? AND u.active=1').bind(id).all();
+ return json({id,kind:s.kind,mode:s.mode,payload:JSON.parse(s.payload),rev:s.rev,editor:s.editor,updated:s.updated,role:s.role,participants:p.results.map(x=>({...x,present:s.mode==='collab'&&now-x.seen<45000}))});
+ }
+ if(action==='update'){
+ if(s.mode!=='collab'||!['owner','edit'].includes(s.role))return error('forbidden',403);
+ if(!Number.isInteger(d.rev)||!d.payload||typeof d.payload!=='object')return error('format',400);
+ const q=await db.prepare('UPDATE nx_shared SET payload=?,rev=rev+1,updated=?,editor=? WHERE id=? AND rev=? AND EXISTS(SELECT 1 FROM nx_members WHERE share_id=? AND user_id=? AND role IN (\'owner\',\'edit\'))').bind(JSON.stringify(d.payload),now,user.id,id,d.rev,id,user.id).run();if(q.meta.changes!==1)return error('conflict',409);return json({rev:d.rev+1});
+ }
+ if(action==='remove'){
+ if(s.role!=='owner'||typeof d.userId!=='string'||d.userId===user.id)return error('forbidden',403);
+ await db.prepare('DELETE FROM nx_members WHERE share_id=? AND user_id=?').bind(id,d.userId).run();return json({ok:true});
+ }
+ if(action==='leave'){if(s.role==='owner')return error('forbidden',403);await db.prepare('DELETE FROM nx_members WHERE share_id=? AND user_id=?').bind(id,user.id).run();return json({ok:true});}
+ return error('invalid_action',400);
+ }
  if(path==='/logout'){await db.prepare('DELETE FROM nx_sessions WHERE token=?').bind(token).run();return json({ok:true});}
  if(path==='/profile'||path==='/admin/action'||path==='/friends/action'){
  if(!await rate(db,path+':'+user.id,30,600000))return error('rate_limit',429);
@@ -93,7 +126,7 @@ async function route(req,env){
  }
  if(!env.NEXO_ADMIN_ID||user.id!==env.NEXO_ADMIN_ID)return error('forbidden',403);
  const id=data?.id,action=data?.action;if(typeof id!=='string'||id===user.id||!['block','unblock','delete'].includes(action))return error('invalid_action',400);
- if(action==='delete')await db.batch([db.prepare('DELETE FROM nx_friends WHERE a=? OR b=?').bind(id,id),db.prepare('DELETE FROM nx_sessions WHERE user_id=?').bind(id),db.prepare('DELETE FROM nx_profiles WHERE user_id=?').bind(id),db.prepare('DELETE FROM nx_users WHERE id=?').bind(id)]);
+ if(action==='delete')await db.batch([db.prepare('DELETE FROM nx_members WHERE user_id=? OR share_id IN (SELECT id FROM nx_shared WHERE owner=?)').bind(id,id),db.prepare('DELETE FROM nx_shared WHERE owner=?').bind(id),db.prepare('DELETE FROM nx_friends WHERE a=? OR b=?').bind(id,id),db.prepare('DELETE FROM nx_sessions WHERE user_id=?').bind(id),db.prepare('DELETE FROM nx_profiles WHERE user_id=?').bind(id),db.prepare('DELETE FROM nx_users WHERE id=?').bind(id)]);
  else if(action==='block')await db.batch([db.prepare('UPDATE nx_users SET active=0 WHERE id=?').bind(id),db.prepare('DELETE FROM nx_sessions WHERE user_id=?').bind(id)]);
  else await db.prepare('UPDATE nx_users SET active=1 WHERE id=?').bind(id).run();
  return json({ok:true});
