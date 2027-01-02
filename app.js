@@ -1932,7 +1932,7 @@ function travelToggleChecklistInPlace(id,checkbox){
 }
 
 function travelAddCheck(){let title=$('#tclTitle').value.trim();if(!title)return;travelMutate(t=>t.checklist.push({id:travelNewId(),title,done:false}))}
-function travelOptions(t){$('#travelContent').innerHTML=`<div class="card stack"><h2>⚙️ Options du voyage</h2><div class="travel-form"><label>Titre du voyage<input id="travelEditName" class="field" maxlength="90" value="${travelEscAttr(t.name||'')}" placeholder="Nom du voyage"></label><label>Destination(s)<input id="travelEditDestination" class="field" maxlength="180" value="${travelEscAttr(t.destination||'')}" placeholder="Destinations du voyage"></label><button class="nx-accent-action btn primary" onclick="travelUpdateIdentity()">Enregistrer le titre et la destination</button></div><div class="travel-form"><label>Date de départ<input id="travelEditStart" type="date" class="field" value="${esc(t.start)}"></label><label>Date de retour<input id="travelEditEnd" type="date" class="field" value="${esc(t.end)}"></label><button class="nx-accent-action btn primary" onclick="travelUpdateDates()">Enregistrer les dates</button></div><div class="travel-cover-picker"><label for="travelCoverChange">Photo de couverture</label>${travelCoverMarkup(t)}<input type="file" id="travelCoverChange" accept="image/*" onchange="travelUpdateCover(this)"><button class="btn" onclick="travelRemoveCover()" ${t.cover?'':'disabled'}>Supprimer la photo</button></div><div class="nx-local-trip-only"><p>Enregistre une sauvegarde JSON de ton voyage dans Fichiers pour le restaurer sur cet iPhone ou un autre appareil.</p><button class="btn primary" onclick="travelExport('${t.id}')">Exporter ce voyage (JSON)</button><button class="btn" onclick="travelImportAllPrompt()">Importer mes voyages</button><button class="btn danger" onclick="travelDelete('${t.id}')">Supprimer ce voyage</button></div></div>`}
+function travelOptions(t){$('#travelContent').innerHTML=`<div class="card stack"><h2>⚙️ Options du voyage</h2><div class="travel-form"><label>Titre du voyage<input id="travelEditName" class="field" maxlength="90" value="${travelEscAttr(t.name||'')}" placeholder="Nom du voyage"></label><label>Destination(s)<input id="travelEditDestination" class="field" maxlength="180" value="${travelEscAttr(t.destination||'')}" placeholder="Destinations du voyage"></label><button class="nx-accent-action btn primary" onclick="travelUpdateIdentity()">Enregistrer le titre et la destination</button></div><div class="travel-form"><label>Date de départ<input id="travelEditStart" type="date" class="field" value="${esc(t.start)}"></label><label>Date de retour<input id="travelEditEnd" type="date" class="field" value="${esc(t.end)}"></label><button class="nx-accent-action btn primary" onclick="travelUpdateDates()">Enregistrer les dates</button></div><div class="travel-cover-picker"><label for="travelCoverChange">Photo de couverture</label>${travelCoverMarkup(t)}<input type="file" id="travelCoverChange" accept="image/*" onchange="travelUpdateCover(this)"><button class="btn" onclick="travelRemoveCover()" ${t.cover?'':'disabled'}>Supprimer la photo</button></div><p>Enregistre une sauvegarde JSON de ton voyage dans Fichiers pour le restaurer sur cet iPhone ou un autre appareil.</p><button class="btn primary" onclick="travelExport('${t.id}')">Exporter ce voyage (JSON)</button><div class="nx-local-trip-only"><button class="btn" onclick="travelImportAllPrompt()">Importer mes voyages</button><button class="btn danger" onclick="travelDelete('${t.id}')">Supprimer ce voyage</button></div></div>`}
 function travelUpdateIdentity(){
  const t=travelFind();if(!t)return;
  const name=($('#travelEditName')?.value||'').trim();
@@ -1958,11 +1958,12 @@ function travelRemoveCover(){if(!confirm('Supprimer la photo de couverture ?'))r
 function travelDownload(filename,text){let a=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 function travelValidImport(t){return !!(t&&typeof t.name==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.start)&&/^\d{4}-\d{2}-\d{2}$/.test(t.end)&&t.end>=t.start&&travelDateDays(t.start,t.end)<=180&&['steps','bookings','budget','checklist'].every(k=>Array.isArray(t[k])))}
 // GEN 2.6.68 — sélection à l'export, import de un ou plusieurs voyages, choix des voyages à importer.
+const nxExportShareIds=new WeakMap();
 function travelSelectionModal(title,trips,onSubmit,submitLabel){
  const old=document.getElementById('nexo-trip-select');if(old)old.remove();
  const overlay=document.createElement('div');overlay.id='nexo-trip-select';overlay.className='settings-backdrop';
  overlay.onclick=e=>{if(e.target===overlay)overlay.remove()};
- const safe=trips.map((t,i)=>`<label style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border,#ddd)"><input type="checkbox" class="nexo-trip-choice" value="${i}" checked style="width:20px;height:20px;flex:none"><span><strong>${esc(t.name)}</strong><small style="display:block;opacity:.7">${esc(t.destination||'')} · ${esc(t.start||'')}</small></span></label>`).join('');
+ const safe=trips.map((t,i)=>`<label style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border,#ddd)"><input type="checkbox" class="nexo-trip-choice" value="${i}" checked style="width:20px;height:20px;flex:none"><span><strong>${esc(t.name)}${nxExportShareIds.has(t)?' 👥':''}</strong><small style="display:block;opacity:.7">${esc(t.destination||'')} · ${esc(t.start||'')}</small></span></label>`).join('');
  overlay.innerHTML=`<section class="settings-panel" role="dialog" aria-modal="true" aria-label="${esc(title)}" style="max-height:85vh;overflow-y:auto"><div class="settings-title"><span>${esc(title)}</span><button class="settings-close" aria-label="Fermer" type="button" onclick="document.getElementById('nexo-trip-select').remove()">×</button></div><p>Sélectionne les voyages souhaités.</p><button class="btn" type="button" id="nexo-trip-toggle">Tout désélectionner</button><div>${safe}</div><button class="btn primary" type="button" id="nexo-trip-submit" style="margin-top:16px;width:100%">${esc(submitLabel)}</button></section>`;
  document.body.appendChild(overlay);
  const boxes=()=>[...overlay.querySelectorAll('.nexo-trip-choice')];
@@ -1973,14 +1974,43 @@ function travelSelectionModal(title,trips,onSubmit,submitLabel){
  refresh();
 }
 async function travelExportAll(){
- await nxTravelStartup;await nxTravelQueue;const trips=travelStore();if(!trips.length){toast('Aucun voyage à exporter');return}
- travelSelectionModal('Exporter mes voyages',trips,chosen=>{const today=new Date().toISOString().slice(0,10);travelDownload('nexo-mes-voyages-'+today+'.json',JSON.stringify({app:'NEXO',format:'nexo-travels-all',version:1,exportedAt:new Date().toISOString(),trips:chosen},null,2));toast(chosen.length+' voyage(s) exporté(s)')},'Exporter');
+ await nxTravelStartup;await nxTravelQueue;
+ const token=nxTripToken(),trips=travelStore().slice();
+ let unavailable=false;
+ if(token){
+  try{
+   const {shares}=await nxTripSummaries();
+   if(token!==nxTripToken())return;
+   for(const n of shares){
+    if(n.kind==='trips'&&n.mode==='collab'){
+     const entry={name:n.title||'Voyage',start:n.start,end:n.end,destination:n.destination};
+     nxExportShareIds.set(entry,n.id);trips.push(entry);
+    }
+   }
+  }catch{unavailable=true}
+ }
+ if(!trips.length){toast(unavailable?'Voyages partagés indisponibles. Vérifie ta connexion.':'Aucun voyage à exporter');return}
+ if(unavailable)toast('Seuls les voyages personnels sont disponibles pour cet export.');
+ trips.sort((a,b)=>String(b.start||'').localeCompare(String(a.start||'')));
+ travelSelectionModal('Exporter mes voyages',trips,async chosen=>{
+  const exported=[];
+  for(const entry of chosen){
+   if(!nxExportShareIds.has(entry)){exported.push(entry);continue}
+   try{exported.push(await nxSharedExportData(nxExportShareIds.get(entry),token))}
+   catch(e){throw Error('« '+entry.name+' » — '+e.message)}
+  }
+  if(chosen.some(x=>nxExportShareIds.has(x))&&token!==nxTripToken())throw Error('La session a changé.');
+  const today=new Date().toISOString().slice(0,10);
+  travelDownload('nexo-mes-voyages-'+today+'.json',JSON.stringify({app:'NEXO',format:'nexo-travels-all',version:1,exportedAt:new Date().toISOString(),trips:exported},null,2));
+  toast(exported.length+' voyage(s) exporté(s)')
+ },'Exporter');
 }
 function travelImportAllPrompt(){
  const el=document.createElement('input');el.type='file';el.accept='.json,application/json';
  el.onchange=async()=>{const file=el.files&&el.files[0];if(!file)return;
  try{
   const obj=JSON.parse(await file.text());
+  if(obj?.format==='nexo-share'&&obj.type==='travel'){nxSharePreview(nxShareValidate(obj));return}
   const incoming=Array.isArray(obj.trips)?obj.trips:(obj.trip?[obj.trip]:null);
   if(!obj||!Array.isArray(incoming)||!incoming.every(travelValidImport))throw Error('Fichier JSON de voyages non reconnu');
   await nxTravelStartup;await nxTravelQueue;
@@ -1997,7 +2027,7 @@ function travelImportAllPrompt(){
  }catch(e){alert('Importation impossible : '+(e.message||e))}};
  el.click();
 }
-async function travelExport(id){await nxTravelStartup;await nxTravelQueue;let t=travelStore().find(x=>x.id===id);if(!t)return;travelDownload('toolbox-voyage-'+t.start+'.json',JSON.stringify({app:'NEXO',version:10,trip:t},null,2))}
+async function travelExport(id){await nxTravelStartup;await nxTravelQueue;const session=nxCurrentTrip();const t=session&&travelId===id?nxCurrentExportData(session):travelStore().find(x=>x.id===id);if(!t)return;travelDownload('toolbox-voyage-'+t.start+'.json',JSON.stringify({app:'NEXO',version:10,trip:t},null,2))}
 function travelImportPrompt(){let el=document.createElement('input');el.type='file';el.accept='.json,application/json';el.onchange=async()=>{let file=el.files[0];if(!file)return;try{let obj=JSON.parse(await file.text()),t=obj.trip;if(!t||typeof t.name!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(t.start)||!/^\d{4}-\d{2}-\d{2}$/.test(t.end)||t.end<t.start||travelDateDays(t.start,t.end)>180||!['steps','bookings','budget','checklist'].every(k=>Array.isArray(t[k])))throw Error();let all=travelStore();t.id=travelNewId();all.push(t);travelSave(all);travelOpen(t.id);toast('Voyage importé')}catch{alert('Sauvegarde JSON non reconnue')}};el.click()}
 async function travelDelete(id){if(!confirm('Supprimer définitivement ce voyage et toutes ses étapes ?'))return;await nxTravelStartup;await nxTravelQueue;await travelSave(travelStore().filter(t=>t.id!==id));await nxTravelQueue;travelId=null;await travelList()}
 

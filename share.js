@@ -17,7 +17,15 @@ function nxShareValidate(o){if(o?.format!=='nexo-share'||o.version!==1)throw Err
 function nxShareDialog(title,html){document.getElementById('nx-share-dialog')?.remove();const d=document.createElement('dialog');d.id='nx-share-dialog';d.className='nx-share-dialog';d.innerHTML=`<div class="row"><h2 class="grow">${esc(title)}</h2><button class="btn" aria-label="Fermer" onclick="this.closest('dialog').close()">×</button></div>${html}`;document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal();return d}
 let nxShareCurrent=null,nxSharePreparedLink="";
 function nxShareStart(type){try{if(type==='recipe'){const r=recipeList().find(x=>String(x.id)===recipeCurrentId);if(!r)return;nxShareOptions(nxShareEnvelope(type,r))}else if(type==='shopping'){nxShareOptions(nxShareEnvelope(type,{items:get('shopping',[])}))}else{const t=travelFind();if(!t)return;nxShareDialog('Partager le voyage',`<p>Choisis les éléments à transmettre. Les notes peuvent contenir des informations privées.</p>${[['steps','Planning',true],['bookings','Réservations (références comprises)',false],['checklist','Checklist',true],['budget','Budget et dépenses',false],['contacts','Contacts',false],['documents','Documents',false],['photos','Photos',false]].map(([k,l,c])=>`<label class="nx-share-check"><input type="checkbox" value="${k}" ${c?'checked':''}>${l}</label>`).join('')}<button class="btn primary" onclick="nxShareTripConfirm()">Continuer</button>`)}}catch(e){alert(e.message)}}
-function nxShareTripConfirm(){const t=travelFind(),chosen=new Set([...document.querySelectorAll('#nx-share-dialog input:checked')].map(x=>x.value));if(!t)return;const d={...t};for(const k of ['steps','bookings','checklist','budget','contacts','documents'])if(!chosen.has(k))d[k]=[];if(!chosen.has('budget'))d.expenses=[];if(!chosen.has('steps'))d.dayPlaces={};if(!chosen.has('budget'))d.expenses=[];if(!chosen.has('steps'))d.dayPlaces={};if(!chosen.has('photos')){d.cover='';d.steps=d.steps.map(x=>({...x,photos:[]}))}const envelope=nxShareEnvelope('travel',d);
+function nxShareTripConfirm(){const t=travelFind(),chosen=new Set([...document.querySelectorAll('#nx-share-dialog input:checked')].map(x=>x.value));if(!t)return;const session=nxCurrentTrip();if(session&&session.token!==nxTripToken())return toast('Session interrompue');const d=session?nxCurrentExportData(session):{...t};for(const k of ['steps','bookings','checklist','budget','contacts','documents'])if(!chosen.has(k))d[k]=[];if(!chosen.has('budget'))d.expenses=[];if(!chosen.has('steps'))d.dayPlaces={};if(!chosen.has('photos')){d.cover='';d.steps=d.steps.map(x=>({...x,photos:[]}))}const envelope=nxShareEnvelope('travel',d);
+ if(session){
+  nxShareCurrent=envelope;nxSharePreparedLink='';
+  nxShareDialog('Partager une copie',`<p>Seules les rubriques cochées seront transmises. Toute personne ayant le lien ou le fichier pourra les consulter sans compte NEXO.</p>
+   <button class="btn primary" onclick="nxShareOptionsLocal(nxShareCurrent)">Lien sans compte, sans photos ni documents</button>
+   <button class="btn" onclick="nxShareSendFile()">Partager le fichier avec les pièces sélectionnées</button>
+   ${navigator.onLine!==false?'<button class="btn" onclick="nxShareCloudCreate()">Créer un lien court · 30 jours</button><button class="btn" onclick="nxConnectSendShare(&quot;copy&quot;)">Envoyer une copie à un ami NEXO</button>':''}`);
+  return;
+ }
  nxTripSources.set(envelope,JSON.stringify(t));
  nxShareOptions(envelope)}
 async function nxShareLink(o){const d=JSON.parse(JSON.stringify(o));if(d.type==='recipe'||d.type==='loyalty')d.data.photo='';if(d.type==='vehicle')d.data.vehicle.photo='';if(d.type==='travel'){d.data.cover='';d.data.documents=[];d.data.steps.forEach(x=>x.photos=[])}const u=new URL('index.html',location.href);const raw=nxShareEncode(d);let hash='nexo-share='+raw;try{const bytes=new TextEncoder().encode(JSON.stringify(d));const compressed=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let binary='';for(let i=0;i<compressed.length;i+=8192)binary+=String.fromCharCode(...compressed.subarray(i,i+8192));const short='s='+btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');if(short.length<hash.length)hash=short}catch{}u.hash=hash;return u.href}
@@ -98,7 +106,7 @@ function nxRecipeFilterIcon(c){const paths={all:'<path d="M4 4h16v16H4zM8 4v16"/
 
 function nxShareOptions(o){if(['note','travel'].includes(o.type)&&localStorage.getItem('nexo.connect.session.v1')){nxShareCurrent=o;nxShareDialog(o.type==='travel'?'Partager le voyage':'Partager la note',`${o.type==='travel'?'<p>En collaboration, ton voyage reste dans Mes voyages. La version partagée remplace l’original et se télécharge pour la lecture hors ligne.</p><p>Contenu sélectionné • '+(new TextEncoder().encode(JSON.stringify(o.data)).length/1000000).toLocaleString('fr-FR',{maximumFractionDigits:2})+' Mo sur 5 Mo par envoi NEXO Connect, pièces jointes encodées comprises.</p>':''}<button class="btn" onclick="nxConnectSendShare('copy')">Envoyer une copie</button><button class="btn" onclick="nxConnectSendShare('collab')">Collaborer avec des amis</button><button class="btn" onclick="nxShareLinkOptions(nxShareCurrent)">Partager par lien</button>`);return}nxShareLinkOptions(o)}
 function nxShareLinkOptions(o){nxShareCurrent=o;nxSharePreparedLink='';nxShareDialog('Partager avec NEXO',`<p>Le lien court transmet les éléments sélectionnés, photos comprises, à Cloudflare pendant 30 jours. Toute personne possédant le lien peut les consulter.</p><button class="nx-accent-action btn primary" onclick="nxShareCloudCreate()">${nxShareIcon} Créer le lien court</button><button class="btn" onclick="nxShareOptionsLocal(nxShareCurrent)">Lien local sans photos</button><button class="btn" onclick="nxShareSendFile()">Partager le fichier complet</button>`)}
-async function nxShareCloudCreate(){const o=nxShareCurrent;let key=sessionStorage.getItem('nxShareKey');if(!key){key=prompt('Code privé de publication Cloudflare (jamais transmis au destinataire)');if(!key)return}const btn=document.querySelector('#nx-share-dialog .primary');if(btn)btn.disabled=true;try{const app=new URL('index.html',location.href);app.search='';app.hash='';const r=await fetch(NX_SHARE_WORKER+'/api/share',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({app:app.href,content:o})});const result=await r.json();if(!r.ok){if(r.status===403)sessionStorage.removeItem('nxShareKey');throw Error(result.error||'Service indisponible')}sessionStorage.setItem('nxShareKey',key);if(nxShareCurrent!==o)return;nxSharePreparedLink=result.url;nxShareDialog('Lien prêt à partager',`<div class="nx-share-ready-content"><div class="nx-share-ready-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></div><p class="nx-share-ready-intro">Ton lien a été créé avec succès.</p><div class="nx-share-ready-url"><span>Lien de partage</span><p>${esc(result.url)}</p></div><button class="btn primary" onclick="nxShareSendLink()">${nxShareIcon} Envoyer le lien</button><button class="btn" onclick="nxShareCopyLink()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg> Copier le lien</button><small>Valable 30 jours · Toute personne ayant le lien peut consulter le contenu.</small></div>`).classList.add('nx-share-ready')}catch(e){alert(e.message+' — le partage local et le fichier restent disponibles.')}finally{if(btn)btn.disabled=false}}
+async function nxShareCloudCreate(){const o=nxShareCurrent;let key=sessionStorage.getItem('nxShareKey');if(!key){key=prompt('Code privé de publication Cloudflare (jamais transmis au destinataire)');if(!key)return}const btn=document.querySelector('#nx-share-dialog [onclick="nxShareCloudCreate()"]')||document.querySelector('#nx-share-dialog .primary');if(btn)btn.disabled=true;try{const app=new URL('index.html',location.href);app.search='';app.hash='';const r=await fetch(NX_SHARE_WORKER+'/api/share',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({app:app.href,content:o})});const result=await r.json();if(!r.ok){if(r.status===403)sessionStorage.removeItem('nxShareKey');throw Error(result.error||'Service indisponible')}sessionStorage.setItem('nxShareKey',key);if(nxShareCurrent!==o)return;nxSharePreparedLink=result.url;nxShareDialog('Lien prêt à partager',`<div class="nx-share-ready-content"><div class="nx-share-ready-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></div><p class="nx-share-ready-intro">Ton lien a été créé avec succès.</p><div class="nx-share-ready-url"><span>Lien de partage</span><p>${esc(result.url)}</p></div><button class="btn primary" onclick="nxShareSendLink()">${nxShareIcon} Envoyer le lien</button><button class="btn" onclick="nxShareCopyLink()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg> Copier le lien</button><small>Valable 30 jours · Toute personne ayant le lien peut consulter le contenu.</small></div>`).classList.add('nx-share-ready')}catch(e){alert(e.message+' — le partage local et le fichier restent disponibles.')}finally{if(btn)btn.disabled=false}}
 
 /* 2.8.210 — partage étendu, données filtrées avant import */
 function nxShareExtraClean(type,d){
@@ -455,9 +463,48 @@ function nxLeaveTrip(){
  if(!s.offline&&s.token===nxTripToken())nxTripAction('away',s.id).catch(()=>{});
  return true;
 }
+// Export the travel data only. Session identifiers, members and sync state stay private.
+function nxCurrentExportData(session){
+ if(session.token!==nxTripToken())throw Error('La session a changé.');
+ return nxTripPayload({...session.items[0],id:session.originalId});
+}
+async function nxSharedExportData(id,token){
+ if(!token||token!==nxTripToken())throw Error('La session a changé.');
+ const cached=await nxOfflineRead(id,token).catch(()=>null);
+ const local=cached?.kind==='trips'&&cached.mode==='collab'?cached:null;
+ if(local?.stamp)return nxTripPayload(local.payload);
+ let state;
+ try{
+  if(navigator.onLine===false)throw new TypeError('Hors ligne');
+  state=await nxTripAction('snapshot',id);
+ }catch(e){
+  if(e.denied)await nxOfflinePrune(token,null,id);
+  if(!nxUnavailable(e))throw e;
+  if(!local)throw Error('Ce voyage doit être téléchargé avant son export hors ligne.');
+  state=local;
+ }
+ if(token!==nxTripToken()||state.kind!=='trips'||state.mode!=='collab')throw Error('Voyage indisponible.');
+ return nxTripPayload(state.payload);
+}
+function nxSharedTripMenu(){
+ const session=nxCurrentTrip();
+ if(!session||session.token!==nxTripToken())return;
+ const d=nxShareDialog('Partager le voyage','<p>Une personne sans compte peut consulter ou importer une copie. Les modifications futures ne lui seront pas envoyées.</p>');
+ const option=(label,fn,primary=false)=>{
+  const button=document.createElement('button');button.type='button';button.className=primary?'btn primary':'btn';
+  button.textContent=label;
+  button.onclick=()=>{
+   if(nxCurrentTrip()!==session||session.token!==nxTripToken()){d.close();return}
+   d.close();fn();
+  };d.append(button);
+ };
+ option('Partager une copie sans compte',()=>nxShareStart('travel'),true);
+ if(!session.offline&&navigator.onLine!==false&&nxCanEdit(session.role))option('Gérer les collaborateurs',()=>nxConnectMembers(session.id,null));
+ option('Exporter ce voyage (JSON)',()=>travelExport(travelId));
+}
 function nxTripBar(){
  const people=nxCurrentTrip()?.offline?'':'<button type="button" class="nx-trip-members" aria-label="Collaborateurs" onclick="nxConnectMembers(nxCurrentTrip().id,null)">'+nxCollaboratorsIcon()+'</button>';
- return '<button type="button" id="nx-trip-status" aria-label="Disponibilité hors ligne"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 19a5 5 0 0 1-.7-9.95 7 7 0 0 1 13.45 1.05A4.5 4.5 0 0 1 18 19Z"/><path class="nx-cloud-check" d="m8.8 12.8 2.2 2.1 4.4-4.6"/></svg></button>'+people;
+ return '<button type="button" id="nx-trip-status" aria-label="Disponibilité hors ligne"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 19a5 5 0 0 1-.7-9.95 7 7 0 0 1 13.45 1.05A4.5 4.5 0 0 1 18 19Z"/><path class="nx-cloud-check" d="m8.8 12.8 2.2 2.1 4.4-4.6"/></svg></button>'+nxShareBtn('nxSharedTripMenu()')+people;
 }
 function nxTripStatus(s){
  const el=document.getElementById('nx-trip-status');
@@ -691,6 +738,7 @@ async function nxRenderTripShares(){
  #tool .nx-trip-toolbar{display:flex;align-items:center;width:100%;gap:8px}
  #tool .nx-trip-toolbar>button{box-sizing:border-box;height:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
  #tool .nx-trip-toolbar>button:not(:first-child){padding:0;flex:0 0 44px;width:44px}
+ #tool .nx-trip-toolbar .nx-share-button{margin:0;display:grid;place-items:center}
  #tool .nx-trip-toolbar #nx-trip-status{margin-left:auto;background:transparent;box-shadow:none}
  #nx-trip-status:not([data-ready="true"]) .nx-cloud-check{display:none}
  #nx-trip-status:not([data-ready="true"]) svg{opacity:.65}
