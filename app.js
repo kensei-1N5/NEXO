@@ -1582,7 +1582,7 @@ function nexoValenceDemo(){
  checklist:[{id:travelNewId(),title:'Pièce d’identité',done:false},{id:travelNewId(),title:'Bagages',done:true},{id:travelNewId(),title:'Réserver les visites',done:false}],budget:[],expenses:[]};
  try{travelSave([...existing,demo])}catch(e){console.warn('Démo Valence non enregistrée',e)}
 }
-async function travelList(){await nxTravelStartup;await nxTravelQueue;setHead('Mes voyages','Planifiez vos aventures jour par jour');let trips=travelStore().slice().sort((a,b)=>String(b.start||'').localeCompare(String(a.start||'')));content(`<div class="travel-list-head"><h2><span class="travel-list-plane" aria-hidden="true">✈</span><span>Mes voyages</span></h2><button class="travel-plus" onclick="travelCreateForm()" aria-label="Créer un voyage">＋</button></div><input id="travel-search" class="travel-search" type="search" placeholder="Rechercher un voyage…" aria-label="Rechercher un voyage" oninput="travelFilterList(this.value)"><div id="travel-search-empty" class="card" style="display:none">Aucun voyage correspondant.</div>${trips.map(t=>{let n=travelDateDays(t.start,t.end);return `<section class="travel-list-card" data-travel-search="${esc((t.name+' '+(t.destination||'')).toLocaleLowerCase('fr-FR'))}" onclick="travelOpen('${t.id}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')travelOpen('${t.id}')">${travelCoverMarkup(t)}<h2>${esc(t.name)}</h2><p>${travelPrettyDate(t.start)} – ${travelPrettyDate(t.end)} · ${n} jours</p><p>⌖ ${esc(t.destination||'Destination à définir')}</p><div class="travel-metrics"><div><strong>${n}</strong><span>Jours</span></div><div><strong>${t.destination?t.destination.split(/[,·;]/).filter(Boolean).length:0}</strong><span>Destinations</span></div><div><strong>${t.bookings.length}</strong><span>Réservations</span></div></div></section>`}).join('')||'<div class="card">Aucun voyage pour le moment. Crée ton premier itinéraire !</div>'}<div class="travel-bulk-actions"><button class="btn primary" onclick="travelExportAll()">Exporter mes voyages</button><button class="btn" onclick="travelImportAllPrompt()">Importer mes voyages</button></div>`)}
+async function travelList(){if(!nxLeaveTrip())return;await nxTravelStartup;await nxTravelQueue;setHead('Mes voyages','Planifiez vos aventures jour par jour');let trips=travelStore().slice().sort((a,b)=>String(b.start||'').localeCompare(String(a.start||'')));content(`<div class="travel-list-head"><h2><span class="travel-list-plane" aria-hidden="true">✈</span><span>Mes voyages</span></h2><button class="travel-plus" onclick="travelCreateForm()" aria-label="Créer un voyage">＋</button></div><input id="travel-search" class="travel-search" type="search" placeholder="Rechercher un voyage…" aria-label="Rechercher un voyage" oninput="travelFilterList(this.value)"><div id="travel-search-empty" class="card" style="display:none">Aucun voyage correspondant.</div>${trips.map(t=>{let n=travelDateDays(t.start,t.end);return `<section class="travel-list-card" data-travel-search="${esc((t.name+' '+(t.destination||'')).toLocaleLowerCase('fr-FR'))}" onclick="travelOpen('${t.id}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')travelOpen('${t.id}')">${travelCoverMarkup(t)}<h2>${esc(t.name)}</h2><p>${travelPrettyDate(t.start)} – ${travelPrettyDate(t.end)} · ${n} jours</p><p>⌖ ${esc(t.destination||'Destination à définir')}</p><div class="travel-metrics"><div><strong>${n}</strong><span>Jours</span></div><div><strong>${t.destination?t.destination.split(/[,·;]/).filter(Boolean).length:0}</strong><span>Destinations</span></div><div><strong>${t.bookings.length}</strong><span>Réservations</span></div></div></section>`}).join('')||'<div class="card">Aucun voyage pour le moment. Crée ton premier itinéraire !</div>'}<div id="nx-trip-shares"></div><div class="travel-bulk-actions"><button class="btn primary" onclick="travelExportAll()">Exporter mes voyages</button><button class="btn" onclick="travelImportAllPrompt()">Importer mes voyages</button></div>`);nxRenderTripShares()}
 function travelPrettyDate(d){return nexoDisplayDate(d)}
 function travelCreateForm(){travelPendingCover='';setHead('Nouveau voyage');content(`<div class="card stack"><h2>Créer un voyage</h2><div class="travel-form"><label>Nom du voyage<input id="trName" class="field" placeholder="Thaïlande 2027" maxlength="90"></label><label>Destination(s)<input id="trDest" class="field" placeholder="Bangkok, Koh Kood…" maxlength="180"></label><label>Départ<input id="trStart" type="date" class="field" value="${travelToday()}"></label><label>Retour<input id="trEnd" type="date" class="field" value="${travelToday()}"></label><div class="travel-cover-picker"><label for="trCover">Photo de couverture (facultatif)</label><input id="trCover" type="file" accept="image/*" onchange="travelPreviewCover(this)"><img id="trCoverPreview" class="travel-cover-preview" style="display:none" alt="Aperçu de la couverture"></div><button class="nx-accent-action btn primary" onclick="travelCreate()">Créer le voyage</button><button class="btn" onclick="travelList()">Annuler</button></div></div>`)}
 let travelPendingCover='';
@@ -1590,11 +1590,11 @@ function travelPreviewCover(input){let f=input.files&&input.files[0];if(!f)retur
 function travelReadCover(file){return new Promise((resolve,reject)=>{if(!file.type.startsWith('image/'))return reject(Error('Choisis une image.'));if(file.size>20*1024*1024)return reject(Error('Image trop volumineuse (20 Mo maximum).'));let reader=new FileReader();reader.onerror=()=>reject(Error('Lecture impossible'));reader.onload=()=>{let im=new Image();im.onerror=()=>reject(Error('Format non pris en charge'));im.onload=()=>{try{let scale=Math.min(1,1200/im.width,1200/im.height),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));c.getContext('2d').drawImage(im,0,0,c.width,c.height);let data=c.toDataURL('image/jpeg',.76);if(data.length>1200000)throw Error('Photo trop lourde après compression');resolve(data)}catch(e){reject(e)}};im.src=reader.result};reader.readAsDataURL(file)})}
 function travelCoverMarkup(t){return typeof t.cover==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(t.cover)?`<img class="travel-cover" src="${t.cover}" alt="Couverture du voyage">`:''}
 function travelCreate(){let name=$('#trName').value.trim(),destination=$('#trDest').value.trim(),start=$('#trStart').value,end=$('#trEnd').value;if(!name||!start||!end||end<start||travelDateDays(start,end)>180){toast('Vérifie le nom et les dates (180 jours maximum)');return}let t={id:travelNewId(),name,destination,start,end,cover:travelPendingCover,dayPlaces:{},steps:[],bookings:[],budget:[],checklist:[]};let all=travelStore();all.push(t);try{travelSave(all)}catch(e){return alert('Stockage insuffisant : essaie une autre photo ou une image plus légère.')}travelPendingCover='';travelOpen(t.id)}
-function travelFind(){return travelStore().find(t=>t.id===travelId)}
-async function travelMutate(fn){await nxTravelStartup;const selectedDay=travelDay;let all=travelStore(),t=all.find(t=>t.id===travelId);if(!t)return;fn(t);await travelSave(all);travelDay=selectedDay;travelRender(true);travelRestoreSelectedDay()}
+function travelFind(){return nxDetailTrips().find(t=>t.id===travelId)}
+async function travelMutate(fn){await nxTravelStartup;const selectedDay=travelDay;let all=nxDetailTrips(),t=all.find(t=>t.id===travelId);if(!t)return;fn(t);await nxDetailSave(all);travelDay=selectedDay;travelRender(true);travelRestoreSelectedDay()}
 function travelRestoreSelectedDay(){const rail=document.querySelector('.travel-days'),active=rail?.querySelector('button.active');if(rail&&active){rail.scrollLeft=Math.max(0,active.offsetLeft-(rail.clientWidth-active.offsetWidth)/2)}}
-function travelOpen(id){travelId=id;travelDay=0;travelTab='today';travelRender()}
-function travelRender(preservePosition=false){const savedY=preservePosition?window.scrollY:0;let t=travelFind();if(!t)return travelList();setHead('Mes voyages');let n=travelDateDays(t.start,t.end);travelDay=Math.max(0,Math.min(n-1,travelDay));content(`<div class="bar"><button onclick="travelList()">← Mes voyages</button>${nxShareBtn("nxShareStart('travel')")}</div><section class="travel-detail-hero">${travelCoverMarkup(t)}<h2>${esc(t.name)}</h2><p>${travelPrettyDate(t.start)} – ${travelPrettyDate(t.end)} · ${n} jours</p><p>⌖ ${esc(t.destination||'Destination à définir')}</p><div class="travel-metrics"><div><strong>${n}</strong><span>Jours</span></div><div><strong>${t.destination?t.destination.split(/[,·;]/).filter(Boolean).length:0}</strong><span>Destinations</span></div><div><strong>${t.bookings.length}</strong><span>Réservations</span></div></div></section><div class="travel-tabs">${[['today','Aujourd’hui'],['planning','Planning'],['budget','Budget'],['bookings','Réservations'],['checklist','Checklist'],['documents','Documents'],['contacts','Contacts'],['settings','Options']].map(([id,label])=>`<button class="${travelTab===id?'active':''}" onclick="travelSwitchTab('${id}')">${label}</button>`).join('')}</div><div id="travelContent"></div>`);if(travelTab==='today')travelTodayView(t);else if(travelTab==='documents')travelDocumentsView(t);else if(travelTab==='contacts')travelContactsView(t);else if(travelTab==='planning'){travelPlanning(t,n);travelRestoreSelectedDay()}else if(travelTab==='bookings')travelBookings(t);else if(travelTab==='budget')travelBudget(t);else if(travelTab==='checklist')travelChecklist(t);else travelOptions(t);if(preservePosition){window.scrollTo(0,savedY);requestAnimationFrame(()=>window.scrollTo(0,savedY))}}
+function travelOpen(id){if(!nxLeaveTrip())return;travelEditingBookingId=null;travelId=id;travelDay=0;travelTab='today';travelRender()}
+function travelRender(preservePosition=false){const savedY=preservePosition?window.scrollY:0;let t=travelFind();if(!t)return travelList();setHead('Mes voyages');let n=travelDateDays(t.start,t.end);travelDay=Math.max(0,Math.min(n-1,travelDay));content(`<div class="bar"><button onclick="travelList()">← Mes voyages</button>${nxCurrentTrip()?nxTripBar():nxShareBtn("nxShareStart('travel')")}</div><section class="travel-detail-hero">${travelCoverMarkup(t)}<h2>${esc(t.name)}</h2><p>${travelPrettyDate(t.start)} – ${travelPrettyDate(t.end)} · ${n} jours</p><p>⌖ ${esc(t.destination||'Destination à définir')}</p><div class="travel-metrics"><div><strong>${n}</strong><span>Jours</span></div><div><strong>${t.destination?t.destination.split(/[,·;]/).filter(Boolean).length:0}</strong><span>Destinations</span></div><div><strong>${t.bookings.length}</strong><span>Réservations</span></div></div></section><div class="travel-tabs">${[['today','Aujourd’hui'],['planning','Planning'],['budget','Budget'],['bookings','Réservations'],['checklist','Checklist'],['documents','Documents'],['contacts','Contacts'],['settings','Options']].map(([id,label])=>`<button class="${travelTab===id?'active':''}" onclick="travelSwitchTab('${id}')">${label}</button>`).join('')}</div><div id="travelContent"></div>`);if(travelTab==='today')travelTodayView(t);else if(travelTab==='documents')travelDocumentsView(t);else if(travelTab==='contacts')travelContactsView(t);else if(travelTab==='planning'){travelPlanning(t,n);travelRestoreSelectedDay()}else if(travelTab==='bookings')travelBookings(t);else if(travelTab==='budget')travelBudget(t);else if(travelTab==='checklist')travelChecklist(t);else travelOptions(t);if(nxCurrentTrip())nxTripControls();if(preservePosition){window.scrollTo(0,savedY);requestAnimationFrame(()=>window.scrollTo(0,savedY))}}
 
 // Switch travel sections without rebuilding the hero or changing scroll position.
 function travelSwitchTab(id){
@@ -1635,7 +1635,7 @@ function travelDocumentsView(t){
 function travelDocumentActions(id){travelDocumentDelete(id)}
 async function travelDocumentsAdd(input){
  const files=Array.from(input.files||[]);if(!files.length)return;
- const all=travelStore(),t=all.find(x=>x.id===travelId);if(!t)return;
+ const all=nxDetailTrips(),t=all.find(x=>x.id===travelId);if(!t)return;
  t.documents=Array.isArray(t.documents)?t.documents:[];
  try{
   for(const f of files){if(f.size>2*1024*1024){alert('Fichier trop volumineux : '+f.name+' (2 Mo maximum)');continue}
@@ -1644,7 +1644,7 @@ async function travelDocumentsAdd(input){
    const category=prompt('Catégorie du document : Billet, Hébergement, Assurance, Administratif ou Autre', 'Autre')||'Autre';
    t.documents.push({id:travelNewId(),name:f.name.slice(0,140),category:category.slice(0,50),size:f.size,data});
   }
-  travelSave(all);travelDocumentsView(t);toast('Documents enregistrés');
+  nxDetailSave(all);travelDocumentsView(t);toast('Documents enregistrés');
  }catch(e){alert('Stockage local insuffisant : réduis la taille ou le nombre de documents.')} 
 }
 function travelDocumentOpen(id){
@@ -1740,7 +1740,7 @@ async function travelAddStepPhotos(id){
  input.onchange=async()=>{
   const files=Array.from(input.files||[]).slice(0,8);
   if(!files.length)return;
-  const all=travelStore(),trip=all.find(t=>t.id===travelId),step=trip?.steps.find(x=>String(x.id)===String(id));
+  const all=nxDetailTrips(),trip=all.find(t=>t.id===travelId),step=trip?.steps.find(x=>String(x.id)===String(id));
   if(!step)return;
   step.photos=Array.isArray(step.photos)?step.photos:[];
   if(step.photos.length+files.length>12){toast('Maximum 12 photos par étape');return}
@@ -1750,7 +1750,7 @@ async function travelAddStepPhotos(id){
     const data=await travelCompressStepPhoto(file);
     step.photos.push(data);
    }
-   await travelSave(all);
+   await nxDetailSave(all);
    travelRender(true);
    toast('Photos ajoutées à cette étape');
   }catch(e){alert('Impossible de sauvegarder les photos. Espace local insuffisant : essaie moins de photos.')}
@@ -1782,12 +1782,12 @@ function travelViewStepPhoto(id,index){
  const close=document.createElement('button');close.textContent='✕ Fermer';close.className='btn';
  close.onclick=()=>overlay.remove();
  const remove=document.createElement('button');remove.textContent='Supprimer cette photo';remove.className='btn danger';
- remove.onclick=()=>{
+ if(nxCurrentTrip()?.role==="read")remove.style.display="none";remove.onclick=()=>{
   if(!confirm('Supprimer cette photo de l’étape ?'))return;
-  const all=travelStore(),trip=all.find(t=>t.id===travelId),item=trip?.steps.find(x=>String(x.id)===String(id));
+  const all=nxDetailTrips(),trip=all.find(t=>t.id===travelId),item=trip?.steps.find(x=>String(x.id)===String(id));
   if(!item)return;
   item.photos.splice(index,1);
-  try{travelSave(all);overlay.remove();travelRender(true)}catch(e){toast('Suppression non enregistrée')}
+  try{nxDetailSave(all);overlay.remove();travelRender(true)}catch(e){toast('Suppression non enregistrée')}
  };
  overlay.append(close,image,remove);document.body.append(overlay);
 }
@@ -1796,29 +1796,29 @@ function travelStepSave(id){
 let title=$('#tsTitle').value.trim();
 if(!title)return toast('Indique le nom de l’étape');
 const data={day:travelDay,time:$('#tsTime').value,title,type:$('#tsType').value,place:$('#tsPlace').value.trim(),notes:$('#tsNotes').value.replace(/\r\n?/g,'\n').trim(),url:$('#tsUrl').value.trim()};
-const all=travelStore(),trip=all.find(t=>t.id===travelId);
+const all=nxDetailTrips(),trip=all.find(t=>t.id===travelId);
 if(!trip)return toast('Voyage introuvable');
 const step=trip.steps.find(x=>String(x.id)===String(id));
 const savedId=step?step.id:travelNewId();
 if(step)Object.assign(step,data);else {const daySteps=travelOrderedSteps(trip.steps.filter(x=>x.day===travelDay));if(daySteps.length)daySteps.forEach((s,i)=>{s.order=i});trip.steps.push({id:savedId,...data,order:daySteps.length});}
 try{
- travelSave(all);
- const persisted=travelStore().find(t=>t.id===travelId)?.steps.find(x=>String(x.id)===String(savedId));
+ nxDetailSave(all);
+ const persisted=nxDetailTrips().find(t=>t.id===travelId)?.steps.find(x=>String(x.id)===String(savedId));
  if(!persisted||persisted.notes!==data.notes)throw Error('La modification n’a pas été retrouvée dans le stockage.');
  travelRender();travelRestoreSelectedDay();
- toast('Étape et commentaire enregistrés');
+ if(!nxCurrentTrip())toast('Étape et commentaire enregistrés');
 }catch(e){alert('Impossible d’enregistrer la modification. Vérifie l’espace de stockage de ton iPhone, puis réessaie. '+(e?.message||''))}
 }
 function travelMoveStep(id,delta){travelMutate(t=>{const arr=travelOrderedSteps(t.steps.filter(x=>x.day===travelDay));const i=arr.findIndex(x=>String(x.id)===String(id)),j=i+delta;if(i<0||j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];arr.forEach((step,index)=>{step.order=index});})}
 async function travelMoveItem(kind,id,delta){
  if(kind!=='bookings'&&kind!=='checklist')return;
  await nxTravelStartup;
- const all=travelStore(),trip=all.find(t=>t.id===travelId);
+ const all=nxDetailTrips(),trip=all.find(t=>t.id===travelId);
  if(!trip||!Array.isArray(trip[kind]))return;
  const items=trip[kind],i=items.findIndex(x=>String(x.id)===String(id)),j=i+delta;
  if(i<0||j<0||j>=items.length)return;
  [items[i],items[j]]=[items[j],items[i]];
- await travelSave(all);
+ await nxDetailSave(all);
  const section=document.querySelector('#travelContent details.travel-manage');
  travelRender(true);
  const restored=document.querySelector('#travelContent details.travel-manage');
@@ -1832,11 +1832,11 @@ function travelCancelBookingEdit(){travelEditingBookingId=null;['tbTitle','tbDat
 function travelAddBooking(){let title=$('#tbTitle').value.trim();if(!title)return toast('Indique une réservation');const payload={title,type:$('#tbType').value,date:$('#tbDate').value,reference:$('#tbRef').value.trim(),url:$('#tbUrl').value.trim()};const editingId=travelEditingBookingId;travelEditingBookingId=null;travelMutate(t=>{if(editingId){const b=t.bookings.find(x=>String(x.id)===String(editingId));if(b)Object.assign(b,payload)}else t.bookings.push({id:travelNewId(),...payload,done:false})});const manage=document.getElementById('travel-booking-manage');if(manage)manage.open=true}
 
 function travelToggleBookingInPlace(id,checkbox){
- const all=travelStore(),trip=all.find(t=>t.id===travelId);
+ const all=nxDetailTrips(),trip=all.find(t=>t.id===travelId);
  const booking=trip?.bookings.find(x=>String(x.id)===String(id));
  if(!booking)return;
  booking.done=checkbox.checked;
- try{travelSave(all)}catch(e){checkbox.checked=!checkbox.checked;toast('Stockage indisponible');return}
+ try{nxDetailSave(all)}catch(e){checkbox.checked=!checkbox.checked;toast('Stockage indisponible');return}
  document.querySelectorAll('#travelContent input.travel-check-input').forEach(input=>{
    if(input!==checkbox && input.getAttribute('onchange')?.includes(id))input.checked=booking.done;
  });
@@ -1864,11 +1864,11 @@ function travelChecklist(t){let done=t.checklist.filter(x=>x.done).length,all=t.
 
 
 function travelToggleChecklistInPlace(id,checkbox){
- const all=travelStore(),trip=all.find(t=>t.id===travelId);
+ const all=nxDetailTrips(),trip=all.find(t=>t.id===travelId);
  if(!trip)return;
  const item=trip.checklist.find(x=>x.id===id);if(!item)return;
  item.done=checkbox.checked;
- travelSave(all);
+ nxDetailSave(all);
  const row=checkbox.closest('.travel-check-line');
  const status=row?.querySelector('.travel-booking-status');
  if(status){status.textContent=item.done?'Prêt':'À vérifier';status.classList.toggle('ok',item.done)}
@@ -1880,7 +1880,7 @@ function travelToggleChecklistInPlace(id,checkbox){
 }
 
 function travelAddCheck(){let title=$('#tclTitle').value.trim();if(!title)return;travelMutate(t=>t.checklist.push({id:travelNewId(),title,done:false}))}
-function travelOptions(t){$('#travelContent').innerHTML=`<div class="card stack"><h2>⚙️ Options du voyage</h2><div class="travel-form"><label>Titre du voyage<input id="travelEditName" class="field" maxlength="90" value="${travelEscAttr(t.name||'')}" placeholder="Nom du voyage"></label><label>Destination(s)<input id="travelEditDestination" class="field" maxlength="180" value="${travelEscAttr(t.destination||'')}" placeholder="Destinations du voyage"></label><button class="nx-accent-action btn primary" onclick="travelUpdateIdentity()">Enregistrer le titre et la destination</button></div><div class="travel-form"><label>Date de départ<input id="travelEditStart" type="date" class="field" value="${esc(t.start)}"></label><label>Date de retour<input id="travelEditEnd" type="date" class="field" value="${esc(t.end)}"></label><button class="nx-accent-action btn primary" onclick="travelUpdateDates()">Enregistrer les dates</button></div><div class="travel-cover-picker"><label for="travelCoverChange">Photo de couverture</label>${travelCoverMarkup(t)}<input type="file" id="travelCoverChange" accept="image/*" onchange="travelUpdateCover(this)"><button class="btn" onclick="travelRemoveCover()" ${t.cover?'':'disabled'}>Supprimer la photo</button></div><p>Enregistre une sauvegarde JSON de ton voyage dans Fichiers pour le restaurer sur cet iPhone ou un autre appareil.</p><button class="btn primary" onclick="travelExport('${t.id}')">Exporter ce voyage (JSON)</button><button class="btn" onclick="travelImportAllPrompt()">Importer mes voyages</button><button class="btn danger" onclick="travelDelete('${t.id}')">Supprimer ce voyage</button></div>`}
+function travelOptions(t){$('#travelContent').innerHTML=`<div class="card stack"><h2>⚙️ Options du voyage</h2><div class="travel-form"><label>Titre du voyage<input id="travelEditName" class="field" maxlength="90" value="${travelEscAttr(t.name||'')}" placeholder="Nom du voyage"></label><label>Destination(s)<input id="travelEditDestination" class="field" maxlength="180" value="${travelEscAttr(t.destination||'')}" placeholder="Destinations du voyage"></label><button class="nx-accent-action btn primary" onclick="travelUpdateIdentity()">Enregistrer le titre et la destination</button></div><div class="travel-form"><label>Date de départ<input id="travelEditStart" type="date" class="field" value="${esc(t.start)}"></label><label>Date de retour<input id="travelEditEnd" type="date" class="field" value="${esc(t.end)}"></label><button class="nx-accent-action btn primary" onclick="travelUpdateDates()">Enregistrer les dates</button></div><div class="travel-cover-picker"><label for="travelCoverChange">Photo de couverture</label>${travelCoverMarkup(t)}<input type="file" id="travelCoverChange" accept="image/*" onchange="travelUpdateCover(this)"><button class="btn" onclick="travelRemoveCover()" ${t.cover?'':'disabled'}>Supprimer la photo</button></div><div class="nx-local-trip-only"><p>Enregistre une sauvegarde JSON de ton voyage dans Fichiers pour le restaurer sur cet iPhone ou un autre appareil.</p><button class="btn primary" onclick="travelExport('${t.id}')">Exporter ce voyage (JSON)</button><button class="btn" onclick="travelImportAllPrompt()">Importer mes voyages</button><button class="btn danger" onclick="travelDelete('${t.id}')">Supprimer ce voyage</button></div></div>`}
 function travelUpdateIdentity(){
  const t=travelFind();if(!t)return;
  const name=($('#travelEditName')?.value||'').trim();

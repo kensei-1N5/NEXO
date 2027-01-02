@@ -3,7 +3,7 @@ const API='https://nexo-api.bwgy2wvtk9.workers.dev',KEY='nexo.connect.session.v1
 let token='';try{token=localStorage.getItem(KEY)||''}catch{}
 let friendsOpen=false,friends=[],adminOpen=false,adminUsers=[],user=null,mode='login',busy=false,notice='',panel=null,trigger=null;
 const messages={friend_unavailable:'Utilisateur introuvable ou indisponible.',registration_disabled:'Les inscriptions ne sont pas encore ouvertes.',credentials:'Identifiant ou mot de passe incorrect.',username_unavailable:'Ce pseudo est indisponible.',credentials_format:'Vérifiez le pseudo et le mot de passe.',rate_limit:'Trop de tentatives. Réessayez dans quelques minutes.',access:'Session expirée.',server:'Service momentanément indisponible.'};
-function save(t){token=t;try{if(t)localStorage.setItem(KEY,t);else localStorage.removeItem(KEY)}catch{}}
+function save(t){token=t;try{if(t)localStorage.setItem(KEY,t);else localStorage.removeItem(KEY)}catch{}window.dispatchEvent(new Event('nx-account-change'))}
 async function api(path,body){const h={};if(token)h.Authorization='Bearer '+token;if(body!==undefined)h['Content-Type']='application/json';const r=await fetch(API+path,{method:body===undefined?'GET':'POST',headers:h,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(12000)});const d=await r.json();if(!r.ok){const e=new Error(messages[d.error]||'Service indisponible.');e.status=r.status;throw e}return d}
 function el(tag,txt){const e=document.createElement(tag);if(txt)e.textContent=txt;return e}
 function button(txt,fn){const b=el('button',txt);b.type='button';b.disabled=busy;b.onclick=fn;b.style.cssText='padding:12px;border:1px solid currentColor;border-radius:12px;background:transparent;color:inherit;font:inherit;';return b}
