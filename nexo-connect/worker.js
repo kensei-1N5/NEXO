@@ -37,12 +37,12 @@ async function route(req,env){
  const path=new URL(req.url).pathname,db=env.NEXO_DB;
  if(path==='/'&&req.method==='GET'){
  const r=await db.prepare('SELECT 1 AS ready').first();
- return json({app:'NEXO Connect',version:'0.4.0',database:r?.ready===1,registration:env.NEXO_REGISTRATION==='enabled'});
+ return json({app:'NEXO Connect',version:'0.4.1',database:r?.ready===1,registration:env.NEXO_REGISTRATION==='enabled'});
  }
  if(req.headers.get('Origin')!==ORIGIN)return error('origin',403);
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
- if(!['/register','/login','/me','/logout','/profile','/admin/users','/admin/action','/friends','/friends/action'].includes(path))return error('not_found',404);
- if(req.method!==(['/me','/admin/users','/friends'].includes(path)?'GET':'POST'))return error('method',405);
+ if(!['/register','/login','/me','/logout','/profile','/admin/users','/admin/action','/friends','/friends/action','/friends/search'].includes(path))return error('not_found',404);
+ if(req.method!==(['/me','/admin/users','/friends','/friends/search'].includes(path)?'GET':'POST'))return error('method',405);
  await init(db);
  if(path==='/register'||path==='/login'){
  if(path==='/register'&&env.NEXO_REGISTRATION!=='enabled')return error('registration_disabled',403);
@@ -97,6 +97,13 @@ async function route(req,env){
  else if(action==='block')await db.batch([db.prepare('UPDATE nx_users SET active=0 WHERE id=?').bind(id),db.prepare('DELETE FROM nx_sessions WHERE user_id=?').bind(id)]);
  else await db.prepare('UPDATE nx_users SET active=1 WHERE id=?').bind(id).run();
  return json({ok:true});
+ }
+ if(path==='/friends/search'){
+ if(!await rate(db,path+':'+user.id,120,600000))return error('rate_limit',429);
+ const q=(new URL(req.url).searchParams.get('q')||'').trim().toLowerCase();
+ if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(q))return json({users:[]});
+ const rows=await db.prepare("SELECT u.id,COALESCE(p.display,u.username) AS username,f.sender,f.accepted FROM nx_users u LEFT JOIN nx_profiles p ON p.user_id=u.id LEFT JOIN nx_friends f ON ((f.a=? AND f.b=u.id) OR (f.b=? AND f.a=u.id)) WHERE u.active=1 AND u.id<>? AND substr(u.username,1,length(?))=? ORDER BY u.username LIMIT 15").bind(user.id,user.id,user.id,q,q).all();
+ return json({users:rows.results});
  }
  if(path==='/friends'){
  const q=await db.prepare('SELECT u.id,COALESCE(p.display,u.username) AS username,f.sender,f.accepted FROM nx_friends f JOIN nx_users u ON u.id=CASE WHEN f.a=? THEN f.b ELSE f.a END LEFT JOIN nx_profiles p ON p.user_id=u.id WHERE (f.a=? OR f.b=?) AND u.active=1 ORDER BY username').bind(user.id,user.id,user.id).all();return json({friends:q.results});
