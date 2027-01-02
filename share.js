@@ -205,7 +205,7 @@ function nxTripReview(local,remote){
  };
 }
 
-async function nxConnectRequest(path,body){const token=localStorage.getItem('nexo.connect.session.v1');if(!token)throw Error('Connecte-toi à NEXO');const r=await fetch('https://nexo-api.bwgy2wvtk9.workers.dev'+path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});const d=await r.json();if(!r.ok&&d.error==='conflict'&&body?.payload?.name)throw Error('Voyage modifié ailleurs. Sauvegarde ton brouillon avant d’actualiser.');if(!r.ok)throw Error(d.error==='conflict'?'Une autre personne a modifié la note. Ton texte est conservé dans cet éditeur.':d.error||'Service indisponible');return d}
+async function nxConnectRequest(path,body){const token=localStorage.getItem('nexo.connect.session.v1');if(!token)throw Error('Connecte-toi à NEXO');const r=await fetch('https://nexo-api.bwgy2wvtk9.workers.dev'+path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});const d=await r.json();if(r.status===403&&body?.action==='read')throw Object.assign(Error('Accès retiré ou partage supprimé.'),{denied:true});if(r.status===413)throw Error('Envoi trop volumineux. Limite de 1,5 Mo par partage NEXO Connect.');if(!r.ok&&d.error==='conflict'&&body?.payload?.name)throw Error('Voyage modifié ailleurs. Sauvegarde ton brouillon avant d’actualiser.');if(!r.ok)throw Error(d.error==='conflict'?'Une autre personne a modifié la note. Ton texte est conservé dans cet éditeur.':d.error||'Service indisponible');return d}
 async function nxConnectSendShare(mode){const o=nxShareCurrent;try{const {friends}=await nxConnectRequest('/friends');const d=nxShareDialog('Choisir les amis','');const form=document.createElement('form');form.className='stack';
 const search=document.createElement('input');search.type='search';search.className='field';
 search.placeholder='Rechercher un ami…';search.setAttribute('aria-label','Rechercher un ami');
@@ -234,7 +234,7 @@ if(mode==='collab'){
  else nxConnectOpenNote(result.id)
 }else toast('Copie envoyée')}catch(e){alert(e.message);submit.disabled=false}}}catch(e){alert(e.message)}}
 async function nxConnectSharedNotes(){try{const {shares}=await nxConnectRequest('/shares');const d=nxShareDialog('Notes partagées','');for(const s of shares.filter(x=>x.kind==='notes')){const b=document.createElement('button');b.className='btn';b.textContent=(s.mode==='copy'?'Copie':'Note collaborative')+' · '+new Date(s.updated).toLocaleString('fr-FR');b.onclick=()=>nxConnectOpenNote(s.id);d.append(b)}if(!d.querySelector('button:not([aria-label])'))d.append(document.createTextNode('Aucune note partagée'))}catch(e){alert(e.message)}}
-async function nxConnectOpenNote(id){try{let state=await nxConnectRequest('/shares/action',{action:'read',id});try{const me=await nxConnectRequest('/me');const key='nx.connect.seen.'+me.user.id;const seen=JSON.parse(localStorage.getItem(key)||'[]');if(!seen.includes(id)){seen.push(id);localStorage.setItem(key,JSON.stringify(seen));window.dispatchEvent(new Event('nx-share-seen'))}}catch{}if(state.mode==='copy'){const note={...state.payload,id:crypto.randomUUID()};nxSharePreview(nxShareEnvelope('note',note));return}const d=nxShareDialog('Note collaborative','');const people=document.createElement('p'),title=document.createElement('input'),body=document.createElement('textarea'),status=document.createElement('p'),save=document.createElement('button');title.className=body.className='field';body.rows=10;title.value=state.payload.title||'';body.value=state.payload.body||'';save.className='btn primary';save.textContent='Enregistrer';const editable=state.role!=='read';title.readOnly=body.readOnly=!editable;save.hidden=!editable;const manage=document.createElement('button');manage.className='btn';manage.setAttribute('aria-label','Collaborateurs');manage.title='Collaborateurs';manage.style.cssText='align-self:flex-end;width:48px;height:44px;padding:8px;display:grid;place-items:center';manage.innerHTML=nxCollaboratorsIcon();manage.onclick=()=>nxConnectMembers(id,d);const checklist=document.createElement('div');checklist.className='stack';people.hidden=true;d.append(manage,title,body,checklist,save,status);let dirty=false,running=false,checks=null;function drawChecklist(){checks=Array.isArray(state.payload.checks)?state.payload.checks.slice():null;body.hidden=checks!==null;checklist.hidden=checks===null;checklist.replaceChildren();if(checks===null)return;const lines=body.value.split('\n');checks=lines.map((_,i)=>!!checks[i]);const progress=document.createElement('p');progress.className='small';const refresh=()=>progress.textContent=checks.filter(Boolean).length+' / '+checks.length+' ✓';checklist.append(progress);const renderRows=()=>{checklist.replaceChildren(progress);lines.forEach((line,i)=>{const row=document.createElement('div');row.className='row';const cb=document.createElement('input');cb.type='checkbox';cb.checked=checks[i];cb.disabled=state.role==='read';cb.onchange=()=>{checks[i]=cb.checked;dirty=true;refresh()};const input=document.createElement('input');input.className='field grow';input.value=line;input.readOnly=state.role==='read';input.oninput=()=>{lines[i]=input.value;body.value=lines.join('\n');dirty=true};row.append(cb,input);if(state.role!=='read'){const del=document.createElement('button');del.className='btn danger';del.textContent='×';del.onclick=()=>{lines.splice(i,1);checks.splice(i,1);body.value=lines.join('\n');dirty=true;renderRows()};row.append(del)}checklist.append(row)});if(state.role!=='read'){const add=document.createElement('button');add.className='btn';add.textContent='+ Ajouter un élément';add.onclick=()=>{lines.push('');checks.push(false);body.value=lines.join('\n');dirty=true;renderRows()};checklist.append(add)}refresh()};renderRows()}drawChecklist();title.oninput=body.oninput=()=>{dirty=true};const draw=()=>{people.textContent=state.participants.map(p=>p.username+(p.present?' ●':' ○')+' ('+({owner:'Propriétaire',edit:'Modification',read:'Lecture'}[p.role]||p.role)+')').join(' · ')};draw();save.onclick=async()=>{if(running)return;running=true;save.disabled=true;try{const payload={...state.payload,title:title.value,body:body.value,...(checks!==null?{checks:checks.slice()}: {})};const r=await nxConnectRequest('/shares/action',{action:'update',id,rev:state.rev,payload});state={...state,payload,rev:r.rev};dirty=false;status.textContent='Enregistré'}catch(e){status.textContent=e.message}finally{running=false;save.disabled=false}};const timer=setInterval(async()=>{if(!d.isConnected||!d.open){clearInterval(timer);return}if(running||document.hidden)return;running=true;try{const next=await nxConnectRequest('/shares/action',{action:'read',id});if(!dirty){state=next;title.value=next.payload.title||'';body.value=next.payload.body||'';title.readOnly=body.readOnly=next.role==='read';save.hidden=next.role==='read';drawChecklist()}else{state.participants=next.participants;if(next.rev!==state.rev)status.textContent='Une modification distante est disponible. Ton brouillon est conservé.'}draw()}catch(e){status.textContent=e.message}finally{running=false}},10000);d.addEventListener('close',()=>{clearInterval(timer);nxConnectRequest('/shares/action',{action:'away',id}).catch(()=>{})})}catch(e){alert(e.message)}}
+async function nxConnectOpenNote(id){try{let state=await nxConnectRequest('/shares/action',{action:'read',id});try{const me=await nxConnectRequest('/me');const key='nx.connect.seen.'+me.user.id;const seen=JSON.parse(localStorage.getItem(key)||'[]');if(!seen.includes(id)){seen.push(id);localStorage.setItem(key,JSON.stringify(seen));window.dispatchEvent(new Event('nx-share-seen'))}}catch{}if(state.mode==='copy'){const note={...state.payload,id:crypto.randomUUID()};nxSharePreview(nxShareEnvelope('note',note));return}const d=nxShareDialog('Note collaborative','');const people=document.createElement('p'),title=document.createElement('input'),body=document.createElement('textarea'),status=document.createElement('p'),save=document.createElement('button');title.className=body.className='field';body.rows=10;title.value=state.payload.title||'';body.value=state.payload.body||'';save.className='btn primary';save.textContent='Enregistrer';const editable=state.role!=='read';title.readOnly=body.readOnly=!editable;save.hidden=!editable;const manage=document.createElement('button');manage.className='btn';manage.setAttribute('aria-label','Collaborateurs');manage.title='Collaborateurs';manage.style.cssText='align-self:flex-end;width:48px;height:44px;padding:8px;display:grid;place-items:center';manage.innerHTML=nxCollaboratorsIcon();manage.onclick=()=>nxConnectMembers(id,d);const checklist=document.createElement('div');checklist.className='stack';people.hidden=true;d.append(manage,title,body,checklist,save,status);let dirty=false,running=false,checks=null;function drawChecklist(){checks=Array.isArray(state.payload.checks)?state.payload.checks.slice():null;body.hidden=checks!==null;checklist.hidden=checks===null;checklist.replaceChildren();if(checks===null)return;const lines=body.value.split('\n');checks=lines.map((_,i)=>!!checks[i]);const progress=document.createElement('p');progress.className='small';const refresh=()=>progress.textContent=checks.filter(Boolean).length+' / '+checks.length+' ✓';checklist.append(progress);const renderRows=()=>{checklist.replaceChildren(progress);lines.forEach((line,i)=>{const row=document.createElement('div');row.className='row';const cb=document.createElement('input');cb.type='checkbox';cb.checked=checks[i];cb.disabled=state.role==='read';cb.onchange=()=>{checks[i]=cb.checked;dirty=true;refresh()};const input=document.createElement('input');input.className='field grow';input.value=line;input.readOnly=state.role==='read';input.oninput=()=>{lines[i]=input.value;body.value=lines.join('\n');dirty=true};row.append(cb,input);if(state.role!=='read'){const del=document.createElement('button');del.className='btn danger';del.textContent='×';del.onclick=()=>{lines.splice(i,1);checks.splice(i,1);body.value=lines.join('\n');dirty=true;renderRows()};row.append(del)}checklist.append(row)});if(state.role!=='read'){const add=document.createElement('button');add.className='btn';add.textContent='+ Ajouter un élément';add.onclick=()=>{lines.push('');checks.push(false);body.value=lines.join('\n');dirty=true;renderRows()};checklist.append(add)}refresh()};renderRows()}drawChecklist();title.oninput=body.oninput=()=>{dirty=true};const draw=()=>{people.textContent=state.participants.map(p=>p.username+(p.present?' ●':' ○')+' ('+({owner:'Propriétaire',edit:'Modification',read:'Lecture'}[p.role]||p.role)+')').join(' · ')};draw();save.onclick=async()=>{if(running)return;running=true;save.disabled=true;try{const payload={...state.payload,title:title.value,body:body.value,...(checks!==null?{checks:checks.slice()}: {})};const r=await nxConnectRequest('/shares/action',{action:'update',id,rev:state.rev,payload});state={...state,payload,rev:r.rev};dirty=false;status.textContent='Enregistré'}catch(e){status.textContent=e.message}finally{running=false;save.disabled=false}};const timer=setInterval(async()=>{if(!d.isConnected||!d.open){clearInterval(timer);return}if(running||document.hidden)return;running=true;try{const next=await nxConnectRequest('/shares/action',{action:'read',id});if(!dirty){state=next;title.value=next.payload.title||'';body.value=next.payload.body||'';title.readOnly=body.readOnly=next.role==='read';save.hidden=next.role==='read';drawChecklist()}else{state.participants=next.participants;if(next.rev!==state.rev)status.textContent='Une modification distante est disponible. Ton brouillon est conservé.'}draw()}catch(e){if(e.denied){d.close();toast(e.message);if(typeof drawNotes==='function'&&document.querySelector('.nx-shared-notes'))drawNotes()}else status.textContent=e.message}finally{running=false}},10000);d.addEventListener('close',()=>{clearInterval(timer);nxConnectRequest('/shares/action',{action:'away',id}).catch(()=>{})})}catch(e){alert(e.message)}}
 
 async function nxConnectMembers(id,parent){try{const state=await nxConnectRequest('/shares/action',{action:'read',id});const d=document.createElement('dialog');d.className='nx-share-dialog';const heading=document.createElement('h2');heading.textContent='Participants';const close=document.createElement('button');close.className='btn';close.textContent='Retour';close.onclick=()=>d.close();d.append(heading);const draw=async()=>{const current=await nxConnectRequest('/shares/action',{action:'read',id});d.replaceChildren(heading);for(const p of current.participants){const row=document.createElement('div');row.className='row';const name=document.createElement('span');name.className='grow';name.textContent=p.username+(p.role==='owner'?' · Propriétaire':'');name.style.cssText='flex:1;min-width:0;overflow-wrap:anywhere';const dot=document.createElement('span');dot.style.cssText='display:inline-block;width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:'+(p.present?'#16a34a':'#9ca3af');dot.title=(p.present?'En ligne':'Hors ligne')+(current.kind==='trips'?' sur le voyage':' sur la note');dot.setAttribute('aria-label',dot.title);row.append(dot,name);if(current.role==='owner'&&p.role!=='owner'){const role=document.createElement('button');role.className='btn';role.textContent=p.role==='edit'?'Écriture':'Lecture';role.title='Modifier les droits';role.style.cssText='font-size:12px;padding:6px 9px;min-height:32px;flex-shrink:0';role.onclick=()=>change({action:'member',userId:p.id,role:p.role==='edit'?'read':'edit'});const remove=document.createElement('button');remove.className='btn';remove.textContent='×';remove.setAttribute('aria-label','Retirer '+p.username);remove.style.cssText='color:#dc2626;width:36px;min-height:36px;padding:0;flex-shrink:0';remove.onclick=()=>{if(confirm('Retirer ce participant ?'))change({action:'remove',userId:p.id})};row.append(role,remove)}else if(p.role!=='owner'){const label=document.createElement('small');label.textContent=p.role==='edit'?'Écriture':'Lecture';row.append(label)}d.append(row)}if(['owner','edit'].includes(current.role)){const add=document.createElement('button');add.className='btn';add.textContent='+ Ajouter un collaborateur';add.onclick=async()=>{try{const {friends}=await nxConnectRequest('/friends');const picker=document.createElement('dialog');picker.className='nx-share-dialog';const h=document.createElement('h2');h.textContent='Ajouter un collaborateur';const back=document.createElement('button');back.className='btn';back.textContent='Retour';back.onclick=()=>picker.close();picker.append(h);const available=friends.filter(f=>f.accepted&&!current.participants.some(p=>p.id===f.id));if(!available.length){const p=document.createElement('p');p.textContent='Aucun autre ami disponible.';picker.append(p)}else{
   const search=document.createElement('input');
@@ -271,7 +271,23 @@ async function nxConnectMembers(id,parent){try{const state=await nxConnectReques
   empty.style.display='none';
   picker.append(search,list,empty);
   picker.autofocus=true;
-}picker.append(back);document.body.append(picker);picker.addEventListener('close',()=>picker.remove());picker.showModal()}catch(e){alert(e.message)}};d.append(add)}d.append(close)};let busy=false;async function change(data){if(busy)return;busy=true;try{await nxConnectRequest('/shares/action',{...data,id});await draw()}catch(e){alert(e.message)}finally{busy=false}}await draw();document.body.append(d);const timer=setInterval(()=>{if(d.open&&!document.hidden&&!busy)draw().catch(()=>{})},10000);d.addEventListener('close',()=>{clearInterval(timer);d.remove()});d.showModal()}catch(e){alert(e.message)}}
+}picker.append(back);document.body.append(picker);picker.addEventListener('close',()=>picker.remove());picker.showModal()}catch(e){alert(e.message)}};d.append(add)}
+ if(current.kind==='trips'&&current.mode==='collab'){
+  const owner=current.role==='owner',remove=document.createElement('button');
+  remove.className='btn danger';remove.textContent=owner?'Supprimer le voyage pour tous':'Quitter le voyage';
+  remove.onclick=async()=>{
+   if(busy||!confirm(remove.textContent+' ?'))return;
+   busy=true;
+   try{
+    await nxTripAction(owner?'delete':'leave',id);
+    d.close();
+    if(nxTripSession?.id===id){clearInterval(nxTripSession.timer);nxTripSession=null}
+    window.dispatchEvent(new Event('nx-share-seen'));await travelList();
+   }catch(e){alert(e.message)}finally{busy=false}
+  };
+  d.append(remove);
+ }
+ d.append(close)};let busy=false;async function change(data){if(busy)return;busy=true;try{await nxConnectRequest('/shares/action',{...data,id});await draw()}catch(e){alert(e.message)}finally{busy=false}}await draw();document.body.append(d);const timer=setInterval(()=>{if(d.open&&!document.hidden&&!busy)draw().catch(()=>{})},10000);d.addEventListener('close',()=>{clearInterval(timer);d.remove()});d.showModal()}catch(e){alert(e.message)}}
 
 let nxNotesRequest=0;
 async function nxConnectRenderNotes(host,q){const seq=++nxNotesRequest;host.querySelectorAll('.nx-shared-notes,.nx-personal-heading,.nx-copy-notes').forEach(x=>x.remove());const personal=document.createElement('h3');personal.className='nx-personal-heading';personal.textContent='Mes notes';host.prepend(personal);const token=localStorage.getItem('nexo.connect.session.v1');if(!token)return;const copies=document.createElement('section');copies.className='nx-copy-notes stack';const collab=document.createElement('section');collab.className='nx-shared-notes stack';const h=document.createElement('h3');h.textContent='Mes notes collaboratives';collab.append(h);host.append(copies,collab);try{const {shares}=await nxConnectRequest('/shares');if(seq!==nxNotesRequest||!collab.isConnected||token!==localStorage.getItem('nexo.connect.session.v1'))return;const notes=shares.filter(x=>x.kind==='notes'&&(!q||String(x.title||'').toLocaleLowerCase('fr').includes(q)));let count=0;for(const n of notes){if(n.mode==='copy'&&n.role==='owner')continue;const card=document.createElement('article');card.className='card';const row=document.createElement('div');row.className='row';const name=document.createElement('strong');name.className='grow';name.textContent=n.title||'Note sans titre';const open=document.createElement('button');open.className='btn';open.textContent=n.mode==='copy'?'Importer':'Ouvrir';open.onclick=()=>nxConnectOpenNote(n.id);row.append(name);if(n.mode==='copy'){const action=(accept)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',accept?'Accepter la note':'Refuser la note');b.style.cssText='width:44px;height:44px;flex:0 0 44px;border:0;background:transparent;color:'+(accept?'#16a34a':'#dc2626')+';font-size:27px;padding:0';b.textContent=accept?'✓':'×';b.onclick=async()=>{if(!accept&&!confirm('Refuser cette note ?'))return;for(const x of row.querySelectorAll('button'))x.disabled=true;try{if(accept){const state=await nxConnectRequest('/shares/action',{action:'read',id:n.id});const note=nxShareClean('note',state.payload);note.id='copy-'+n.id;const local=get('notes',[]);if(!local.some(x=>x.id===note.id)&&!put('notes',[note,...local]))throw Error('Enregistrement local impossible');}await nxConnectRequest('/shares/action',{action:'leave',id:n.id});window.dispatchEvent(new Event('nx-share-seen'));if(host.isConnected)drawNotes();}catch(e){alert(e.message);for(const x of row.querySelectorAll('button'))x.disabled=false}};return b};row.append(action(true),action(false))}else row.append(open);const info=document.createElement('p');info.className='small';info.textContent=(n.mode==='collab'?'👥 Collaborative':'Copie reçue')+' · '+new Date(n.updated).toLocaleDateString('fr-FR');card.append(row,info);if(n.mode==='collab'){const group=document.createElement('button');group.className='btn';group.type='button';group.setAttribute('aria-label','Collaborateurs');group.innerHTML=nxCollaboratorsIcon();group.style.cssText='display:grid;place-items:center;width:44px;height:44px;padding:0';group.onclick=()=>nxConnectMembers(n.id,null);row.insertBefore(group,open);const remove=document.createElement('button');remove.type='button';remove.className='btn danger';remove.textContent='×';remove.setAttribute('aria-label',n.role==='owner'?'Supprimer la note collaborative':'Quitter la collaboration');remove.onclick=async()=>{if(!confirm(n.role==='owner'?'Supprimer définitivement cette note pour tous les participants ?':'Quitter cette collaboration ?'))return;remove.disabled=true;try{await nxConnectRequest('/shares/action',{action:n.role==='owner'?'delete':'leave',id:n.id});window.dispatchEvent(new Event('nx-share-seen'));if(host.isConnected)drawNotes()}catch(e){alert(e.message);remove.disabled=false}};row.append(remove);collab.append(card);count++}else copies.append(card)}if(!count){const empty=document.createElement('p');empty.className='small';empty.textContent='Aucune note collaborative.';collab.append(empty)}if(copies.children.length){for(const x of Array.from(host.children))if(x.tagName==='P'&&x.textContent==='Pas encore de notes.')x.remove()}}catch(e){if(collab.isConnected&&seq===nxNotesRequest){const b=document.createElement('button');b.className='btn';b.textContent='Réessayer';b.onclick=()=>nxConnectRenderNotes(host,q);collab.append(b)}}}
@@ -341,8 +357,8 @@ let nxTripSession=null;
 const nxTripToken=()=>localStorage.getItem('nexo.connect.session.v1');
 const nxTripAction=(action,id,extra={})=>nxConnectRequest('/shares/action',{action,id,...extra});
 function nxCheckTripSize(body){
- if(new TextEncoder().encode(JSON.stringify(body)).length>262144)
-  throw Error('Limite de 256 Ko dépassée. Réduis les photos ou les documents, ou utilise le partage par fichier.');
+ if(new TextEncoder().encode(JSON.stringify(body)).length>1500000)
+  throw Error('Limite de 1,5 Mo dépassée. Réduis les photos ou les documents, ou utilise le partage par fichier.');
 }
 function nxTripPayload(data){
  const clean=nxShareClean('travel',data);
@@ -420,7 +436,7 @@ async function nxRefreshTrip(s,manual=false){
  s.loading=true;
  const before=s.rev;
  try{
-  const next=await nxTripAction('read',s.id);
+  const next=await nxTripAction('read',s.id,manual?{}:{rev:s.rev,role:s.role});
   if(s!==nxCurrentTrip()||s.pending||before!==s.rev||s.token!==nxTripToken())return;
   const changed=next.rev!==s.rev||next.role!==s.role;
   if(!manual&&!changed){s.notice='';return}
@@ -434,7 +450,12 @@ async function nxRefreshTrip(s,manual=false){
   if(s.role==='read'&&travelTab==='settings')travelTab='today';
   travelEditingBookingId=null;
   travelRender(true);
- }catch(e){s.notice='Actualisation impossible. '+e.message}
+ }catch(e){
+  if(e.denied&&s===nxCurrentTrip()){
+   clearInterval(s.timer);nxTripSession=null;
+   if(document.getElementById('nx-trip-status')){await travelList();toast(e.message)}
+  }else s.notice='Actualisation impossible. '+e.message
+ }
  finally{s.loading=false;nxTripStatus(s)}
 }
 async function nxOpenTrip(id,justCreated=false){
@@ -473,81 +494,82 @@ async function nxAcceptTrip(id){
  await nxTripAction('leave',id);
  toast('Voyage ajouté à Mes voyages');
 }
+let nxTripListRun=0;
 async function nxRenderTripShares(){
- const host=document.getElementById('nx-trip-shares'),token=nxTripToken();
- if(!host)return;
+ const host=document.getElementById('nx-trip-shares'),list=document.getElementById('nx-trip-list'),empty=document.getElementById('nx-trip-empty');
+ if(!host||!list)return;
+ const token=nxTripToken(),run=++nxTripListRun;
+ const active=()=>host.isConnected&&token===nxTripToken()&&run===nxTripListRun;
  host.replaceChildren();
- if(!token)return;
- host.className='stack';
- const button=(label,icon,fn,danger=false)=>{
-  const b=document.createElement('button');b.type='button';b.className='btn'+(danger?' danger':'');
-  b.setAttribute('aria-label',label);b.innerHTML=icon;
-  b.style.cssText='width:44px;min-width:44px;height:44px;padding:0;display:grid;place-items:center';
-  b.onclick=async()=>{
-   const row=b.parentElement;row.inert=true;
-   try{await fn()}catch(e){alert(e.message)}finally{row.inert=false}
-  };return b;
+ list.querySelectorAll('[data-shared-trip]').forEach(card=>card.remove());
+ const filter=()=>{
+  empty.hidden=!!list.childElementCount;
+  empty.style.display=empty.hidden?'none':'';
+  travelFilterList(document.getElementById('travel-search')?.value);
  };
+ if(!token){filter();return}
+ empty.style.display='none';
  try{
-  const {shares}=await nxConnectRequest('/shares');
-  if(!host.isConnected||token!==nxTripToken())return;
-  const trips=shares.filter(x=>x.kind==='trips'&&(x.mode==='collab'||x.role!=='owner'));
-  const missing=[];
-  for(const copy of [true,false]){
-   const group=trips.filter(x=>(x.mode==='copy')===copy);
-   if(copy&&!group.length)continue;
-   const h=document.createElement('h3');h.textContent=copy?'Copies reçues':'Mes voyages collaboratifs';host.append(h);
-   if(!group.length){const p=document.createElement('p');p.textContent='Aucun voyage collaboratif.';host.append(p)}
-   for(const n of group){
-    const row=document.createElement('div');row.className='travel-list-card row';
-    const title=document.createElement(copy?'strong':'button');
-    title.className='grow';title.style.cssText='min-width:0;overflow-wrap:anywhere;text-align:left;background:none;color:inherit;padding:0;border:0;font:inherit;font-weight:650';
-    const name=value=>{title.textContent=value;row.dataset.travelSearch=value.toLocaleLowerCase('fr-FR')};
-    name(n.title||'Voyage du '+new Date(n.updated).toLocaleDateString('fr-FR'));
-    if(!n.title)missing.push({n,name});
-    row.append(title);
-    const refresh=async()=>{
-     window.dispatchEvent(new Event('nx-share-seen'));
-     if(host.isConnected)await travelList();
-    };
-    if(copy){
-     row.append(button('Accepter la copie','✓',async()=>{await nxAcceptTrip(n.id);await refresh()}));
-    }else{
-     title.onclick=()=>nxOpenTrip(n.id);
-     row.append(button('Collaborateurs',nxCollaboratorsIcon(),()=>nxConnectMembers(n.id,null)));
+  const {shares}=await nxConnectRequest('/shares?view=trips');
+  if(!active())return;
+  const copies=shares.filter(x=>x.kind==='trips'&&x.mode==='copy'&&x.role!=='owner');
+  if(copies.length){
+   const h=document.createElement('h3');h.textContent='Copies reçues';host.append(h);
+   for(const n of copies){
+    const row=document.createElement('div');row.className='card row';
+    const title=document.createElement('strong');title.className='grow';title.textContent=n.title||'Voyage reçu';row.append(title);
+    for(const accept of [true,false]){
+     const b=document.createElement('button');b.type='button';b.className=accept?'btn':'btn danger';
+     b.textContent=accept?'✓':'×';b.setAttribute('aria-label',accept?'Accepter la copie':'Refuser cette copie');
+     b.style.cssText='width:44px;min-width:44px;height:44px;padding:0';
+     b.onclick=async()=>{
+      if(!accept&&!confirm('Refuser cette copie ?'))return;
+      row.inert=true;
+      try{
+       if(accept)await nxAcceptTrip(n.id);else await nxTripAction('leave',n.id);
+       window.dispatchEvent(new Event('nx-share-seen'));
+       if(active())await travelList();
+      }catch(e){alert(e.message)}finally{row.inert=false}
+     };
+     row.append(b);
     }
-    const owner=n.role==='owner';
-    const label=copy?'Refuser cette copie':owner?'Supprimer ce voyage collaboratif pour tous':'Quitter ce voyage collaboratif';
-    row.append(button(label,'×',async()=>{
-     if(!confirm(label+' ?'))return;
-     await nxTripAction(owner?'delete':'leave',n.id);await refresh();
-    },true));
     host.append(row);
    }
   }
-  const filter=()=>travelFilterList(document.getElementById('travel-search')?.value);
-  filter();
-  // Compatibilité avec les Workers qui ne renvoient le titre que pour les notes.
-  for(const {n,name} of missing){
-   if(!host.isConnected||token!==nxTripToken())break;
+  const cover=async card=>{
+   if(!active()||!card.isConnected)return;
    try{
-    const item=await nxTripAction('read',n.id);
-    if(item.payload?.name)name(String(item.payload.name));
-    if(item.mode==='collab'&&nxTripSession?.id!==n.id)await nxTripAction('away',n.id);
-    filter();
+    const reply=await nxTripAction('cover',card.dataset.sharedTrip);
+    if(active()&&card.isConnected)card.insertAdjacentHTML('afterbegin',travelCoverMarkup(reply));
    }catch{}
+  };
+  const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+   if(!active()){observer.disconnect();return}
+   for(const entry of entries)if(entry.isIntersecting){observer.unobserve(entry.target);cover(entry.target)}
+  },{rootMargin:'200px'}):null;
+  for(const n of shares){
+   if(n.kind!=='trips'||n.mode!=='collab')continue;
+   if(!n.start||!n.end)throw Error('Voyage indisponible');
+   const card=nxTravelCard({id:n.id,name:n.title||'Voyage',start:n.start,end:n.end,destination:n.destination||'',bookingCount:Number(n.bookingCount)||0},true);
+   const after=Array.from(list.children).find(c=>c.dataset.tripStart<n.start);
+   list.insertBefore(card,after||null);
+   if(n.hasCover){if(observer)observer.observe(card);else cover(card)}
   }
+  filter();
  }catch(e){
-  host.replaceChildren();
+  if(!active())return;
   const b=document.createElement('button');b.className='btn';b.textContent='Voyages partagés indisponibles · Réessayer';
-  b.onclick=()=>{host.replaceChildren();nxRenderTripShares()};host.append(b);
+  b.onclick=nxRenderTripShares;host.append(b);
  }
 }
 
 {
  const style=document.createElement('style');
  style.textContent=`
- #nx-trip-shares .travel-list-card.row{display:flex;gap:6px;align-items:center;padding:12px}
+ #nx-trip-shares:empty{display:none}
+ .travel-list-card .nx-shared-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+ .nx-shared-title span{min-width:0;overflow-wrap:anywhere}
+ .travel-list-card .nx-trip-people{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;margin:-7px 0;border:0;background:transparent;color:inherit;box-shadow:none}
  #travelContent[data-access] .nx-local-trip-only,
  #travelContent[data-access=read] :is(.travel-form,details:has(.travel-form),label:has(input[type=file]),[onclick^=travelAdd],[onclick^=travelMove],[onclick^=travelEdit],[onclick^=travelDelete],[onclick^=travelRemove],[onclick^=travelStepForm],[onclick^=travelContactForm],[onclick^=travelContactDelete],[onclick^=travelDocumentDelete],[onclick^=travelDayLocationForm]){display:none!important}
  #travelContent[data-access=read] input[type=checkbox]{pointer-events:none}

@@ -74,11 +74,24 @@ async function route(req,env){
  const user=await db.prepare('SELECT u.id,u.username FROM nx_sessions s JOIN nx_users u ON u.id=s.user_id WHERE s.token=? AND s.expires>? AND u.active=1').bind(token,Date.now()).first();
  if(!user)return error('access',401);
  if(path==='/shares'){
+ if(new URL(req.url).searchParams.get('view')==='trips'){
+  const rows=await db.prepare(`SELECT s.id,s.kind,s.mode,s.rev,s.updated,m.role,
+   substr(json_extract(s.payload,'$.name'),1,180) AS title,
+   substr(json_extract(s.payload,'$.destination'),1,500) AS destination,
+   substr(json_extract(s.payload,'$.start'),1,10) AS start,
+   substr(json_extract(s.payload,'$.end'),1,10) AS end,
+   json_array_length(s.payload,'$.bookings') AS bookingCount,
+   length(json_extract(s.payload,'$.cover'))>0 AS hasCover
+   FROM nx_shared s JOIN nx_members m ON m.share_id=s.id JOIN nx_users u ON u.id=s.owner
+   WHERE m.user_id=? AND u.active=1 AND s.kind='trips' AND (s.mode='collab' OR m.role<>'owner')
+   ORDER BY s.updated DESC LIMIT 200`).bind(user.id).all();
+  return json({shares:rows.results});
+ }
  const rows=await db.prepare("SELECT s.id,s.kind,s.mode,s.rev,s.updated,s.owner,m.role,CASE WHEN s.kind='notes' THEN json_extract(s.payload,'$.title') WHEN s.kind='trips' THEN json_extract(s.payload,'$.name') ELSE NULL END AS title FROM nx_shared s JOIN nx_members m ON m.share_id=s.id JOIN nx_users u ON u.id=s.owner WHERE m.user_id=? AND u.active=1 ORDER BY s.updated DESC LIMIT 200").bind(user.id).all();return json({shares:rows.results});
  }
  if(path==='/shares/action'){
  if(!await rate(db,path+':'+user.id,300,600000))return error('rate_limit',429);
- const reader=req.body?.getReader();if(!reader)return error('format',400);let size=0,chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>262144){await reader.cancel();return error('size',413)}chunks.push(value)}let d;try{d=JSON.parse(await new Response(new Blob(chunks)).text())}catch{return error('format',400)}
+ const reader=req.body?.getReader();if(!reader)return error('format',400);let size=0,chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>1500000){await reader.cancel();return error('size',413)}chunks.push(value)}let d;try{d=JSON.parse(await new Response(new Blob(chunks)).text())}catch{return error('format',400)}
  const action=d?.action,now=Date.now();
  if(action==='create'){
  if(!['notes','shopping','todo','trips','recipes'].includes(d.kind)||!['copy','collab'].includes(d.mode)||!Array.isArray(d.members)||d.members.length<1||d.members.length>20||!d.payload||typeof d.payload!=='object')return error('format',400);
@@ -91,8 +104,10 @@ async function route(req,env){
  await db.batch([db.prepare('INSERT INTO nx_shared(id,owner,kind,mode,payload,updated,editor) VALUES (?,?,?,?,?,?,?)').bind(id,user.id,d.kind,d.mode,payload,now,user.id),db.prepare('INSERT INTO nx_members(share_id,user_id,role) VALUES (?,?,?)').bind(id,user.id,'owner'),...Array.from(members,([uid,role])=>db.prepare('INSERT INTO nx_members(share_id,user_id,role) VALUES (?,?,?)').bind(id,uid,d.mode==='copy'?'read':role))]);return json({id,rev:1});
  }
  const id=String(d.id||'');const s=await db.prepare('SELECT s.*,m.role FROM nx_shared s JOIN nx_members m ON m.share_id=s.id JOIN nx_users u ON u.id=s.owner WHERE s.id=? AND m.user_id=? AND u.active=1').bind(id,user.id).first();if(!s)return error('forbidden',403);
+ if(action==='cover'&&s.kind==='trips')return json({cover:JSON.parse(s.payload).cover||''});
  if(action==='read'||action==='presence'){
  if(s.mode==='collab')await db.prepare('UPDATE nx_members SET seen=? WHERE share_id=? AND user_id=?').bind(now,id,user.id).run();
+ if(s.kind==='trips'&&d.rev===s.rev&&d.role===s.role)return json({rev:s.rev,role:s.role});
  const p=await db.prepare('SELECT u.id,COALESCE(p.display,u.username) AS username,m.role,m.seen FROM nx_members m JOIN nx_users u ON u.id=m.user_id LEFT JOIN nx_profiles p ON p.user_id=u.id WHERE m.share_id=? AND u.active=1').bind(id).all();
  return json({id,kind:s.kind,mode:s.mode,payload:JSON.parse(s.payload),rev:s.rev,editor:s.editor,updated:s.updated,role:s.role,participants:p.results.map(x=>({...x,present:s.mode==='collab'&&now-x.seen<45000}))});
  }
@@ -122,10 +137,28 @@ async function route(req,env){
  if(!await rate(db,path+':'+user.id,30,600000))return error('rate_limit',429);
  const reader=req.body?.getReader();if(!reader)return error('format',400);let size=0,chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>4096){await reader.cancel();return error('size',413)}chunks.push(value)}let data;try{data=JSON.parse(await new Response(new Blob(chunks)).text())}catch{return error('format',400)}
  if(path==='/friends/action'){
- const action=data?.action;if(!['invite','accept','remove'].includes(action))return error('invalid_action',400);
+ const action=data?.action;if(!['invite','accept','remove','review','remove_revoke'].includes(action))return error('invalid_action',400);
  const target=action==='invite'?await db.prepare('SELECT id FROM nx_users WHERE username=? AND active=1').bind(String(data.username||'').trim().toLowerCase()).first():await db.prepare('SELECT id FROM nx_users WHERE id=? AND active=1').bind(String(data.id||'')).first();
  if(!target||target.id===user.id)return error('friend_unavailable',404);
  const [a,b]=[user.id,target.id].sort();
+ if(action==='review'||action==='remove_revoke'){
+  const friend=await db.prepare('SELECT accepted FROM nx_friends WHERE a=? AND b=?').bind(a,b).first();
+  if(!friend?.accepted)return error('friend_unavailable',404);
+  if(action==='review'){
+   const rows=await db.prepare(`SELECT s.kind,COUNT(*) AS total,
+    SUM(CASE WHEN s.owner=? THEN 1 ELSE 0 END) AS owned
+    FROM nx_shared s JOIN nx_members me ON me.share_id=s.id JOIN nx_members other ON other.share_id=s.id
+    WHERE me.user_id=? AND other.user_id=? AND s.mode='collab' GROUP BY s.kind`)
+    .bind(user.id,user.id,target.id).all();
+   return json({groups:rows.results});
+  }
+  await db.batch([
+   db.prepare(`DELETE FROM nx_members WHERE user_id=? AND role<>'owner' AND share_id IN
+    (SELECT id FROM nx_shared WHERE owner=? AND mode='collab')`).bind(target.id,user.id),
+   db.prepare('DELETE FROM nx_friends WHERE a=? AND b=?').bind(a,b)
+  ]);
+  return json({ok:true});
+ }
  if(action==='invite')await db.prepare('INSERT OR IGNORE INTO nx_friends(a,b,sender) VALUES (?,?,?)').bind(a,b,user.id).run();
  if(action==='accept')await db.prepare('UPDATE nx_friends SET accepted=1 WHERE a=? AND b=? AND sender<>?').bind(a,b,user.id).run();
  if(action==='remove')await db.prepare('DELETE FROM nx_friends WHERE a=? AND b=?').bind(a,b).run();
