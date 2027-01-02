@@ -737,9 +737,17 @@ async function nxRenderTripShares(){
  style.textContent=`
  #tool .nx-trip-toolbar{display:flex;align-items:center;width:100%;gap:8px}
  #tool .nx-trip-toolbar>button{box-sizing:border-box;height:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
- #tool .nx-trip-toolbar>button:not(:first-child){padding:0;flex:0 0 44px;width:44px}
- #tool .nx-trip-toolbar .nx-share-button{margin:0;display:grid;place-items:center}
- #tool .nx-trip-toolbar #nx-trip-status{margin-left:auto;background:transparent;box-shadow:none}
+ #tool .nx-trip-toolbar>button:not(:first-child){
+  flex:0 0 44px;width:44px;min-width:44px;margin:0;padding:0!important;
+  display:inline-flex;align-items:center;justify-content:center;
+  border-radius:14px!important;border:1px solid #bfd4ef!important;
+  background:#dceaff!important;color:#155fb3!important;box-shadow:none!important;
+ }
+ html[data-theme="dark"] #tool .nx-trip-toolbar>button:not(:first-child){
+  background:#243248!important;color:#d4e3f8!important;border-color:#344760!important;
+ }
+ #tool .nx-trip-toolbar>button:not(:first-child)>svg{display:block;width:25px;height:25px;margin:0}
+ #tool .nx-trip-toolbar #nx-trip-status{margin-left:auto}
  #nx-trip-status:not([data-ready="true"]) .nx-cloud-check{display:none}
  #nx-trip-status:not([data-ready="true"]) svg{opacity:.65}
  #nx-trip-status[data-ready="true"] .nx-cloud-check{stroke:#149b61;stroke-width:2.4}
