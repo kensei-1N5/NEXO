@@ -383,25 +383,38 @@ function nxLeaveTrip(){
  return true;
 }
 function nxTripBar(){
- if(nxCurrentTrip()?.offline)return '';
- return '<button class="btn" aria-label="Collaborateurs" onclick="nxConnectMembers(nxCurrentTrip().id,null)">'+nxCollaboratorsIcon()+'</button>';
+ const people=nxCurrentTrip()?.offline?'':'<button type="button" class="nx-trip-members" aria-label="Collaborateurs" onclick="nxConnectMembers(nxCurrentTrip().id,null)">'+nxCollaboratorsIcon()+'</button>';
+ return '<button type="button" id="nx-trip-status" aria-label="Disponibilité hors ligne"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 19a5 5 0 0 1-.7-9.95 7 7 0 0 1 13.45 1.05A4.5 4.5 0 0 1 18 19Z"/><path class="nx-cloud-check" d="m8.8 12.8 2.2 2.1 4.4-4.6"/></svg></button>'+people;
 }
 function nxTripStatus(s){
  const el=document.getElementById('nx-trip-status');
  if(!el||s!==nxCurrentTrip())return;
- el.textContent=s.offline?'Hors ligne · Lecture seule'+(s.error?' · '+s.error:''):s.error|| (s.pending?'Enregistrement…':s.notice||({owner:'Créateur',edit:'Modification',read:'Lecture seule'})[s.role]);
- if(!s.offline&&!s.error&&!s.pending&&typeof s.cached==='boolean')el.textContent+=s.cached?' · Disponible hors ligne':' · Non téléchargé';
- for(const b of el.parentElement.querySelectorAll('[data-retry],[data-draft]'))b.style.display=s.error&&s.role!=='read'?'':'none';
+ const ready=!!s.cached&&!s.pending&&!s.error;
+ const label=s.error|| (s.pending?'Enregistrement en cours':s.offline?'Hors ligne · Lecture seule':ready?'Disponible hors ligne':'Non téléchargé');
+ el.dataset.ready=String(ready);
+ el.title=label;
+ el.setAttribute('aria-label',label+(s.offline?'':' · Actualiser le voyage'));
+ const warning=document.getElementById('nx-trip-warning');
+ if(!warning)return;
+ const message=s.error||(s.notice?.startsWith('Nouvelle version')?s.notice:'');
+ warning.style.display=message?'flex':'none';
+ warning.querySelector('span').textContent=message;
+ for(const b of warning.querySelectorAll('button'))b.style.display=s.error&&s.role!=='read'?'':'none';
 }
 function nxTripControls(){
  const s=nxCurrentTrip(),panel=document.getElementById('travelContent');s.typing=false;
- const info=document.createElement('div');
- info.className='card row';info.style.flexWrap='wrap';
- info.addEventListener('click',e=>{if(e.target.hasAttribute('data-draft'))travelDownload('voyage-brouillon.json',JSON.stringify({app:'NEXO',version:10,trip:{...s.items[0],id:s.originalId}}))});
- info.innerHTML='<span class="grow small" role="status" id="nx-trip-status"></span><button class="btn" data-draft>Brouillon</button><button class="btn" data-retry>Réessayer</button><button class="btn" aria-label="Actualiser le voyage">↻</button>';
- info.querySelector('[data-retry]').onclick=()=>nxDetailSave(s.items);
- info.lastElementChild.onclick=()=>nxRefreshTrip(s,true);
- document.querySelector('#tool .travel-detail-hero').before(info);
+ const cloud=document.getElementById('nx-trip-status');
+ cloud.parentElement.classList.add('nx-trip-toolbar');
+ cloud.onclick=()=>{
+  toast(cloud.title);
+  if(!s.pending&&navigator.onLine!==false)nxRefreshTrip(s,true);
+ };
+ const warning=document.createElement('div');
+ warning.id='nx-trip-warning';warning.className='row';warning.style.cssText='display:none;flex-wrap:wrap;margin-bottom:12px';
+ warning.innerHTML='<span class="grow small" role="status"></span><button class="btn" data-draft>Brouillon</button><button class="btn" data-retry>Réessayer</button>';
+ warning.querySelector('[data-draft]').onclick=()=>travelDownload('voyage-brouillon.json',JSON.stringify({app:'NEXO',version:10,trip:{...s.items[0],id:s.originalId}}));
+ warning.querySelector('[data-retry]').onclick=()=>nxDetailSave(s.items);
+ cloud.parentElement.after(warning);
  panel.dataset.access=s.role;
  panel.addEventListener('input',e=>{if(!e.target.matches('[type=checkbox]'))s.typing=true});
  if(s.role==='read')document.querySelector('#tool .travel-tabs button:last-child').style.setProperty('display','none','important');
@@ -591,6 +604,14 @@ async function nxRenderTripShares(){
 {
  const style=document.createElement('style');
  style.textContent=`
+ #tool .nx-trip-toolbar{display:flex;align-items:center;width:100%;gap:8px}
+ #tool .nx-trip-toolbar>button{box-sizing:border-box;height:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+ #tool .nx-trip-toolbar>button:not(:first-child){padding:0;flex:0 0 44px;width:44px}
+ #tool .nx-trip-toolbar #nx-trip-status{margin-left:auto;background:transparent;box-shadow:none}
+ #nx-trip-status:not([data-ready="true"]) .nx-cloud-check{display:none}
+ #nx-trip-status:not([data-ready="true"]) svg{opacity:.65}
+ #nx-trip-status[data-ready="true"] .nx-cloud-check{stroke:#149b61;stroke-width:2.4}
+ html[data-theme="dark"] #nx-trip-status[data-ready="true"] .nx-cloud-check{stroke:#5ee6aa}
  #nx-trip-shares:empty{display:none}
  .travel-list-card .nx-shared-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
  .nx-shared-title span{min-width:0;overflow-wrap:anywhere}
