@@ -19,6 +19,8 @@ async function init(db){
  db.prepare('CREATE INDEX IF NOT EXISTS nx_sessions_user ON nx_sessions(user_id)'),
  db.prepare('CREATE TABLE IF NOT EXISTS nx_friends (a TEXT NOT NULL,b TEXT NOT NULL,sender TEXT NOT NULL,accepted INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(a,b))'),
  db.prepare('CREATE TABLE IF NOT EXISTS nx_shared (id TEXT PRIMARY KEY,owner TEXT NOT NULL,kind TEXT NOT NULL,mode TEXT NOT NULL,payload TEXT NOT NULL,rev INTEGER NOT NULL DEFAULT 1,updated INTEGER NOT NULL,editor TEXT NOT NULL)'),
+ db.prepare('CREATE TABLE IF NOT EXISTS nx_trip_parts (share_id TEXT NOT NULL REFERENCES nx_shared(id) ON DELETE CASCADE, version TEXT NOT NULL, seq INTEGER NOT NULL, part TEXT NOT NULL, PRIMARY KEY(share_id,seq))'),
+ db.prepare('CREATE TRIGGER IF NOT EXISTS nx_parts_reset AFTER UPDATE OF payload ON nx_shared BEGIN DELETE FROM nx_trip_parts WHERE share_id=OLD.id; END'),
  db.prepare('CREATE TABLE IF NOT EXISTS nx_members (share_id TEXT NOT NULL,user_id TEXT NOT NULL,role TEXT NOT NULL,seen INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(share_id,user_id))'),
  db.prepare('CREATE TABLE IF NOT EXISTS nx_profiles (user_id TEXT PRIMARY KEY, display TEXT NOT NULL)'),
  db.prepare('CREATE TABLE IF NOT EXISTS nx_rate (id TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL)')
@@ -34,6 +36,32 @@ async function session(db,user,env){
  const token=random(),now=Date.now();
  await db.prepare('INSERT INTO nx_sessions(token,user_id,expires) VALUES (?,?,?)').bind(await hash(token),user.id,now+30*86400000).run();
  return json({token,user:await profile(db,user,env)});
+}
+// Bound each text parameter below D1's row limit, even with multi-byte characters.
+function packShare(db,id,kind,value){
+ const text=JSON.stringify(value);
+ if(kind!=='trips')return {text,parts:[]};
+ if(Object.hasOwn(value,'_nxParts'))return null;
+ if(enc.encode(text).length<=1500000)return {text,parts:[]};
+ const version=crypto.randomUUID(),parts=[];
+ for(let pos=0;pos<text.length;){
+  let end=Math.min(text.length,pos+450000);
+  if(end<text.length&&/[\uD800-\uDBFF]/.test(text[end-1]))end--;
+  parts.push(db.prepare(`INSERT INTO nx_trip_parts(share_id,version,seq,part)
+   SELECT id,?,?,? FROM nx_shared WHERE id=? AND json_extract(payload,'$._nxParts')=?`)
+   .bind(version,parts.length,text.slice(pos,end),id,version));
+  pos=end;
+ }
+ // Only insert parts for the write that won the revision check in this same batch.
+ const short=k=>String(value[k]||'').slice(0,512);
+ return {text:JSON.stringify({_nxParts:version,count:parts.length,id:short('id'),name:short('name'),start:short('start'),end:short('end'),destination:short('destination'),bookingCount:Array.isArray(value.bookings)?value.bookings.length:0,cover:value.cover?'1':''}),parts};
+}
+async function unpackShare(db,s){
+ const meta=JSON.parse(s.payload);
+ if(s.kind!=='trips'||!meta._nxParts)return meta;
+ const {results}=await db.prepare('SELECT part FROM nx_trip_parts WHERE share_id=? AND version=? ORDER BY seq').bind(s.id,meta._nxParts).all();
+ if(!results.length||results.length!==meta.count)throw Error('Incomplete trip');
+ return JSON.parse(results.map(x=>x.part).join(''));
 }
 async function route(req,env){
  const path=new URL(req.url).pathname,db=env.NEXO_DB;
@@ -80,7 +108,7 @@ async function route(req,env){
    substr(json_extract(s.payload,'$.destination'),1,500) AS destination,
    substr(json_extract(s.payload,'$.start'),1,10) AS start,
    substr(json_extract(s.payload,'$.end'),1,10) AS end,
-   json_array_length(s.payload,'$.bookings') AS bookingCount,
+   coalesce(json_array_length(s.payload,'$.bookings'),json_extract(s.payload,'$.bookingCount'),0) AS bookingCount,
    length(json_extract(s.payload,'$.cover'))>0 AS hasCover
    FROM nx_shared s JOIN nx_members m ON m.share_id=s.id JOIN nx_users u ON u.id=s.owner
    WHERE m.user_id=? AND u.active=1 AND s.kind='trips' AND (s.mode='collab' OR m.role<>'owner')
@@ -91,8 +119,9 @@ async function route(req,env){
  }
  if(path==='/shares/action'){
  if(!await rate(db,path+':'+user.id,300,600000))return error('rate_limit',429);
- const reader=req.body?.getReader();if(!reader)return error('format',400);let size=0,chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>1500000){await reader.cancel();return error('size',413)}chunks.push(value)}let d;try{d=JSON.parse(await new Response(new Blob(chunks)).text())}catch{return error('format',400)}
- const action=d?.action,now=Date.now();
+ const reader=req.body?.getReader();if(!reader)return error('format',400);let size=0,chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>5000000){await reader.cancel();return error('size',413)}chunks.push(value)}let d;try{d=JSON.parse(await new Response(new Blob(chunks)).text())}catch{return error('format',400)}
+ chunks=[];const action=d?.action,now=Date.now();
+ if(size>1500000&&action!=='update'&&!(action==='create'&&d.kind==='trips'))return error('size',413);
  if(action==='create'){
  if(!['notes','shopping','todo','trips','recipes'].includes(d.kind)||!['copy','collab'].includes(d.mode)||!Array.isArray(d.members)||d.members.length<1||d.members.length>20||!d.payload||typeof d.payload!=='object')return error('format',400);
  const members=new Map();for(const m of d.members){if(!m||typeof m.id!=='string'||m.id===user.id||!['read','edit'].includes(m.role))return error('format',400);const [a,b]=[user.id,m.id].sort();const f=await db.prepare('SELECT 1 AS ok FROM nx_friends f JOIN nx_users u ON u.id=? WHERE f.a=? AND f.b=? AND f.accepted=1 AND u.active=1').bind(m.id,a,b).first();if(!f)return error('forbidden',403);members.set(m.id,m.role)}
@@ -100,21 +129,28 @@ async function route(req,env){
   const existing=await db.prepare("SELECT id,rev FROM nx_shared WHERE owner=? AND kind='trips' AND mode='collab' AND json_extract(payload,'$.id')=? LIMIT 1").bind(user.id,d.payload.id).first();
   if(existing)return json({id:existing.id,rev:existing.rev,existing:true});
  }
- const id=crypto.randomUUID(),payload=JSON.stringify(d.payload);
- await db.batch([db.prepare('INSERT INTO nx_shared(id,owner,kind,mode,payload,updated,editor) VALUES (?,?,?,?,?,?,?)').bind(id,user.id,d.kind,d.mode,payload,now,user.id),db.prepare('INSERT INTO nx_members(share_id,user_id,role) VALUES (?,?,?)').bind(id,user.id,'owner'),...Array.from(members,([uid,role])=>db.prepare('INSERT INTO nx_members(share_id,user_id,role) VALUES (?,?,?)').bind(id,uid,d.mode==='copy'?'read':role))]);return json({id,rev:1});
+ const id=crypto.randomUUID(),packed=packShare(db,id,d.kind,d.payload);
+ if(!packed)return error('format',400);
+ const payload=packed.text;
+ await db.batch([db.prepare('INSERT INTO nx_shared(id,owner,kind,mode,payload,updated,editor) VALUES (?,?,?,?,?,?,?)').bind(id,user.id,d.kind,d.mode,payload,now,user.id),...packed.parts,db.prepare('INSERT INTO nx_members(share_id,user_id,role) VALUES (?,?,?)').bind(id,user.id,'owner'),...Array.from(members,([uid,role])=>db.prepare('INSERT INTO nx_members(share_id,user_id,role) VALUES (?,?,?)').bind(id,uid,d.mode==='copy'?'read':role))]);return json({id,rev:1});
  }
  const id=String(d.id||'');const s=await db.prepare('SELECT s.*,m.role FROM nx_shared s JOIN nx_members m ON m.share_id=s.id JOIN nx_users u ON u.id=s.owner WHERE s.id=? AND m.user_id=? AND u.active=1').bind(id,user.id).first();if(!s)return error('forbidden',403);
- if(action==='cover'&&s.kind==='trips')return json({cover:JSON.parse(s.payload).cover||''});
+ if(action==='cover'&&s.kind==='trips')return json({cover:(await unpackShare(db,s)).cover||''});
+ if(action==='snapshot'&&s.kind==='trips'&&s.mode==='collab')return json({id,kind:s.kind,mode:s.mode,rev:s.rev,payload:await unpackShare(db,s)});
  if(action==='read'||action==='presence'){
  if(s.mode==='collab')await db.prepare('UPDATE nx_members SET seen=? WHERE share_id=? AND user_id=?').bind(now,id,user.id).run();
  if(s.kind==='trips'&&d.rev===s.rev&&d.role===s.role)return json({rev:s.rev,role:s.role});
  const p=await db.prepare('SELECT u.id,COALESCE(p.display,u.username) AS username,m.role,m.seen FROM nx_members m JOIN nx_users u ON u.id=m.user_id LEFT JOIN nx_profiles p ON p.user_id=u.id WHERE m.share_id=? AND u.active=1').bind(id).all();
- return json({id,kind:s.kind,mode:s.mode,payload:JSON.parse(s.payload),rev:s.rev,editor:s.editor,updated:s.updated,role:s.role,participants:p.results.map(x=>({...x,present:s.mode==='collab'&&now-x.seen<45000}))});
+ return json({id,kind:s.kind,mode:s.mode,payload:d.membersOnly?undefined:await unpackShare(db,s),rev:s.rev,editor:s.editor,updated:s.updated,role:s.role,participants:p.results.map(x=>({...x,present:s.mode==='collab'&&now-x.seen<45000}))});
  }
  if(action==='update'){
  if(s.mode!=='collab'||!['owner','edit'].includes(s.role))return error('forbidden',403);
  if(!Number.isInteger(d.rev)||!d.payload||typeof d.payload!=='object')return error('format',400);
- const q=await db.prepare('UPDATE nx_shared SET payload=?,rev=rev+1,updated=?,editor=? WHERE id=? AND rev=? AND EXISTS(SELECT 1 FROM nx_members WHERE share_id=? AND user_id=? AND role IN (\'owner\',\'edit\'))').bind(JSON.stringify(d.payload),now,user.id,id,d.rev,id,user.id).run();if(q.meta.changes!==1)return error('conflict',409);return json({rev:d.rev+1});
+ if(size>1500000&&s.kind!=='trips')return error('size',413);
+ const packed=packShare(db,id,s.kind,d.payload);
+ if(!packed)return error('format',400);
+ const update=db.prepare('UPDATE nx_shared SET payload=?,rev=rev+1,updated=?,editor=? WHERE id=? AND rev=? AND EXISTS(SELECT 1 FROM nx_members WHERE share_id=? AND user_id=? AND role IN (\'owner\',\'edit\'))').bind(packed.text,now,user.id,id,d.rev,id,user.id);
+ const [q]=await db.batch([update,...packed.parts]);if(q.meta.changes!==1)return error('conflict',409);return json({rev:d.rev+1});
  }
  if(action==='member'){
  if(s.mode!=='collab'||!['owner','edit'].includes(s.role)||typeof d.userId!=='string'||d.userId===user.id||!['read','edit'].includes(d.role))return error('forbidden',403); const existing=await db.prepare('SELECT role FROM nx_members WHERE share_id=? AND user_id=?').bind(id,d.userId).first();if(existing?.role==='owner'||(s.role!=='owner'&&(existing||d.role!=='read')))return error('forbidden',403);if(s.role==='owner'&&existing){await db.prepare('UPDATE nx_members SET role=? WHERE share_id=? AND user_id=? AND role<>\'owner\'').bind(d.role,id,d.userId).run();return json({ok:true});}

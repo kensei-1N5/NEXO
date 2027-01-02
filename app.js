@@ -1561,10 +1561,10 @@ async function nxRefreshHomeTrips(){
  nxHomeTripStatus='Chargement…';
  nxPaintHomeTrips();
  try{
-  const {shares}=await nxConnectRequest('/shares?view=trips');
+  const {shares}=await nxTripSummaries();
   if(!active())return;
   nxHomeSharedTrips=shares.filter(x=>x.kind==='trips'&&x.mode==='collab'&&x.start&&x.end)
-   .map(x=>({id:x.id,shared:true,name:x.title||'Voyage',start:x.start,end:x.end,destination:x.destination||'',bookingCount:Number(x.bookingCount)||0,hasCover:x.hasCover}));
+   .map(x=>({id:x.id,rev:x.rev,shared:true,name:x.title||'Voyage',start:x.start,end:x.end,destination:x.destination||'',bookingCount:Number(x.bookingCount)||0,hasCover:x.hasCover}));
   nxHomeTripStatus='';
  }catch{
   if(!active())return;
@@ -1576,7 +1576,7 @@ async function nxRefreshHomeTrips(){
  const trip=gen262NextTrip();
  if(!trip?.shared||!trip.hasCover)return;
  try{
-  const {cover}=await nxTripAction('cover',trip.id);
+  const {cover}=await nxTripCover(trip.id,trip.rev);
   if(!active()||trip!==gen262NextTrip())return;
   trip.cover=cover;
   nxPaintHomeTrips();
@@ -1696,7 +1696,7 @@ async function travelDocumentsAdd(input){
    const category=prompt('Catégorie du document : Billet, Hébergement, Assurance, Administratif ou Autre', 'Autre')||'Autre';
    t.documents.push({id:travelNewId(),name:f.name.slice(0,140),category:category.slice(0,50),size:f.size,data});
   }
-  nxDetailSave(all);travelDocumentsView(t);toast('Documents enregistrés');
+  const saved=await nxDetailSave(all);travelDocumentsView(t);if(saved!==false)toast('Documents enregistrés');
  }catch(e){alert('Stockage local insuffisant : réduis la taille ou le nombre de documents.')} 
 }
 function travelDocumentOpen(id){
