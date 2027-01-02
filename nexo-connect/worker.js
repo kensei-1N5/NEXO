@@ -7,3 +7,5 @@ export default { async fetch(request, env) {
  } catch { return Response.json({app:'NEXO Connect',database:false},{status:503}); }
 } };
 
+
+// Verify automatic Cloudflare deployment.
