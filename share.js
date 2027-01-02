@@ -242,7 +242,10 @@ function nxTripReview(local,remote){
    const all=travelStore(),index=all.findIndex(t=>String(t.id)===remote.id);
    if(index<0||JSON.stringify(all[index])!==snapshot)throw Error('Le voyage a changé. Ouvre à nouveau le partage.');
    const next=all.slice();next[index]=result;
-   const write=nxTravelQueue.then(()=>nxTravelWrite(next));
+   const write=nxTravelQueue.then(()=>{
+  if(!active()||current!==travelStore())throw Error('La version locale a changé.');
+  return nxTravelWrite(next);
+ });
    nxTravelQueue=write.catch(()=>{});
    await write;
    nxTravelCache=next;
@@ -432,8 +435,56 @@ function nxTripDifferences(local,shared){
   ['Documents','documents'],['Photo de couverture','cover']
  ].filter(([, ...keys])=>keys.some(k=>JSON.stringify(a[k])!==JSON.stringify(b[k]))).map(([label])=>label);
 }
-async function nxRemovePersonalTrip(id,snapshot){
+// Only reconcile unchanged trips from a successful full restore. Never send
+// backup data to the collaboration service or modify its membership.
+const nxRestoreKey='nexo.restore.personalTrips.v1';
+async function nxRestoreSignatures(items){
+ const entries=[];
+ for(const t of items)if(t.id)entries.push([String(t.id),await nxOfflineScope(JSON.stringify(t))]);
+ return JSON.stringify(entries);
+}
+async function nxReconcileRestoredTrips(token,shares,offline){
+ const saved=localStorage.getItem(nxRestoreKey);
+ if(!saved||!token)return;
+ const pending=new Map(JSON.parse(saved));
+ const active=()=>!nxArchives.busy&&token===nxTripToken()&&saved===localStorage.getItem(nxRestoreKey);
+ await nxTravelStartup;
+ if(!nxTravelReady||!active())return;
+ let complete=!offline&&shares.length<200,changed=false;
+ for(const n of shares){
+  if(!pending.size||!active())break;
+  if(n.kind!=='trips'||n.mode!=='collab'||n.role!=='owner')continue;
+  try{
+   let row=await nxOfflineRead(n.id,token).catch(()=>null);
+   if(!offline&&(!row||row.role!=='owner'||(!row.stamp&&row.rev!==n.rev))){
+    if(!active())return;
+    row=await nxTripAction('snapshot',n.id);
+    if(!active())return;
+    if(row.kind==='trips'&&row.mode==='collab'&&row.role==='owner')
+     await nxOfflineSave(n.id,row.rev,nxTripPayload(row.payload),token,row.role);
+   }
+   if(row?.kind!=='trips'||row.mode!=='collab'||row.role!=='owner'||!row.payload?.id){complete=false;continue}
+   const id=String(row.payload.id);
+   if(!pending.has(id))continue;
+   const local=travelStore().find(t=>String(t.id)===id);
+   if(local){
+    const snapshot=JSON.stringify(local);
+    if(await nxOfflineScope(snapshot)===pending.get(id)&&active()){
+     await nxRemovePersonalTrip(id,snapshot,active);
+     changed=true;
+    }
+   }
+   pending.delete(id);
+  }catch{complete=false}
+ }
+ if(!active())return;
+ if(complete||!pending.size)localStorage.removeItem(nxRestoreKey);
+ else if(changed)localStorage.setItem(nxRestoreKey,JSON.stringify([...pending]));
+ if(changed&&document.getElementById('nx-trip-list'))void travelList();
+}
+async function nxRemovePersonalTrip(id,snapshot,active=()=>true){
  await nxTravelStartup;await nxTravelQueue;
+ if(!active())throw Error('Compte modifié.');
  const current=travelStore();
  const matches=current.filter(t=>String(t.id)===id);
  if(!matches.length)return;
@@ -984,8 +1035,10 @@ function nxTripSummaries(){
    if(!nxUnavailable(e))throw e;
    const shares=(await nxOfflineRows(token)).filter(x=>x.kind==='trips');
    if(!shares.length)throw Error('Aucun voyage téléchargé');
+   await nxReconcileRestoredTrips(token,shares,true).catch(console.error);
    return {shares,offline:true};
   }
+  await nxReconcileRestoredTrips(token,result.shares,false).catch(console.error);
   nxSyncSnapshots(token,result.shares,run).catch(()=>{});
   const rows=await nxOfflineRows(token).catch(()=>[]);
   return {shares:result.shares.map(x=>rows.find(y=>y.id===x.id&&y.stamp)||x)};

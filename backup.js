@@ -159,7 +159,7 @@ const nxArchives=(()=>{
  }
  // First pass checks every member, record and key. Second pass applies the same sequence.
  async function processArchive(a,apply,report,rollback=false){
-  let i=0;
+  let i=0,restored;
   async function next(tag){
    const row=await a.read(i++);check(row[0]===tag);report((a.offsets[i+1]||a.pos)/a.pos);return row;
   }
@@ -178,6 +178,7 @@ const nxArchives=(()=>{
     if(type==='sportPhotos')check(nsValidPicture(item));
     if(apply)items.push(item);
    }
+   if(apply&&!rollback&&type==='trips')restored=await nxRestoreSignatures(items);
    if(apply)await (type==='trips'?nxTravelWrite(items):type==='recipes'?recipeWrite(items):nsWritePictures(items));
   }
   if(apply&&!a.idx.sportPhotos)await nsWritePictures([]);
@@ -200,6 +201,7 @@ const nxArchives=(()=>{
   if(apply){
    for(const k of backupKeys())localStorage.removeItem(k);
    for(const [k,v] of settings)if(rollback||!['tb_travel_v10','tb_nexoRecipes'].includes(k))localStorage.setItem(k,v);
+   if(!rollback)localStorage.setItem(nxRestoreKey,restored);
   }
  }
  let busy=false;
@@ -249,7 +251,7 @@ const nxArchives=(()=>{
    await processArchive(archive,false,p=>show('Vérification · '+Math.round(p*100)+' %',p*40));
    const included=archive.idx.names.map(n=>n===vault?'coffre-fort':'gestionnaire de mots de passe');
    if(!confirm('Sauvegarde vérifiée du '+new Date(archive.idx.createdAt).toLocaleDateString('fr-FR')+
-    '\nRemplacer les réglages, les données des modules, les voyages et les recettes'+(included.length?' ainsi que les données de ces espaces ('+included.join(', ')+')':'')+' ?\nLes coffres absents du fichier seront conservés.'))return;
+    '\nRemplacer les réglages, les données des modules, les voyages et les recettes'+(included.length?' ainsi que les données de ces espaces ('+included.join(', ')+')':'')+' ?\nTes voyages collaboratifs restent prioritaires sur leurs anciennes copies personnelles.\nLes coffres absents du fichier seront conservés.'))return;
    show('Copie de secours…',40);
    undo=await open(await pack(records(archive.idx.names),archive.idx.names,n=>show('Copie de secours…',40+Math.min(19,19*n/approx))));
    started=true;
@@ -264,7 +266,7 @@ const nxArchives=(()=>{
    alert((file?'Restauration impossible. ':'Export impossible. ')+e.message+msg);
   }finally{d.close();d.remove();busy=false}
  }
- return {run,estimate};
+ return {run,estimate,get busy(){return busy}};
 })();
 function backupAllData(){return nxArchives.run()}
 function restoreAllDataFile(file){if(file)return nxArchives.run(file)}
