@@ -1,0 +1,13 @@
+{
+  "name": "nexo-api",
+  "main": "worker.js",
+  "compatibility_date": "2027-01-02",
+  "keep_vars": true,
+  "d1_databases": [
+    {
+      "binding": "NEXO_DB",
+      "database_name": "nexo-connect",
+      "database_id": "db2fbcf1-f064-46dc-83c7-5a9fc116a0a8"
+    }
+  ]
+}
